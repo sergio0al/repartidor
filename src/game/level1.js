@@ -25,8 +25,20 @@ export const level1 = {
     { x: 1400, y: 668, w: 272, h: 32, name: 'tejado de la valla' },
     { x: 1237, y: 450, w: 435, h: 30, name: 'cornisa de la caja' },
     { x: 1145, y: 188, w: 220, h: 32, name: 'saliente alto' },
-    { x: 1360, y: 130, w: 312, h: 30, name: 'azotea', goal: true },
+    { x: 1360, y: 130, w: 312, h: 30, name: 'azotea' },
+
+    // Centro, altura y ancho. La calle conserva sus coordenadas originales.
+    ...[
+      [690, -230, 152], [365, -530, 130], [145, -735, 106],
+      [467, -1045, 120], [788, -1340, 98], [979, -1545, 82],
+      [1310, -1845, 104], [1500, -2035, 78], [1170, -2340, 96],
+      [852, -2660, 90], [666, -2850, 74], [350, -3170, 84],
+      [545, -3390, 78], [884, -3700, 80], [1210, -4020, 190],
+    ].map(([center, y, w], i) => ({
+      x: center - w / 2, y, w, h: 42, name: `cornisa ${i + 1}`,
+      ledge: true, goal: y === -4020,
+    })),
   ],
-  // Punto de entrega (solo decorativo: la meta es la plataforma con goal: true)
-  goalMarker: { x: 1515, y: 130 },
+  top: -4570,
+  goalMarker: { x: 1210, y: -4020 },
 }
