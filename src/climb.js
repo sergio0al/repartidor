@@ -1,0 +1,370 @@
+import {solid} from './shape.js'
+export const W=640, H=360, START=271, DT=1/120, CHARGE=0.625
+export const BREAK_TIME=1.15
+export const FALL_TIME=.28, RISE_TIME=.38
+const standKeys=new Set(['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'])
+export function standUp(p,key){
+  if(!p.down||p.rising||!standKeys.has(key))return false
+  p.wake=true
+  return true
+}
+// Left edge, altitude, width, material and optional horizontal travel.
+const terraces = [
+  [0,0,145,'gate'], [196,37,65,'tower'], [311,82,58,'isle'],
+  [405,114,52,'bridge'], [484,164,49,'pillar'], [568,225,44,'tower'],
+  [424,279,78,'isle'], [335,333,45,'ferry',23], [228,379,60,'tower'],
+  [153,420,39,'crack'], [89,467,44,'pillar'], [27,534,40,'tower'],
+  [85,606,46,'bridge'], [218,649,42,'isle'],
+
+  // First short steps and a central tower. Bounce back, then land on its roof.
+  [292,674,26,'isle'], [359,709,42,'tower'],
+  [297,781,46,'bridge'], [401,833,32,'buttress'],
+  [478,862,25,'isle'], [557,917,63,'tower'],
+  [456,974,37,'ferry',22], [351,1033,35,'bridge'],
+  [285,1058,18,'isle'], [203,1104,36,'crack'], [99,1166,52,'tower'],
+
+  // Falcons cross the gaps and the low bridge.
+  [34,1222,37,'isle'], [137,1280,48,'bridge'], [243,1337,35,'isle'],
+  [321,1362,20,'isle'], [426,1428,48,'bridge'], [537,1480,39,'ferry',20],
+  [442,1541,40,'isle'], [337,1602,40,'tower'],
+  [395,1675,37,'bridge'], [307,1726,30,'buttress'],
+  [196,1792,34,'bridge'], [123,1823,18,'isle'], [21,1884,62,'tower'],
+
+  // Crosswind. A long jump with the wind, short steps against it.
+  [164,1948,44,'isle'], [288,2005,39,'bridge'], [369,2032,22,'isle'],
+  [489,2091,38,'ferry',20], [583,2154,42,'tower'],
+  [496,2215,40,'bridge'], [422,2252,27,'isle'], [360,2278,17,'isle'],
+  [259,2337,36,'pillar'], [166,2394,40,'bridge'], [63,2458,57,'tower'],
+
+  // Narrow footholds and another change of direction through the middle.
+  [176,2522,30,'ferry',21], [266,2579,16,'isle'], [321,2600,14,'isle'],
+  [396,2647,40,'tower'], [335,2720,39,'bridge'], [436,2771,29,'buttress'],
+  [547,2833,43,'tower'], [457,2892,28,'bridge'], [345,2957,58,'tower'],
+
+  // Glacial ledges, separated by a few dry places to stop.
+  [222,3014,55,'ice'], [110,3074,47,'ice'], [23,3122,38,'isle'],
+  [120,3185,42,'ice'], [223,3245,38,'ice'], [300,3274,16,'isle'],
+  [392,3337,42,'ice'], [509,3404,39,'ice'], [579,3458,34,'tower'],
+  [514,3531,38,'bridge'], [403,3595,18,'isle'], [346,3618,13,'isle'],
+  [218,3684,64,'tower'],
+
+  // Final traverse: every foothold before the crown gives way.
+  [114,3745,34,'crack'], [36,3799,27,'crack'], [144,3865,29,'crack'],
+  [218,3895,18,'crack'], [321,3957,26,'crack'], [432,4020,24,'crack'],
+  [492,4045,15,'crack'], [568,4090,22,'crack'], [466,4155,23,'crack'],
+  [351,4224,20,'crack'], [291,4248,14,'crack'], [185,4316,21,'crack'],
+  [60,4380,84,'crown']
+]
+export const platforms=terraces.map(([x,h,w,type,travel=0],id)=>solid({x,y:START-h,w,type,id,travel}))
+// The top of each central buttress doubles as a landing. The two outside
+// walls only deflect a jump and are not required landing spots.
+const central=platforms.filter(s=>s.type==='buttress')
+for(const wall of central){
+  wall.base=wall.id-2
+  wall.dir=wall.x>platforms[wall.base].x?1:-1
+  wall.face=wall.dir>0?wall.x:wall.x+wall.w
+}
+const outside=[11,66].map(base=>{
+  const s=platforms[base],dir=s.x<W/2?-1:1
+  const face=dir<0?s.x:s.x+s.w
+  return solid({id:-base-1,base,dir,face,x:dir<0?0:face,y:s.y-124,w:dir<0?face:W-face,type:'buttress'})
+})
+export const walls=[...outside,...central]
+export const terrain=[...platforms,...outside]
+export const RADIUS=6, HEIGHT=30
+const EPS=1e-6
+const nearby=new Map(terrain.map(s=>[s,terrain.filter(o=>o!==s&&o.y<s.y&&o.y+o.depth>s.y-HEIGHT)]))
+const airBands=new Map()
+for(const s of terrain){
+  for(let k=Math.floor((s.y-8)/64);k<=Math.floor((s.y+s.depth+HEIGHT+8)/64);k++){
+    if(!airBands.has(k))airBands.set(k,[])
+    airBands.get(k).push(s)
+  }
+}
+function leftEdge(s,p){
+  return s.travel?leftAt(s,p.elapsed):s.x
+}
+export function overlaps(p,s){
+  const u=p.x-leftEdge(s,p),v=p.y-s.y
+  return s.hull.some(r=>v>r.top+EPS&&v-HEIGHT<r.bottom-EPS&&
+    u+RADIUS>r.left+EPS&&u-RADIUS<r.right-EPS)
+}
+function moveAcross(p,solids,previousX,prevTime,emit){
+  for(const s of solids){
+    if(p.y<=s.y||p.y-HEIGHT>=s.y+s.depth||missing(p,s))continue
+    const x=leftEdge(s,p)
+    const old=s.travel?leftAt(s,prevTime):x
+    const relative=previousX-old
+    let edge=null,normal=0
+    for(const row of s.hull){
+      if(p.y<=s.y+row.top+EPS||p.y-HEIGHT>=s.y+row.bottom-EPS)continue
+      const l=row.left-RADIUS, r=row.right+RADIUS
+      if(relative<=l+EPS&&p.x>x+l){
+        edge=Math.min(edge??Infinity,x+l)
+        normal=-1
+      }else if(relative>=r-EPS&&p.x<x+r){
+        edge=Math.max(edge??-Infinity,x+r)
+        normal=1
+      }
+    }
+    if(edge===null)continue
+    p.x=edge
+    if(p.on)continue
+    const surfaceV=(x-old)/DT
+    const restitution=s.type==='buttress' ? .94 : .8
+    p.vx=normal*Math.min(230,Math.max(58,Math.abs(p.vx-surfaceV)*restitution+normal*surfaceV))
+    p.face=normal
+    p.recoil=.105
+    emit('ricochet')
+  }
+}
+function hitCeiling(p,solids,prev,emit){
+  let bottom=-Infinity
+  for(const s of solids){
+    if(prev-HEIGHT<s.y||p.y-HEIGHT>=s.y+s.depth||missing(p,s))continue
+    const u=p.x-leftEdge(s,p)
+    if(u<=-RADIUS||u>=s.w+RADIUS)continue
+    for(const row of s.hull){
+      if(u+RADIUS<=row.left+EPS||u-RADIUS>=row.right-EPS)continue
+      const y=s.y+row.bottom
+      if(prev-HEIGHT>=y-EPS&&p.y-HEIGHT<y)bottom=Math.max(bottom,y)
+    }
+  }
+  if(bottom===-Infinity)return
+  p.y=bottom+HEIGHT
+  p.vy=Math.max(68,-p.vy*.42)
+  p.recoil=.10
+  emit('ceiling')
+}
+export const summit=platforms.at(-1)
+export const meters=y=>Math.max(0,Math.round((START-y)/5))
+export function leftAt(s,time){
+  return s.travel ? s.x+s.travel*Math.sin(time*(1.55+s.id*.009)+s.id) : s.x
+}
+export function breakAge(p,s){
+  return p.elapsed-(p.cracks[s.id]??Infinity)
+}
+export function missing(p,s){
+  const age=breakAge(p,s)
+  return age>=BREAK_TIME && age<BREAK_TIME+3
+}
+// The same paths drive rendering and collisions. A low pass can sweep a
+// bridge, while higher birds leave room to wait under their flight path.
+export const birds=[
+  {height:1209,under:25,speed:122,phase:130},
+  {height:1295,speed:-135,phase:410},
+  {height:1406,under:29,speed:152,phase:0},
+  {height:1523,under:31,speed:-156,phase:238},
+  {height:2566,under:50,speed:-158,phase:50},
+  {height:2876,under:56,speed:168,phase:472}
+]
+export function birdAt(b,t){
+  const u=(b.phase+t*Math.abs(b.speed))%(W+80)
+  const x=b.speed>0?u-40:W+40-u
+  let y=START-b.height+4*Math.sin(u*.024)
+  // Dip under the next ledge instead of flying through the stone.
+  if(b.under){
+    const s=platforms[b.under]
+    const distance=Math.max(0,Math.abs(x-s.x-s.w/2)-s.w/2-10)
+    const blend=Math.max(0,1-distance/40)
+    y+=Math.max(0,s.y+s.depth+11-y)*blend*blend*(3-2*blend)
+  }
+  return {x,y}
+}
+export function windAt(y){
+  const h=START-y
+  return Math.max(0,Math.min(1,(h-1884)/56,(2458-h)/56))
+}
+function checkBirds(p,emit){
+  if(p.down||p.protectedTime>0)return
+  for(const b of birds){
+    if(Math.abs(START-p.y+HEIGHT/2-b.height)>65)continue
+    const {x,y}=birdAt(b,p.elapsed)
+    if(Math.abs(p.x-x)>15||Math.abs(p.y-HEIGHT/2-y)>HEIGHT/2+4)continue
+    drop(p,Math.sign(b.speed)*147)
+    p.vy=-104
+    p.recoil=.18
+    p.protectedTime=1
+    p.locked=true
+    emit('bird')
+    return
+  }
+}
+export function newRun(){
+  return {x:105,y:START,vx:0,vy:0,face:1,on:platforms[0],charge:0,charging:false,
+    flying:false,assisted:false,slide:0,protectedTime:0,jumps:0,elapsed:0,impact:0,walk:0,won:false,lost:false,peak:0,aimTime:0,
+    locked:false,air:0,power:0,cracks:{},hard:false,recoil:0,fromY:START,down:false,rising:0,wake:false}
+}
+function launch(p,dir,emit){
+  // Use a continuous height curve, a faster descent and a brief float at the apex.
+  p.fromY=p.y
+  p.power=p.charge
+  p.vy=-Math.sqrt(2*920*(10+70*p.power**1.25))
+  p.vx=(dir||(p.aimTime>0?p.face:0))*(117+79*p.power)
+  p.vx+=p.slide*.25
+  p.slide=0
+  p.jumps++
+  p.charging=false
+  p.charge=p.aimTime=p.air=p.impact=0
+  p.on=null
+  emit('jump')
+}
+function drop(p,speed){
+  p.fromY=p.y
+  p.down=p.wake=false
+  p.rising=p.impact=0
+  p.on=null
+  p.power=p.charge=p.aimTime=p.air=0
+  p.charging=false
+  p.slide=0
+  p.vx=speed
+}
+export function toggleFlight(p){
+  if(p.won||p.lost)return
+  p.flying=!p.flying
+  p.assisted=true
+  drop(p,0)
+  p.vy=p.walk=p.recoil=0
+  p.hard=p.locked=false
+  if(p.flying)return
+  // Free flight ignores stone. Restore gravity above any intersecting ledges.
+  for(const s of terrain){
+    if(!missing(p,s)&&overlaps(p,s))p.y=s.y
+  }
+  p.fromY=p.y
+}
+function fly(p,dir,vertical){
+  const speed=240/Math.max(1,Math.hypot(dir,vertical))
+  if(dir)p.face=dir
+  p.vx=dir*speed
+  p.vy=vertical*speed
+  p.x=Math.max(RADIUS,Math.min(W-RADIUS,p.x+p.vx*DT))
+  p.y=Math.max(summit.y-110,Math.min(H-10,p.y+p.vy*DT))
+  p.air+=DT
+}
+export function step(p,dir,hold,emit=()=>{},vertical=0){
+  if(p.won||p.lost)return
+  const prevTime=p.elapsed
+  p.elapsed+=DT
+  if(p.flying)return fly(p,dir,vertical)
+  p.protectedTime=Math.max(0,p.protectedTime-DT)
+  p.recoil=Math.max(0,p.recoil-DT)
+  const previousX=p.x
+  const solids=airBands.get(Math.floor(p.y/64))||[]
+  for(const s of solids){
+    // A broken slab cannot reform inside a falling player.
+    if(s.type!=='crack')continue
+    const age=breakAge(p,s)-BREAK_TIME-3
+    if(age>=0&&age<DT+EPS&&overlaps(p,s)){
+      p.cracks={...p.cracks,[s.id]:p.cracks[s.id]+DT}
+    }
+  }
+  checkBirds(p,emit)
+  if(!hold)p.locked=false
+  p.impact=Math.max(0,p.impact-DT)
+  if(p.on){
+    const s=p.on
+    if(s.travel)p.x+=leftAt(s,p.elapsed)-leftAt(s,prevTime)
+    if(s.travel)moveAcross(p,nearby.get(s),previousX,prevTime,emit)
+    if(missing(p,s)){
+      drop(p,0)
+      emit('break')
+    }else{
+      if(p.down){
+        if(hold)p.locked=true
+        if(p.wake&&p.impact===0){
+          if(!p.rising)emit('rise')
+          p.rising+=DT
+          if(p.rising>=RISE_TIME){
+            p.rising=0
+            p.down=p.wake=p.hard=false
+          }
+        }
+        return
+      }
+      // Drift persists through charging, including momentum from landing on ice.
+      const ice=s.type==='ice'
+      if(ice){
+        const push=hold||p.charging?0:dir
+        p.slide=Math.max(-108,Math.min(108,p.slide+push*315*DT))
+        if(!push)p.slide=Math.sign(p.slide)*Math.max(0,Math.abs(p.slide)-83*DT)
+      }
+      const drift=windAt(p.y)*10+p.slide
+      if(drift){
+        p.x+=drift*DT
+        moveAcross(p,nearby.get(s),previousX,prevTime,emit)
+        const edge=leftAt(s,p.elapsed)
+        if(p.x<=edge-RADIUS||p.x>=edge+s.w+RADIUS){
+          drop(p,drift)
+          return
+        }
+      }
+      if(dir)p.face=dir
+      if(hold&&!p.locked){
+        p.charging=true
+        p.aimTime=dir ? .075 : Math.max(0,p.aimTime-DT)
+        p.charge=Math.min(1,p.charge+DT/CHARGE)
+        if(p.charge<1-1e-8)return
+        p.charge=1
+        p.locked=true
+      }
+      if(p.charging){
+        launch(p,dir,emit)
+      }else{
+        const left=leftAt(s,p.elapsed)
+        const speed=ice||p.impact>.10 ? 0 : dir*94
+        p.x=Math.min(W-6,Math.max(6,p.x+speed*DT))
+        moveAcross(p,nearby.get(s),previousX,prevTime,emit)
+        p.walk=(speed||ice&&dir)?p.walk+DT:0
+        if(p.x>left-RADIUS && p.x<left+s.w+RADIUS)return
+        drop(p,dir*68)
+      }
+    }
+  }
+  p.air+=DT
+  p.vx+=windAt(p.y)*85*DT
+  p.x+=p.vx*DT
+  moveAcross(p,solids,previousX,prevTime,emit)
+  if(p.x<6||p.x>W-6){
+    p.x=Math.max(6,Math.min(W-6,p.x))
+    p.vx*=-.58
+    p.face=Math.sign(p.vx)
+    emit('bump')
+  }
+  const prev=p.y
+  const gravity=Math.abs(p.vy)<52 ? 630 : p.vy<0 ? 920 : 1330
+  p.vy=Math.min(610,p.vy+gravity*DT)
+  p.y+=p.vy*DT
+  if(p.vy<=0){
+    hitCeiling(p,solids,prev,emit)
+    return
+  }
+  if(p.y>H+37){
+    p.lost=true
+    emit('lost')
+    return
+  }
+  for(const s of solids){
+    if(prev>s.y||p.y<s.y||missing(p,s))continue
+    const left=leftAt(s,p.elapsed)
+    if(p.x<=left-RADIUS+EPS||p.x>=left+s.w+RADIUS-EPS)continue
+    p.y=s.y
+    p.on=s
+    if(s.type==='crack'&&(breakAge(p,s)<0||breakAge(p,s)>=BREAK_TIME+3)){
+      p.cracks={...p.cracks,[s.id]:p.elapsed}
+    }
+    // A missed jump or a fall to a lower shelf knocks the knight down.
+    // Normal upward progress and jumps in place keep their quick landing.
+    p.hard=s!==summit&&(p.y>p.fromY+10||p.vy>475)
+    p.down=p.hard
+    p.impact=p.hard ? FALL_TIME : .14
+    p.recoil=0
+    p.slide=s.type==='ice'&&!p.hard?p.vx*.31:0
+    p.walk=p.vx=p.vy=0
+    const higher=meters(p.y)>p.peak
+    p.peak=Math.max(p.peak,meters(p.y))
+    p.won=s===summit
+    emit(p.won?'victory':p.down?'crash':higher?'higher':'land')
+    break
+  }
+}

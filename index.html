@@ -1,15 +1,24 @@
 <!doctype html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Repartidor</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#161633">
+  <title>Cima Eterna</title>
+  <link rel="icon" href="/corona.svg">
+  <link rel="stylesheet" href="/src/style.css">
+  <link rel="preload" href="/alba.png" as="image">
+</head>
+<body>
+  <main>
+    <canvas id="world" width="480" height="270" aria-label="Cima Eterna. Pulsa Intro para jugar. Mantén D y espacio para saltar a la derecha. Si caes a un saliente inferior, pulsa A, D, W o S para levantarte."></canvas>
+    <div id="actions"></div>
+    <div id="touch" hidden>
+      <button data-key="ArrowLeft" aria-label="Izquierda">◀</button>
+      <button data-key="ArrowRight" aria-label="Derecha">▶</button>
+      <button data-key="Space" aria-label="Cargar y saltar">SALTAR</button>
+    </div>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
 </html>
