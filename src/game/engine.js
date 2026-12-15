@@ -14,6 +14,7 @@ export const PHYS = {
   downTime: 1.0, // segundos en el suelo tras una caída grande
   bumpTime: 0.36, // duración de la animación de choque
   landTime: 0.1,
+  flySpeed: 520, // modo vuelo (F2)
 }
 
 export const PLAYER_W = 46
@@ -27,6 +28,8 @@ export function createState(level) {
     won: false,
     message: null, // { text, t }
     stats: { jumps: 0, falls: 0, time: 0 },
+    events: [], // sonidos pendientes: jump, charge, land, bigFall, bump, head, fallOut
+    fly: false,
     player: makePlayer(level.spawn),
   }
 }
@@ -80,6 +83,25 @@ function jump(s, input) {
   p.onGround = false
   p.peakY = p.y
   s.stats.jumps++
+  s.events.push({ type: 'jump', power: (-p.vy - PHYS.jumpMin) / (PHYS.jumpMax - PHYS.jumpMin) })
+}
+
+// Modo vuelo: movimiento libre en las 4 direcciones, sin gravedad ni colisiones
+function fly(s, input, dt) {
+  const p = s.player
+  const dx = (input.right ? 1 : 0) - (input.left ? 1 : 0)
+  const dy = (input.down ? 1 : 0) - (input.up || input.jump ? 1 : 0)
+  if (dx) p.facing = dx
+  p.x = Math.max(PLAYER_W / 2, Math.min(s.level.width - PLAYER_W / 2, p.x + dx * PHYS.flySpeed * dt))
+  p.y = Math.max(PLAYER_H, Math.min(s.level.height, p.y + dy * PHYS.flySpeed * dt))
+  p.vx = 0
+  p.vy = 0
+  p.onGround = false
+  p.charging = false
+  p.charge = 0
+  p.down = 0
+  p.bump = 0
+  p.peakY = p.y // al dejar de volar no cuenta como caída desde arriba
 }
 
 export function step(s, input, dt) {
@@ -92,6 +114,7 @@ export function step(s, input, dt) {
   s.stats.time += dt
 
   const p = s.player
+  if (s.fly) return fly(s, input, dt)
   const solids = solidsWithBounds(s.level)
   if (!input.jump) p.needRelease = false
   p.bump = Math.max(0, p.bump - dt)
@@ -106,6 +129,7 @@ export function step(s, input, dt) {
       p.charge = 0
       if (input.jump) p.needRelease = true
     } else if (input.jump && !p.needRelease) {
+      if (!p.charging) s.events.push({ type: 'charge' })
       p.charging = true
       p.vx = 0
       if (input.left && !input.right) p.facing = -1
@@ -140,6 +164,7 @@ export function step(s, input, dt) {
       p.x = p.x < cx ? r.x - PLAYER_W / 2 - 0.01 : r.x + r.w + PLAYER_W / 2 + 0.01
     }
     if (!p.onGround) {
+      if (Math.abs(p.vx) > 40) s.events.push({ type: 'bump' })
       p.vx = -p.vx * PHYS.wallBounce
       p.facing = p.vx > 0 ? 1 : p.vx < 0 ? -1 : p.facing
       p.bump = PHYS.bumpTime
@@ -162,6 +187,7 @@ export function step(s, input, dt) {
     } else if (p.vy < 0) {
       p.y = r.y + r.h + PLAYER_H + 0.01
       p.vy = 0 // cabezazo
+      s.events.push({ type: 'head' })
     }
   }
 
@@ -178,9 +204,11 @@ export function step(s, input, dt) {
     if (fall > PHYS.bigFall) {
       p.down = PHYS.downTime
       s.stats.falls++
+      s.events.push({ type: 'bigFall', fall })
       s.message = { text: '¡Ay!', t: 0.9 }
     } else {
       p.land = PHYS.landTime
+      s.events.push({ type: 'land', fall })
     }
     if (p.groundSolid?.goal) {
       s.won = true
@@ -190,6 +218,7 @@ export function step(s, input, dt) {
   // ---------- Caer fuera de la pantalla ----------
   if (p.y - PLAYER_H > s.level.height + 120) {
     s.stats.falls++
+    s.events.push({ type: 'fallOut' })
     resetPlayer(s)
     s.message = { text: '¡Te has caído!', t: 1.6 }
   }

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { level1 } from './level1.js'
 import { SPRITE, loadImage } from './sprites.js'
 import { createState, step, pickFrame, resetPlayer, PLAYER_W, PLAYER_H } from './engine.js'
+import { music } from './music.js'
+import { sfx } from './sfx.js'
 
 const W = level1.width
 const H = level1.height
@@ -12,7 +14,9 @@ export default function Game() {
   const stateRef = useRef(createState(level1))
   const inputRef = useRef({ left: false, right: false, jump: false })
   const debugRef = useRef(false)
-  const [hud, setHud] = useState({ started: false, won: false, jumps: 0, falls: 0, time: 0, loaded: false })
+  const [hud, setHud] = useState({ started: false, won: false, jumps: 0, falls: 0, time: 0, loaded: false, fly: false })
+  const [muted, setMuted] = useState(music.muted)
+  const toggleMute = () => setMuted(music.toggleMute())
 
   // ---------- Teclado ----------
   useEffect(() => {
@@ -20,6 +24,30 @@ export default function Game() {
     const set = (e, down) => {
       const k = e.code
       const inp = inputRef.current
+      // el navegador solo permite sonido tras una pulsación del jugador
+      if (down) music.start()
+      if (k === 'KeyM') {
+        if (down) setMuted(music.toggleMute())
+        e.preventDefault()
+        return
+      }
+      if (k === 'F2') {
+        if (down && !e.repeat && s.started && !s.won) {
+          s.fly = !s.fly
+          sfx.fly(s.fly)
+          sfx.chargeStop()
+          if (!s.fly) s.player.needRelease = true
+        }
+        e.preventDefault()
+        return
+      }
+      // arriba / abajo para el modo vuelo (arriba también sigue cargando el salto)
+      if (k === 'ArrowUp' || k === 'KeyW') inp.up = down
+      if (k === 'ArrowDown' || k === 'KeyS') {
+        inp.down = down
+        e.preventDefault()
+        return
+      }
       if (k === 'Space' || k === 'ArrowUp' || k === 'KeyW') {
         inp.jump = down
         if (down && !s.started) {
@@ -36,17 +64,23 @@ export default function Game() {
     }
     const restart = () => {
       s.won = false
+      s.fly = false
+      sfx.chargeStop()
       s.started = true
       s.stats = { jumps: 0, falls: 0, time: 0 }
       resetPlayer(s)
     }
     const kd = (e) => set(e, true)
     const ku = (e) => set(e, false)
-    const blur = () => Object.assign(inputRef.current, { left: false, right: false, jump: false })
+    const blur = () => Object.assign(inputRef.current, { left: false, right: false, jump: false, up: false, down: false })
     window.addEventListener('keydown', kd)
     window.addEventListener('keyup', ku)
     window.addEventListener('blur', blur)
+    const click = () => music.start()
+    window.addEventListener('pointerdown', click)
     return () => {
+      music.stop()
+      window.removeEventListener('pointerdown', click)
       window.removeEventListener('keydown', kd)
       window.removeEventListener('keyup', ku)
       window.removeEventListener('blur', blur)
@@ -78,6 +112,7 @@ export default function Game() {
           step(s, inputRef.current, DT)
           acc -= DT
         }
+        playEvents(s)
         draw(ctx, s, bg, sheet, debugRef.current)
         hudT += 1
         if (hudT % 6 === 0) {
@@ -88,6 +123,7 @@ export default function Game() {
             jumps: s.stats.jumps,
             falls: s.stats.falls,
             time: s.stats.time,
+            fly: s.fly,
           })
         }
         raf = requestAnimationFrame(frame)
@@ -117,8 +153,24 @@ export default function Game() {
         </div>
       </div>
 
+      <button
+        type="button"
+        onClick={(e) => { e.currentTarget.blur(); toggleMute() }}
+        onKeyDown={(e) => e.preventDefault()}
+        title="Silenciar (M)"
+        className="absolute right-[1.5%] top-[1.5%] cursor-pointer rounded bg-black/45 px-3 py-2 font-pixel text-[clamp(8px,1.1vw,14px)] text-amber-100 backdrop-blur-sm hover:bg-black/65"
+      >
+        {muted ? 'SONIDO: NO' : 'SONIDO: SÍ'}
+      </button>
+
+      {hud.fly && (
+        <div className="pointer-events-none absolute left-1/2 top-[1.5%] -translate-x-1/2 animate-pulse whitespace-nowrap rounded bg-sky-900/60 px-3 py-2 font-pixel text-[clamp(8px,1.1vw,14px)] text-sky-100">
+          MODO VUELO · flechas para moverte · F2 para salir
+        </div>
+      )}
+
       <div className="pointer-events-none absolute bottom-[1.5%] right-[1.5%] rounded bg-black/45 px-3 py-2 font-pixel text-[clamp(6px,0.75vw,10px)] leading-relaxed text-white/80">
-        ← → mover · mantén ESPACIO para cargar · suelta para saltar · R reiniciar · C colisiones
+        ← → mover · mantén ESPACIO para cargar · suelta para saltar · R reiniciar · C colisiones · M sonido · F2 volar
       </div>
 
       {!hud.started && hud.loaded && (
@@ -160,6 +212,21 @@ function Overlay({ children }) {
 
 function Key({ children }) {
   return <span className="mx-1 rounded border-b-4 border-amber-700 bg-amber-200 px-2 py-0.5 text-[#3b1d0a]">{children}</span>
+}
+
+// Reproduce los sonidos que ha generado el motor en este fotograma
+function playEvents(s) {
+  for (const e of s.events) {
+    if (e.type === 'charge') sfx.chargeStart()
+    else if (e.type === 'jump') { sfx.chargeStop(); sfx.jump(e.power) }
+    else if (e.type === 'land') sfx.land(e.fall)
+    else if (e.type === 'bigFall') sfx.bigFall()
+    else if (e.type === 'bump') sfx.bump()
+    else if (e.type === 'head') sfx.head()
+    else if (e.type === 'fallOut') sfx.fallOut()
+  }
+  s.events.length = 0
+  if (!s.player.charging) sfx.chargeStop()
 }
 
 function formatTime(t) {
