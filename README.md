@@ -19,6 +19,8 @@ Abre la URL que muestra la consola (normalmente http://localhost:5173).
 | ESPACIO (mantener) | Cargar el salto: cuanto más tiempo, más alto |
 | Soltar ESPACIO | Saltar |
 | R | Reiniciar |
+| ESC | Pausa (continuar, reiniciar, ajustes, menú principal) |
+| M | Silenciar |
 | C | Ver cajas de colisión (para ajustar el nivel) |
 
 En el aire no se controla al personaje. Si choca contra una pared rebota, y si cae desde muy alto se queda en el suelo un momento.
@@ -32,6 +34,8 @@ src/game/level1.js             plataformas del nivel (en píxeles del fondo)
 src/game/engine.js             física y estados (constantes en PHYS)
 src/game/sprites.js            filas y fotogramas de cada animación
 src/game/Game.jsx              canvas, bucle, teclado, HUD y pantallas
+src/game/Menu.jsx              menús (inicio, pausa, ajustes) con teclado y ratón
+src/game/settings.js           ajustes guardados en localStorage (volúmenes, sonido, ayuda)
 ```
 
 Para retocar la sensación del salto cambia `PHYS` en `engine.js` (`chargeTime`, `jumpMin`, `jumpMax`, `jumpVx`, `gravity`).

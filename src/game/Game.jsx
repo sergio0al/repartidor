@@ -4,10 +4,14 @@ import { SPRITE, loadImage } from './sprites.js'
 import { createState, step, pickFrame, resetPlayer, PLAYER_W, PLAYER_H } from './engine.js'
 import { music } from './music.js'
 import { sfx } from './sfx.js'
+import { Menu } from './Menu.jsx'
+import { loadSettings, saveSettings } from './settings.js'
 
 const W = level1.width
 const H = level1.height
 const DT = 1 / 120 // paso fijo de física
+
+const TEXT = 'text-[clamp(8px,1.1vw,14px)]'
 
 export default function Game() {
   const canvasRef = useRef(null)
@@ -15,19 +19,104 @@ export default function Game() {
   const inputRef = useRef({ left: false, right: false, jump: false })
   const debugRef = useRef(false)
   const [hud, setHud] = useState({ started: false, won: false, jumps: 0, falls: 0, time: 0, loaded: false, fly: false })
-  const [muted, setMuted] = useState(music.muted)
-  const toggleMute = () => setMuted(music.toggleMute())
 
-  // ---------- Teclado ----------
+  // Pantallas: 'menu' (inicio), 'playing', 'paused' y 'settings'
+  const [screen, setScreen] = useState('menu')
+  const screenRef = useRef('menu')
+  const settingsFrom = useRef('menu') // a qué pantalla vuelve "Volver" en ajustes
+  const go = (to) => {
+    screenRef.current = to
+    setScreen(to)
+  }
+
+  // ---------- Ajustes ----------
+  const [settings, setSettings] = useState(loadSettings)
+  const set = (k, v) => setSettings((st) => ({ ...st, [k]: v }))
+  const toggleMute = () => setSettings((st) => ({ ...st, muted: !st.muted }))
+  useEffect(() => {
+    music.setVolume(settings.music / 100)
+    music.setSfxVolume(settings.sfx / 100)
+    music.setMuted(settings.muted)
+    saveSettings(settings)
+  }, [settings])
+
+  const [fullscreen, setFullscreen] = useState(!!document.fullscreenElement)
+  useEffect(() => {
+    const on = () => setFullscreen(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', on)
+    return () => document.removeEventListener('fullscreenchange', on)
+  }, [])
+  const setFull = (v) => {
+    if (v && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {})
+    if (!v && document.fullscreenElement) document.exitFullscreen?.().catch(() => {})
+  }
+
+  // ---------- Acciones de los menús ----------
+  const clearInput = () => Object.assign(inputRef.current, { left: false, right: false, jump: false, up: false, down: false })
+  const newGame = () => {
+    const s = stateRef.current
+    s.won = false
+    s.fly = false
+    s.paused = false
+    s.started = true
+    s.stats = { jumps: 0, falls: 0, time: 0 }
+    sfx.chargeStop()
+    resetPlayer(s)
+    clearInput()
+    s.player.needRelease = true // la tecla con la que se eligió la opción no cuenta como salto
+    go('playing')
+  }
+  const pause = () => {
+    const s = stateRef.current
+    s.paused = true
+    sfx.chargeStop()
+    clearInput()
+    go('paused')
+  }
+  const resume = () => {
+    const s = stateRef.current
+    s.paused = false
+    clearInput()
+    s.player.needRelease = true
+    go('playing')
+  }
+  const toMenu = () => {
+    const s = stateRef.current
+    s.started = false
+    s.won = false
+    s.fly = false
+    s.paused = false
+    s.message = null
+    s.stats = { jumps: 0, falls: 0, time: 0 }
+    sfx.chargeStop()
+    resetPlayer(s)
+    clearInput()
+    go('menu')
+  }
+  const openSettings = () => {
+    settingsFrom.current = screenRef.current
+    go('settings')
+  }
+  const closeSettings = () => go(settingsFrom.current)
+
+  // ---------- Teclado (solo durante la partida; los menús llevan el suyo) ----------
+  const actions = useRef(null)
+  actions.current = { newGame, pause, toMenu, toggleMute }
   useEffect(() => {
     const s = stateRef.current
-    const set = (e, down) => {
+    const handle = (e, down) => {
       const k = e.code
       const inp = inputRef.current
       // el navegador solo permite sonido tras una pulsación del jugador
       if (down) music.start()
       if (k === 'KeyM') {
-        if (down) setMuted(music.toggleMute())
+        if (down && !e.repeat) actions.current.toggleMute()
+        e.preventDefault()
+        return
+      }
+      if (screenRef.current !== 'playing') return
+      if (k === 'Escape') {
+        if (down && !e.repeat) s.won ? actions.current.toMenu() : actions.current.pause()
         e.preventDefault()
         return
       }
@@ -48,34 +137,19 @@ export default function Game() {
         e.preventDefault()
         return
       }
-      if (k === 'Space' || k === 'ArrowUp' || k === 'KeyW') {
-        inp.jump = down
-        if (down && !s.started) {
-          s.started = true
-          inp.jump = false // el primer espacio solo empieza la partida
-          s.player.needRelease = true
-        }
-      } else if (k === 'ArrowLeft' || k === 'KeyA') inp.left = down
+      if (k === 'Space' || k === 'ArrowUp' || k === 'KeyW') inp.jump = down
+      else if (k === 'ArrowLeft' || k === 'KeyA') inp.left = down
       else if (k === 'ArrowRight' || k === 'KeyD') inp.right = down
-      else if (k === 'KeyR' && down) restart()
+      else if (k === 'KeyR' && down) actions.current.newGame()
       else if (k === 'KeyC' && down) debugRef.current = !debugRef.current
       else return
       e.preventDefault()
     }
-    const restart = () => {
-      s.won = false
-      s.fly = false
-      sfx.chargeStop()
-      s.started = true
-      s.stats = { jumps: 0, falls: 0, time: 0 }
-      resetPlayer(s)
-    }
-    const kd = (e) => set(e, true)
-    const ku = (e) => set(e, false)
-    const blur = () => Object.assign(inputRef.current, { left: false, right: false, jump: false, up: false, down: false })
+    const kd = (e) => handle(e, true)
+    const ku = (e) => handle(e, false)
     window.addEventListener('keydown', kd)
     window.addEventListener('keyup', ku)
-    window.addEventListener('blur', blur)
+    window.addEventListener('blur', clearInput)
     const click = () => music.start()
     window.addEventListener('pointerdown', click)
     return () => {
@@ -83,7 +157,7 @@ export default function Game() {
       window.removeEventListener('pointerdown', click)
       window.removeEventListener('keydown', kd)
       window.removeEventListener('keyup', ku)
-      window.removeEventListener('blur', blur)
+      window.removeEventListener('blur', clearInput)
     }
   }, [])
 
@@ -136,6 +210,8 @@ export default function Game() {
     }
   }, [])
 
+  const playing = screen === 'playing'
+
   return (
     <div
       className="relative overflow-hidden rounded-lg shadow-2xl ring-1 ring-white/10"
@@ -144,62 +220,130 @@ export default function Game() {
       <canvas ref={canvasRef} width={W} height={H} className="block h-full w-full" />
 
       {/* HUD */}
-      <div className="pointer-events-none absolute left-0 right-0 top-0 flex items-start justify-between p-[1.5%] font-pixel text-[clamp(8px,1.1vw,14px)] text-amber-100">
-        <div className="rounded bg-black/45 px-3 py-2 leading-relaxed backdrop-blur-sm">
-          <div className="text-amber-400">REPARTIDOR</div>
-          <div>Saltos: {hud.jumps}</div>
-          <div>Caídas: {hud.falls}</div>
-          <div>Tiempo: {formatTime(hud.time)}</div>
+      {hud.started && (
+        <div className={`pointer-events-none absolute left-0 right-0 top-0 flex items-start justify-between p-[1.5%] font-pixel ${TEXT} text-amber-100`}>
+          <div className="rounded bg-black/45 px-3 py-2 leading-relaxed backdrop-blur-sm">
+            <div className="text-amber-400">REPARTIDOR</div>
+            <div>Saltos: {hud.jumps}</div>
+            <div>Caídas: {hud.falls}</div>
+            <div>Tiempo: {formatTime(hud.time)}</div>
+          </div>
         </div>
-      </div>
+      )}
 
-      <button
-        type="button"
-        onClick={(e) => { e.currentTarget.blur(); toggleMute() }}
-        onKeyDown={(e) => e.preventDefault()}
-        title="Silenciar (M)"
-        className="absolute right-[1.5%] top-[1.5%] cursor-pointer rounded bg-black/45 px-3 py-2 font-pixel text-[clamp(8px,1.1vw,14px)] text-amber-100 backdrop-blur-sm hover:bg-black/65"
-      >
-        {muted ? 'SONIDO: NO' : 'SONIDO: SÍ'}
-      </button>
+      {playing && !hud.won && (
+        <div className="absolute right-[1.5%] top-[1.5%] flex gap-2">
+          <HudButton title="Silenciar (M)" onClick={toggleMute}>{settings.muted ? 'SONIDO: NO' : 'SONIDO: SÍ'}</HudButton>
+          <HudButton title="Pausa (ESC)" onClick={pause}>❚❚ PAUSA</HudButton>
+        </div>
+      )}
 
-      {hud.fly && (
-        <div className="pointer-events-none absolute left-1/2 top-[1.5%] -translate-x-1/2 animate-pulse whitespace-nowrap rounded bg-sky-900/60 px-3 py-2 font-pixel text-[clamp(8px,1.1vw,14px)] text-sky-100">
+      {playing && hud.fly && (
+        <div className={`pointer-events-none absolute left-1/2 top-[1.5%] -translate-x-1/2 animate-pulse whitespace-nowrap rounded bg-sky-900/60 px-3 py-2 font-pixel ${TEXT} text-sky-100`}>
           MODO VUELO · flechas para moverte · F2 para salir
         </div>
       )}
 
-      <div className="pointer-events-none absolute bottom-[1.5%] right-[1.5%] rounded bg-black/45 px-3 py-2 font-pixel text-[clamp(6px,0.75vw,10px)] leading-relaxed text-white/80">
-        ← → mover · mantén ESPACIO para cargar · suelta para saltar · R reiniciar · C colisiones · M sonido · F2 volar
-      </div>
-
-      {!hud.started && hud.loaded && (
-        <Overlay>
-          <h1 className="text-[clamp(16px,3.2vw,40px)] text-amber-400 drop-shadow-[0_4px_0_#7c2d12]">REPARTIDOR</h1>
-          <p className="max-w-[70%] text-center text-[clamp(8px,1.1vw,14px)] leading-loose text-white/90">
-            Sube hasta la azotea y entrega el paquete.
-            <br />
-            Mantén <Key>ESPACIO</Key> para cargar el salto: cuanto más tiempo, más alto.
-            <br />
-            Elige la dirección con <Key>←</Key> <Key>→</Key> antes de soltar.
-          </p>
-          <p className="animate-pulse text-[clamp(10px,1.4vw,18px)] text-white">Pulsa ESPACIO para empezar</p>
-        </Overlay>
+      {playing && settings.showHelp && !hud.won && (
+        <div className="pointer-events-none absolute bottom-[1.5%] right-[1.5%] rounded bg-black/45 px-3 py-2 font-pixel text-[clamp(6px,0.75vw,10px)] leading-relaxed text-white/80">
+          ◀ ▶ mover · mantén ESPACIO para cargar · suelta para saltar · R reiniciar · ESC pausa · M sonido · C colisiones · F2 volar
+        </div>
       )}
 
-      {hud.won && (
+      {/* Menú de inicio */}
+      {screen === 'menu' && hud.loaded && (
+        <Menu
+          key="menu"
+          title={<h1 className="text-[clamp(16px,3.6vw,46px)] text-amber-400 drop-shadow-[0_4px_0_#7c2d12]">REPARTIDOR</h1>}
+          subtitle={
+            <p className={`max-w-[70%] text-center ${TEXT} leading-loose text-white/90`}>
+              Sube hasta arriba y entrega el paquete.
+              <br />
+              Mantén <Key>ESPACIO</Key> para cargar el salto: cuanto más tiempo, más alto.
+              <br />
+              Elige la dirección con <Key>◀</Key> <Key>▶</Key> antes de soltar.
+            </p>
+          }
+          items={[
+            { type: 'button', label: 'JUGAR', onSelect: newGame },
+            { type: 'button', label: 'AJUSTES', onSelect: openSettings },
+          ]}
+          footer={<Hint>↑ ↓ elegir · ENTER aceptar</Hint>}
+        />
+      )}
+
+      {/* Menú de pausa */}
+      {screen === 'paused' && (
+        <Menu
+          key="paused"
+          title={<h2 className="text-[clamp(14px,2.8vw,34px)] text-amber-400 drop-shadow-[0_4px_0_#7c2d12]">PAUSA</h2>}
+          items={[
+            { type: 'button', label: 'CONTINUAR', onSelect: resume },
+            { type: 'button', label: 'REINICIAR', onSelect: newGame },
+            { type: 'button', label: 'AJUSTES', onSelect: openSettings },
+            { type: 'button', label: 'MENÚ PRINCIPAL', onSelect: toMenu },
+          ]}
+          onBack={resume}
+          footer={<Hint>↑ ↓ elegir · ENTER aceptar · ESC continuar</Hint>}
+        />
+      )}
+
+      {/* Ajustes */}
+      {screen === 'settings' && (
+        <Menu
+          key="settings"
+          title={<h2 className="text-[clamp(14px,2.8vw,34px)] text-amber-400 drop-shadow-[0_4px_0_#7c2d12]">AJUSTES</h2>}
+          items={[
+            { type: 'slider', label: 'MÚSICA', value: settings.music, min: 0, max: 100, step: 10, onChange: (v) => set('music', v) },
+            { type: 'slider', label: 'EFECTOS', value: settings.sfx, min: 0, max: 100, step: 10, onChange: (v) => set('sfx', v) },
+            { type: 'toggle', label: 'SONIDO', value: !settings.muted, onChange: (v) => set('muted', !v) },
+            { type: 'toggle', label: 'AYUDA EN PANTALLA', value: settings.showHelp, onChange: (v) => set('showHelp', v) },
+            { type: 'toggle', label: 'PANTALLA COMPLETA', value: fullscreen, onChange: setFull },
+            { type: 'button', label: 'VOLVER', onSelect: closeSettings },
+          ]}
+          onBack={closeSettings}
+          footer={
+            <>
+              <Hint>↑ ↓ elegir · ◀ ▶ cambiar · ESC volver</Hint>
+              <p className="max-w-[78%] text-center text-[clamp(6px,0.75vw,10px)] leading-loose text-white/55">
+                CONTROLES: ◀ ▶ mover · ESPACIO cargar y saltar · R reiniciar · ESC pausa · M sonido · C colisiones · F2 volar
+              </p>
+            </>
+          }
+        />
+      )}
+
+      {playing && hud.won && (
         <Overlay>
           <h2 className="text-[clamp(14px,2.8vw,34px)] text-emerald-400 drop-shadow-[0_4px_0_#064e3b]">¡PAQUETE ENTREGADO!</h2>
           <p className="text-[clamp(8px,1.2vw,15px)] leading-loose text-white/90">
             Tiempo {formatTime(hud.time)} · {hud.jumps} saltos · {hud.falls} caídas
           </p>
-          <p className="animate-pulse text-[clamp(9px,1.2vw,16px)] text-white">Pulsa R para repetir</p>
+          <p className="animate-pulse text-[clamp(9px,1.2vw,16px)] text-white">Pulsa R para repetir · ESC para ir al menú</p>
         </Overlay>
       )}
 
       {!hud.loaded && <Overlay><p className="text-white">Cargando…</p></Overlay>}
     </div>
   )
+}
+
+function HudButton({ children, ...props }) {
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      onMouseDown={(e) => e.preventDefault()}
+      className={`cursor-pointer rounded bg-black/45 px-3 py-2 font-pixel ${TEXT} text-amber-100 backdrop-blur-sm hover:bg-black/65`}
+      {...props}
+    >
+      {children}
+    </button>
+  )
+}
+
+function Hint({ children }) {
+  return <p className="text-[clamp(6px,0.8vw,11px)] text-white/60">{children}</p>
 }
 
 function Overlay({ children }) {

@@ -26,6 +26,7 @@ class CozyMusic {
     this.playing = false
     this.muted = false
     this.volume = 0.5
+    this.sfxVolume = 0.8
   }
 
   init() {
@@ -46,7 +47,7 @@ class CozyMusic {
     this.out.connect(this.master)
     // bus de efectos de sonido (ver sfx.js)
     this.sfxBus = ctx.createGain()
-    this.sfxBus.gain.value = 0.8
+    this.sfxBus.gain.value = this.sfxVolume
     this.sfxBus.connect(this.master)
 
     // filtro cálido general (suena "a cinta")
@@ -124,9 +125,25 @@ class CozyMusic {
   }
 
   toggleMute() {
-    this.muted = !this.muted
-    if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 1, this.ctx.currentTime, 0.05)
-    return this.muted
+    return this.setMuted(!this.muted)
+  }
+
+  setMuted(muted) {
+    this.muted = muted
+    if (this.ctx) this.master.gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, 0.05)
+    return muted
+  }
+
+  // volumen de la música (0..1)
+  setVolume(v) {
+    this.volume = v
+    if (this.ctx) this.out.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05)
+  }
+
+  // volumen de los efectos (0..1)
+  setSfxVolume(v) {
+    this.sfxVolume = v
+    if (this.ctx) this.sfxBus.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05)
   }
 
   scheduleBar(t, bar) {

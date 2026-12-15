@@ -26,6 +26,7 @@ export function createState(level) {
     time: 0,
     started: false,
     won: false,
+    paused: false, // menú de pausa abierto
     message: null, // { text, t }
     stats: { jumps: 0, falls: 0, time: 0 },
     events: [], // sonidos pendientes: jump, charge, land, bigFall, bump, head, fallOut
@@ -110,7 +111,7 @@ export function step(s, input, dt) {
     s.message.t -= dt
     if (s.message.t <= 0) s.message = null
   }
-  if (!s.started || s.won) return
+  if (!s.started || s.won || s.paused) return
   s.stats.time += dt
 
   const p = s.player

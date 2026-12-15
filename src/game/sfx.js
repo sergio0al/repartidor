@@ -120,6 +120,24 @@ export const sfx = {
     noise(t, { freq: 600, type: 'bandpass', vol: 0.12, attack: 0.2, decay: 0.6 })
   },
 
+  // menús: mover la selección, aceptar y volver
+  move() {
+    if (!ready()) return
+    tone(music.ctx.currentTime, { type: 'square', f0: 660, vol: 0.025, decay: 0.04 })
+  },
+  select() {
+    if (!ready()) return
+    const t = music.ctx.currentTime
+    tone(t, { type: 'triangle', f0: 523, vol: 0.06, decay: 0.08 })
+    tone(t + 0.06, { type: 'triangle', f0: 784, vol: 0.06, decay: 0.12 })
+  },
+  back() {
+    if (!ready()) return
+    const t = music.ctx.currentTime
+    tone(t, { type: 'triangle', f0: 523, vol: 0.05, decay: 0.08 })
+    tone(t + 0.06, { type: 'triangle', f0: 392, vol: 0.05, decay: 0.12 })
+  },
+
   // activar / desactivar el modo vuelo
   fly(on) {
     if (!ready()) return
