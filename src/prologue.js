@@ -104,7 +104,15 @@ export function progress(state,dir,hold,emit){
   state.open=Math.min(1,Math.max(0,state.open+(state.hit||index>2?1:-1)*DT*9))
   if(index>=2)state.gate=Math.min(1,state.gate+DT*4)
   if(phase==='rise'){
-    if(age>=riseTime)scene(state,'climb')
+    // Take two steps as the camera pulls back, then hand over control.
+    if(age>=riseTime*.8){
+      p.walk+=DT
+      p.x+=72*DT
+    }
+    if(age>=riseTime){
+      p.walk=0
+      scene(state,'climb')
+    }
     return
   }
   if(phase==='meet'||phase==='leave'){

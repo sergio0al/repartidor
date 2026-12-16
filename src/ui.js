@@ -186,28 +186,45 @@ function pauseMenu(screen,selection){
   }
 }
 
-export function renderUI(c,game,t,buttons,hover){
-  const {p,mode,muted,record}=game
-  const {width,height}=c.canvas
-  pauseLayer.canvas.hidden=mode!=='pause'
-  if(mode==='celebrate'||mode==='intro')return
+// Hold the view for a moment, then bring in the lettering and drop the crown.
+export const titleDelay=2.65
+export const playButton=[186,103,108,27]
+const lettering=document.createElement('canvas').getContext('2d')
+lettering.canvas.width=360
+lettering.canvas.height=112
+lettering.imageSmoothingEnabled=false
+function revealTitle(c,age,t,button){
+  if(age<1.1)return
   const b=(...args)=>box(c,...args)
-  const button=(id,x,y,w,h,txt)=>{
-    const hot=hover===id
-    const primary=id==='play'||id==='resume'
-    panel(c,x,y,w,h,primary?hot?'#ed4c3a':'#bd263c':hot?'#534575':'#292342')
-    if(primary){
-      b('#ff8560',x+3,y+2,w-6)
-      b('#7e1631',x+3,y+h-5,w-6,3)
-      b('#931a35',x+3,y+h-6,w-6)
-      for(let i=0;i<5;i++)b('#fff3bc',x+11+i,y+8+i,1,9-i*2)
-    }
-    label(c,txt,x+w/2+(primary?5:0),y+(primary?5:6),hot?'#ffffff':'#fff4c4',primary?2:1)
+  function fade(start,duration){
+    const u=Math.max(0,Math.min(1,(age-start)/duration))
+    return u*u*(3-2*u)
   }
-  if(mode==='title'){
-    c.drawImage(title,60,25)
-    c.drawImage(second,15,62,450,65)
-    const y=16
+  const first=fade(1.1,.64),last=fade(1.39,.65),crest=fade(1.72,.59)
+  const ink=lettering
+  ink.clearRect(0,0,360,112)
+  ink.globalAlpha=first
+  ink.drawImage(title,0,Math.round(13*(1-first)))
+  ink.globalAlpha=last
+  ink.drawImage(second,-45,37+Math.round(13*(1-last)),450,65)
+  ink.globalAlpha=1
+  // Confine the travelling glint to the opaque pixels of the letters.
+  const shine=(age-2.1)%6
+  if(shine>=0&&shine<.86){
+    ink.save()
+    ink.globalCompositeOperation='source-atop'
+    const x=Math.round(shine*530)
+    for(let i=0;i<100;i++){
+      const u=x-Math.floor(i/2)
+      box(ink,'#fffada52',u-22,i,22)
+      box(ink,'#ffffe988',u-7,i,5)
+    }
+    ink.restore()
+  }
+  c.drawImage(ink.canvas,60,-2)
+  if(crest>0){
+    c.globalAlpha=crest
+    const y=-11-Math.round(19*(1-crest))
     for(const dir of [-1,1]){
       c.save()
       c.translate(240,y)
@@ -225,14 +242,50 @@ export function renderUI(c,game,t,buttons,hover){
       c.restore()
     }
     crown(c,240,y)
-    button('play',194,123,92,25,'JUGAR')
-    for(let side of [-1,1]){
-      let x=240+side*(53+Math.round(1.5*Math.sin(t*3)))
-      for(let k=-3;k<=3;k++){
-        b('#502642',x-4+Math.abs(k),135+k,9-2*Math.abs(k),2)
-        b('#ffdb73',x-3+Math.abs(k),135+k,7-2*Math.abs(k))
-      }
+    c.globalAlpha=1
+    const ray=Math.round(8*Math.max(0,1-Math.abs(shine-.3)*5))
+    if(ray){
+      b('#fffed0',239,y-7-ray,2,ray*2+1)
+      b('#ffffff',240-ray,y-8,ray*2+1,2)
     }
+  }
+  if(age<titleDelay)return
+  c.globalAlpha=fade(titleDelay,.32)
+  button('play',...playButton,'JUGAR')
+  for(const side of [-1,1]){
+    const x=240+side*(64+Math.round(1.5*Math.sin(t*3)))
+    for(let k=-3;k<=3;k++){
+      b('#502642',x-4+Math.abs(k),116+k,9-2*Math.abs(k),2)
+      b('#ffdb73',x-3+Math.abs(k),116+k,7-2*Math.abs(k))
+    }
+  }
+  c.globalAlpha=1
+}
+
+export function renderUI(c,game,t,buttons,hover){
+  const {p,mode,muted,record}=game
+  const {width,height}=c.canvas
+  pauseLayer.canvas.hidden=mode!=='pause'
+  if(mode==='celebrate'||mode==='cell')return
+  const b=(...args)=>box(c,...args)
+  const button=(id,x,y,w,h,txt)=>{
+    const hot=hover===id
+    const primary=id==='play'||id==='resume'
+    panel(c,x,y,w,h,primary?hot?'#ed4c3a':'#bd263c':hot?'#534575':'#292342')
+    if(primary){
+      b('#ff8560',x+3,y+2,w-6)
+      b('#7e1631',x+3,y+h-5,w-6,3)
+      b('#931a35',x+3,y+h-6,w-6)
+      for(let i=0;i<5;i++)b('#fff3bc',x+11+i,y+8+i,1,9-i*2)
+    }
+    label(c,txt,x+w/2+(primary?5:0),y+(primary?5:6),hot?'#ffffff':'#fff4c4',primary?2:1)
+  }
+  if(mode==='title'||mode==='vista'||mode==='intro'){
+    c.save()
+    c.translate((width-480)/2,(height-270)/2)
+    revealTitle(c,game.titleAge,t,button)
+    c.restore()
+    c.globalAlpha=Math.min(1,Math.max(0,(game.titleAge-titleDelay)/.32))
   }else if(mode==='play'&&!game.story){
     panel(c,8,8,74,22,'#1b1934e8')
     crown(c,23,18)

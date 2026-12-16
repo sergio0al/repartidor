@@ -426,8 +426,12 @@ test('Cuatro saltos en la mazmorra, conversación y salida sin afectar al récor
     function run(n,dir=0,hold=false){
       for(let i=0;i<n;i++)progress(state,dir,hold,()=>{})
     }
+    const seated=state.p.x
     run(210)
     assert.equal(state.phase,'climb')
+    assert.ok(state.p.x>seated)
+    assert.equal(state.p.on,stairs[0])
+    assert.equal(state.p.jumps,0)
     run(10,1,true)
     run(130)
     assert.equal(state.index,0)
@@ -449,8 +453,11 @@ test('Cuatro saltos en la mazmorra, conversación y salida sin afectar al récor
       if(page+1<lines.length)advance(state)
     }
     advance(state)
+    const elder=state.p.x
+    run(120)
     assert.equal(state.phase,'leave')
-    run(360)
+    assert.ok(state.p.x>elder)
+    run(240)
     assert.equal(state.phase,'vista')
   }
 })

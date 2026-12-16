@@ -4,7 +4,7 @@ Un caballero atraviesa las ruinas de una fortaleza para recuperar la corona que 
 
 ## Jugar
 
-Ejecuta `npm ci` y después `npm run dev`. Abre la dirección de Vite en el navegador y pulsa **Jugar** o **Intro**.
+Ejecuta `npm ci` y después `npm run dev`. Abre la dirección de Vite en el navegador. Pulsa una tecla, haz clic o toca la pantalla para despertar al caballero.
 
 | Acción | Control |
 | --- | --- |
@@ -18,7 +18,7 @@ Ejecuta `npm ci` y después `npm run dev`. Abre la dirección de Vite en el nave
 
 En pantallas táctiles puedes mantener pulsados a la vez el botón de salto y una flecha. Se recomienda jugar en horizontal.
 
-Al pulsar **Jugar**, el caballero se levanta en la mazmorra. Carga los dos primeros saltos con **D + espacio**. En el tercero, mantén **A + espacio** para rebotar contra la reja izquierda y abrir la de la derecha. Cruza el canal con **D + espacio**. En móvil, mantén la flecha correspondiente junto con **Saltar**. Si fallas, vuelves al último escalón. Avanza en el diálogo del sabio con Intro, espacio, E o tocando el recuadro. Después el caballero camina solo hacia la derecha y se detiene a contemplar el paisaje. El cronómetro y el contador de saltos empiezan al recuperar el control junto a la bandera.
+El caballero se levanta y da unos pasos en la mazmorra. Carga los dos primeros saltos con **D + espacio**. En el tercero, mantén **A + espacio** para rebotar contra la reja izquierda y abrir la de la derecha. Cruza el canal con **D + espacio**. En móvil, mantén la flecha correspondiente junto con **Saltar**. Si fallas, vuelves al último escalón. Avanza en el diálogo del sabio con Intro, espacio, E o tocando el recuadro. Después el caballero camina solo hacia la derecha y se detiene a contemplar el paisaje. Cuando aparezca el título, pulsa **Jugar**, Intro o espacio para iniciar la subida. El cronómetro y el contador de saltos empiezan al recuperar el control junto a la bandera.
 
 El caballero salta automáticamente al completar la carga en 0,625 segundos. Una vez en el aire no puedes corregir el salto con las teclas. Suelta espacio para poder cargar el siguiente salto.
 
