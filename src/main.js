@@ -1,4 +1,4 @@
-import {dungeon,advance,progress,lines} from './prologue.js'
+import {dungeon,advance,progress,lines,vistaX} from './prologue.js'
 import {homecoming,returnCamera} from './homecoming.js'
 import {dungeonView} from './dungeon.js'
 import {companions,nightLights} from './secrets.js'
@@ -54,9 +54,7 @@ function sync(keepKeys=false){
     buttons=[]
   }
   actions.replaceChildren()
-  const walking=game.story?.phase==='leave'
-  pad.hidden=!(game.touch&&game.mode==='play'&&(!game.story||walking||game.story.phase==='climb'))
-  pad.querySelector('[data-key="Space"]').hidden=walking
+  pad.hidden=!(game.touch&&game.mode==='play'&&(!game.story||game.story.phase==='climb'))
   audio(game)
   if(game.mode==='cell'){
     const wake=document.createElement('button')
@@ -329,7 +327,7 @@ function update(){
         game.titleAge=0
         effect('vista')
       }
-      sync(phase==='rise'||phase==='sit')
+      sync(phase==='rise')
     }
     return
   }
@@ -376,10 +374,18 @@ function background(c){
     box(c,'#53455f',x+2,y+flap,2)
   }
 }
+function sunlight(opacity){
+  screen.globalAlpha=opacity
+  box(screen,'#fff4d0',0,0,W,H)
+  screen.globalAlpha=1
+}
 function draw(){
   if(game.story){
     dungeonView(screen,game.story,time,sky[0])
     renderUI(screen,game,time,buttons,hover)
+    if(game.mode==='play'&&game.story.phase==='leave'){
+      sunlight(smooth(1-(vistaX-game.story.p.x)/75))
+    }
     return
   }
   background(screen)
@@ -446,11 +452,7 @@ function draw(){
     if(k>8)box(c,'#fff6b8',x,y-1,1,3)
   }
   c.globalAlpha=1
-  if(game.mode==='vista'){
-    screen.globalAlpha=1-smooth(game.titleAge/.83)
-    box(screen,'#fff4d0',0,0,W,H)
-    screen.globalAlpha=1
-  }
+  if(game.mode==='vista')sunlight(1-smooth(game.titleAge/1.35))
   if(ending)epilogue(screen,time,finaleAge)
   const opacity=ending?smooth((finaleAge-finaleDuration)/.42):leaving?1-smooth((time-game.opened)/.4):
     game.mode==='play'&&game.hudStart!=null?smooth((time-game.hudStart)/.32):1

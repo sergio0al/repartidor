@@ -63,11 +63,21 @@ for(const [x,y,r] of [[-60,-83,23],[5,-81,36],[66,-78,33]])spray(x,y,r,1)
 limb([1,-31,10],[18,-51,7],[42,-55,4],[54,-66,2],[77,-71,1])
 limb([-2,-30,10],[-15,-50,8],[-46,-57,5],[-57,-70,3],[-80,-71,1])
 limb([-44,-57,4],[-49,-75,2],[-39,-92,1])
-limb([2,-12,16],[0,-25,12],[2,-43,10],[-4,-61,8],[6,-75,6],[1,-106,2])
+limb([2,-12,14],[0,-25,12],[2,-43,10],[-4,-61,8],[6,-75,6],[1,-106,2])
 limb([-5,-59,6],[-29,-75,4],[-38,-91,1])
 limb([8,-4,7],[25,-7,4],[35,-3,2],[48,-1,1])
-limb([2,-15,11],[-12,-7,6],[-32,-6,5],[-45,-2,1])
+limb([-7,-9,7],[-12,-7,6],[-32,-6,5],[-45,-2,1])
 limb([4,-18,5],[-1,-5,4],[-13,-1,1])
+// Run the grain down into the roots across the joins between limbs.
+for(let i=-11;i<=11;i++){
+  const k=i<-6?4:i<0?3:i<6?2:1
+  for(let j=0;j<20;j++){
+    const x=i+Math.round(Math.sin(.3*j+i*.2)*1.5+i*j*j/720)
+    const y=-25+j+Math.round(2*Math.sin(i))
+    b(bark[k],x,y,2,2)
+    if((i+12)%4===0)b(bark[k+(j%8<4?1:-1)],x,y)
+  }
+}
 for(const [x,y,r,k] of [[-77,-69,17,3],[-49,-86,25,3],[-33,-109,24,4],[0,-118,29,4],
   [48,-104,32,3],[85,-76,24,3],[35,-77,23,2],[14,-89,20,3],[-13,-76,13,2]])spray(x,y,r,k)
 for(const [x,y,length] of [[-55,-62,13],[-29,-56,8],[60,-63,16],[26,-68,12],[-82,-58,10]]){
@@ -87,16 +97,19 @@ for(let j=0;j<160;j++){
   if(j%8===0)b(foliage[7],u,v-1)
 }
 
-export function oak(c,t){
-  c.drawImage(tree.canvas,690,105)
+export function oak(c,t,rootX,rootY){
+  c.save()
+  c.translate(rootX,rootY)
+  c.drawImage(tree.canvas,-106,-155)
   // Leaves drift over the path but behind both actors.
   for(let i=0;i<14;i++){
     const f=(t*(.13+i%4*.019)+i*.371)%1
     const a=5*i+t*3
-    const x=724+(i*43)%174-27*f+Math.sin(a)*8
-    const y=188+68*f+Math.cos(a)*3
+    const x=-72+(i*43)%174-27*f+Math.sin(a)*8
+    const y=-72+68*f+Math.cos(a)*3
     box(c,foliage[3],x,y,3,2)
     box(c,foliage[i%2?6:5],x,y-1,3,2)
     box(c,foliage[7],x+Math.round(Math.sin(a)*2),y-1)
   }
+  c.restore()
 }

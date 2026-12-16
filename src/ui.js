@@ -376,11 +376,6 @@ function storyUI(c,game,t){
     label(c,game.touch?'TOCA PARA SEGUIR':'INTRO PARA SEGUIR',446,314,'#ffda82')
     for(let i=0;i<5;i++)box(c,'#ffd265',509+i+Math.round(Math.sin(t*5)),313+i,1,9-i*2)
   }
-  if(phase==='leave'&&p.x<726&&game.story.age>.55){
-    panel(c,233,37,174,25,'#181631ed')
-    label(c,game.touch?'MANTÉN LA FLECHA DERECHA':'CAMINA CON D O LA FLECHA',314,46,'#fff4bf')
-    label(c,'→',392+Math.round(2*Math.sin(t*5)),46,'#ffcf65')
-  }
   if(phase!=='climb')return
   panel(c,8,8,116,22,'#181631ed')
   label(c,'MAZMORRA  '+index+' / 4',66,15,'#ffe29a')

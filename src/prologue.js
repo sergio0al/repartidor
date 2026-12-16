@@ -1,11 +1,12 @@
 import {newRun,DT,charging,launch,fall,RADIUS,wallSpeed} from './climb.js'
 
+export const oakX=1076,meetingX=oakX-90,vistaX=oakX+150
 export const stairs=[
   {x:0,y:420,end:152},
   {x:152,y:390,end:308},
   {x:308,y:327,end:376},
   {x:376,y:279,end:496},
-  {x:532,y:260,end:1260}
+  {x:532,y:260,end:vistaX+320}
 ]
 export const riseTime=1.65
 export const lines=[
@@ -115,28 +116,23 @@ export function progress(state,dir,hold,emit){
     }
     return
   }
-  if(phase==='meet'){
+  if(phase==='meet'||phase==='leave'){
+    const target=phase==='meet'?meetingX:vistaX
     p.face=1
-    p.x=Math.min(706,p.x+72*DT)
-    p.walk=p.x<706?p.walk+DT:0
+    p.x=Math.min(target,p.x+94*DT)
+    p.walk=p.x<target?p.walk+DT:0
+    if(phase==='leave'){
+      if(p.x===vistaX)scene(state,'vista')
+      return
+    }
     // He notices the knight, plants his staff, then rises before speaking.
-    if(p.x>=659)state.standing=Math.min(1,state.standing+DT/.98)
-    if(p.x===706&&state.standing===1)scene(state,'talk')
+    if(p.x>=meetingX-72)state.standing=Math.min(1,state.standing+DT/.98)
+    if(p.x===meetingX&&state.standing===1)scene(state,'talk')
     return
   }
   if(phase==='sit'){
     state.standing=Math.max(0,1-age/1.05)
     if(!state.standing)scene(state,'leave')
-    return
-  }
-  if(phase==='leave'){
-    // Finish the cut once the foreground has started fading to sunlight.
-    if(p.x>=890)dir=1
-    const x=Math.max(706,Math.min(946,p.x+dir*94*DT))
-    p.face=dir||p.face
-    p.walk=x===p.x?0:p.walk+DT
-    p.x=x
-    if(x===946)scene(state,'vista')
     return
   }
   if(phase==='climb')climb(state,dir,hold,emit)

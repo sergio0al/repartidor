@@ -459,7 +459,7 @@ test('Los secretos suenan una vez y el reposo se interrumpe al cargar',()=>{
 })
 
 test('Cuatro saltos en la mazmorra, conversación y salida sin afectar al récord',async()=>{
-  const {dungeon,progress,advance,stairs,lines,guide}=await import('./prologue.js')
+  const {dungeon,progress,advance,stairs,lines,guide,meetingX,vistaX}=await import('./prologue.js')
   for(const walk of [0,30,200]){
     const state=dungeon()
     function run(n,dir=0,hold=false){
@@ -485,11 +485,18 @@ test('Cuatro saltos en la mazmorra, conversación y salida sin afectar al récor
     }
     assert.equal(state.phase,'meet')
     assert.equal(state.standing,0)
-    for(let n=0;n<250&&state.p.x<670;n++)run(1)
+    const bank=state.p.x
+    const jumps=state.p.jumps
+    run(240)
+    assert.ok(state.p.x>bank)
+    assert.equal(state.standing,0)
+    for(let n=0;n<360&&state.p.x<meetingX-60;n++)run(1)
     assert.equal(state.phase,'meet')
     assert.ok(state.standing>0&&state.standing<1)
     run(180)
     assert.equal(state.phase,'talk')
+    assert.equal(state.p.x,meetingX)
+    assert.equal(state.p.walk,0)
     assert.equal(state.standing,1)
     assert.equal(state.p.peak,0)
     for(let page=0;page<lines.length;page++){
@@ -503,19 +510,20 @@ test('Cuatro saltos en la mazmorra, conversación y salida sin afectar al récor
     run(60,1)
     assert.ok(state.standing>0&&state.standing<1)
     assert.equal(state.p.x,elder)
-    run(360)
+    run(120)
     assert.equal(state.phase,'leave')
     assert.equal(state.standing,0)
-    assert.equal(state.p.x,elder)
-    run(100,1)
     const walked=state.p.x
     assert.ok(walked>elder)
-    run(120)
-    assert.equal(state.p.x,walked)
-    run(140,1)
-    assert.ok(state.p.x>=890)
-    run(120)
+    run(120,walk?-1:0,walk>0)
+    assert.ok(state.p.x>walked)
+    assert.equal(state.p.face,1)
+    run(160)
     assert.equal(state.phase,'vista')
+    assert.equal(state.p.x,vistaX)
+    assert.equal(state.p.walk,0)
+    assert.equal(state.p.jumps,jumps)
+    assert.equal(state.p.elapsed,0)
   }
 })
 

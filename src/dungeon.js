@@ -1,13 +1,14 @@
 import {oak} from './oak.js'
 import {foundations,reflections} from './masonry.js'
-import {stairs,riseTime,guide} from './prologue.js'
-import {seed,box,sprite} from './stone.js'
+import {stairs,riseTime,guide,oakX,meetingX} from './prologue.js'
+import {seed,box,sprite,banner} from './stone.js'
 import {knight,wakeKnight} from './knight.js'
 
 const stone=['#121127','#1a1933','#232341','#302e50','#444263','#636187','#8d8bab','#bbb5ce']
 const rand=seed(2908)
 const cache=document.createElement('canvas').getContext('2d')
-cache.canvas.width=1260
+const exit=stairs[4]
+cache.canvas.width=exit.end
 cache.canvas.height=540
 const b=(...args)=>box(cache,...args)
 const glow=(c,x,y,r,tint)=>{
@@ -333,17 +334,7 @@ function walls(){
   lancet(146,331)
   const pools=foundations(cache,stairs)
   cellDetails()
-  // Grass and wildflowers start where the last stone stair meets daylight.
-  for(let x=638;x<1258;x++){
-    b('#123743',x,260,1,3+rand(8))
-    b('#458447',x,259,1,rand(6)+2)
-    b('#c4dd51',x,259-rand(3),1,3)
-    if(!rand(8)){
-      const d=rand(7)+3
-      b('#6ba242',x,260-d,2,d)
-      b(rand(2)?'#fff59e':'#ffb896',x-1,259-d,4,2)
-    }
-  }
+  for(const [x,y,length] of [[646,92,65],[653,96,44],[660,94,25],[642,177,30],[657,178,42]])ivy(x,y,length)
   return pools
 }
 const pools=walls()
@@ -468,7 +459,7 @@ const sleeve=[
 function sage(c,t,state){
   const standing=smooth(state.standing),sit=1-standing
   const push=Math.sin(standing*Math.PI)
-  const x=762+Math.round(sit*12-push*4),y=260
+  const x=oakX-34+Math.round(sit*12-push*4),y=exit.y
   const bob=Math.round(.63*Math.sin(t*2.7))
   const talking=state.phase==='talk'
   const nod=talking?Math.round(.7*Math.sin(t*5)):0
@@ -493,7 +484,7 @@ function sage(c,t,state){
   // The tip of the stick stays planted while he shifts his weight over it.
   const grip=x-17-Math.round(sit*3)
   for(let i=0;i<25;i++){
-    const u=grip+Math.round((742-grip)*i/24)+(i>12&&i<17?1:0)
+    const u=grip+Math.round((oakX-54-grip)*i/24)+(i>12&&i<17?1:0)
     box(c,'#15132c',u-1,y-24+i,3)
     box(c,i%5?'#92513d':'#cf8050',u,y-24+i)
   }
@@ -512,14 +503,19 @@ const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
 export function dungeonView(c,state,t,sky){
   const {p,age,phase,index}=state
   const stand=phase==='rise'?smooth((age-.56)/(riseTime-.56)):1
-  const near=phase==='meet'?smooth((p.x-580)/108):phase==='leave'?1-smooth(age/1.1):phase==='talk'||phase==='sit'?1:0
-  const width=Math.round(220+stand*220-near*188)
+  const near=phase==='meet'?smooth((p.x-meetingX+126)/108):
+    phase==='leave'?1-smooth(age/1.1):phase==='talk'||phase==='sit'?1:0
+  // Keep the pair centred over the dialogue panel with a gentle push in.
+  const width=Math.round(220+stand*220-near*72)
   const height=Math.round(width*9/16)
-  const x=Math.round(4*(1-stand)+stand*Math.max(0,p.x-132)+near*36)
+  const x=Math.round(4*(1-stand)+stand*Math.max(0,p.x-132)-near*24)
   const foot=state.ground
   const y=Math.round(foot-height*(.81-.09*stand-.13*near))
   world.clearRect(0,0,world.canvas.width,world.canvas.height)
-  if(sky.naturalWidth)world.drawImage(sky,547,9,710,399)
+  // Scroll the distant castle more slowly than the road, keeping the sun
+  // behind the two figures until the view opens out past the oak.
+  const skyX=Math.min(exit.end-710,610+Math.round(Math.max(0,x-610)*.78))
+  if(sky.naturalWidth)world.drawImage(sky,skyX,9,710,399)
   world.drawImage(cache.canvas,0,0)
   water(world,t)
   reflections(world,pools,t)
@@ -541,9 +537,22 @@ export function dungeonView(c,state,t,sky){
     box(world,i%3?'#b3c5fc':'#ffce87',u,v)
   }
   world.globalAlpha=1
-  if(x+width>630)glow(world,660,212,105,'#ffecada3')
-  if(x+width>690){
-    oak(world,t)
+  if(x+width>630){
+    glow(world,660,212,105,'#ffecad80')
+    for(const u of [762,1340])banner(world,u,exit.y-28,t)
+    for(const u of [808,934,1182,1291]){
+      const a=t*2+u
+      const bx=u+Math.sin(a)*13,by=exit.y-19+Math.cos(a*1.6)*6
+      const wing=1+Math.round(1.5+1.5*Math.sin(a*8))
+      box(world,'#55253d',bx-wing,by-1,2*wing+1,3)
+      for(const d of [-1,1]){
+        box(world,'#ff923f',bx+d*wing-1,by-3,3,3)
+        box(world,'#fff5ad',bx+d*wing,by-3,2,2)
+      }
+    }
+  }
+  if(x+width>oakX-112){
+    oak(world,t,oakX,exit.y)
     sage(world,t,state)
   }
   if(phase==='rise')wakeKnight(world,p,t,age/riseTime)
@@ -572,7 +581,6 @@ export function dungeonView(c,state,t,sky){
     box(c,shade,0,0,640,360)
     c.globalAlpha=1
   }
-  if(phase==='leave')box(c,'rgba(255,244,208,'+smooth((p.x-890)/56)+')',0,0,640,360)
 }
 
 // Revisit the exact wall, tally marks and window from the opening shot.

@@ -1,4 +1,4 @@
-import {box,seed,sprite} from './stone.js'
+import {box,seed,sprite,drawRoad} from './stone.js'
 
 const slate=['#100f26','#1d1b36','#302b48','#443b59','#5b516d','#82718a','#c59485','#ffce91']
 const rock=['#100f26','#19172f','#2b2947','#3a3554','#504660','#6e5972','#b97c75','#f9b37c']
@@ -226,14 +226,40 @@ export function foundations(c,stairs){
   moss(bridge.end-28,bridge.y,28,9)
   fern(bridge.end-12,bridge.y)
 
-  wall(exit.x,exit.y,exit.end)
-  pavement(exit,4)
-  for(let i=exit.x;i<exit.end-94;i+=100){
-    culvert(i+50,exit.y+24,29,exit.y+68)
-    pier(i+1,exit.y+10,57)
-    moss(i+8,exit.y,20+rand(20),8)
+  // The exposed edge of the gatehouse catches the morning light.
+  const y=exit.y
+  for(let j=0;j<16;j++){
+    const v=y-17*(j+1)
+    block(638,v,23,17,3+rand(2))
+    b('#ce8465',659,v+1,2,14)
+    b('#ffce88',660,v+2,1,7)
+    if(j%5===0)block(635,v,29,8,5)
   }
-  fern(exit.x+15,exit.y)
+  // Silhouettes behind the low garden walls.
+  for(const [x,h] of [[692,45],[710,72],[726,51],[819,35],[1145,38],[1160,58],[1392,48],[1404,77],[1423,43]]){
+    for(let i=0;i<h;i++){
+      const w=Math.round(h*.16*Math.sin(Math.PI*i/h)**.64)+rand(3)
+      b('#293349',x-w,y-h+i,2*w+1,3)
+      b('#305158',x-w+1,y-h+i,w,2)
+      b('#547254',x-w+1,y-h+i,rand(w+1)+1,2)
+      if(!rand(3))b('#a3ad54',x-w,y-h+i,3,2)
+    }
+  }
+  for(const [x,n] of [[680,5],[789,3],[1140,4],[1336,6]]){
+    const end=x+n*15
+    for(let i=x;i<=end;i+=15){
+      block(i,y-20,7,17,3)
+      block(i-2,y-9,11,6,4)
+    }
+    course(x-3,y-5,end+10,6,3)
+    course(x-3,y-23,end+10,7,4)
+    for(const i of [x,end]){
+      block(i-3,y-25,13,25,4)
+      block(i-5,y-29,17,7,5)
+      moss(i-4,y-29,14,6)
+    }
+  }
+  drawRoad(c,exit)
   return pools
 }
 

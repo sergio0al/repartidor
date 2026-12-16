@@ -248,9 +248,9 @@ function ruin(s){
       masonry(x,y,width,h,4)
       b(stone[6],1,1,w-2)
       b(stone[1],0,9,w)
-    }else if(tower&&i===2){
+    }else if((tower||type==='road')&&i===2){
       for(let j=0;j<h;j+=11)masonry(x,y+j,width,Math.min(11,h-j),2)
-      for(let u=x+8;u<x+width-12;u+=31){
+      for(let u=x+8;tower&&u<x+width-12;u+=31){
         const top=25+rand(4)
         b(stone[0],u,top,10,32)
         b(stone[0],u+2,top-3,6,3)
@@ -264,7 +264,7 @@ function ruin(s){
           b(stone[1],u,top+14,9,2)
         }
       }
-      const shade=c.createLinearGradient(0,20,0,y+h)
+      const shade=c.createLinearGradient(0,20,0,type==='road'?platforms[0].depth:y+h)
       shade.addColorStop(0,'#14193200')
       shade.addColorStop(1,'#111831d9')
       b(shade,x,y,width,h)
@@ -436,6 +436,17 @@ function ruin(s){
   return c.canvas
 }
 const art=new Map(terrain.map(s=>[s,ruin(s)]))
+
+// Extend the starting platform's courses across the road without recesses
+// at the sides. The wall continues down past the view from the lower steps.
+export function drawRoad(c,{x,y,end}){
+  const gate=platforms[0],w=end-x,depth=c.canvas.height-y
+  const hull=gate.hull.map(({top,bottom})=>({
+    top,bottom:bottom===gate.depth?depth:bottom,left:0,right:w
+  }))
+  const road=ruin({...gate,type:'road',w,depth,hull})
+  c.drawImage(road,x-20,y-40)
+}
 
 // Hang the return bridge from the tower, behind the path of the jump.
 // The same attachment points are used on the mirrored ruins.
