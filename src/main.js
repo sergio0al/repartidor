@@ -1,4 +1,5 @@
 import {drawTower} from './tower.js'
+import {balconyRails} from './rooms.js'
 import {dungeon,advance,progress,lines,vistaX} from './prologue.js'
 import {homecoming,returnCamera} from './homecoming.js'
 import {dungeonView} from './dungeon.js'
@@ -423,6 +424,7 @@ function draw(){
   else if(returning)homecoming(c,game.p,time)
   else if(ending)coronation(c,game.p,time,finaleAge,summit.x+summit.w/2,crown)
   else knight(c,game.p,time)
+  balconyRails(c,cam)
   companions(c,game.p)
   for(const q of particles){
     if(q.dust){
