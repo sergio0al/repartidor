@@ -18,7 +18,7 @@ export const lines=[
 export function dungeon(){
   const p=newRun()
   Object.assign(p,{x:83,y:stairs[0].y,on:stairs[0]})
-  return {p,ground:p.y,index:0,phase:'rise',age:0,page:0,hit:false,gate:0,open:0}
+  return {p,ground:p.y,index:0,phase:'rise',age:0,page:0,standing:0,hit:false,gate:0,open:0}
 }
 function scene(state,phase){
   state.phase=phase
@@ -27,7 +27,7 @@ function scene(state,phase){
 export function advance(state){
   if(state.phase!=='talk')return
   if(state.page+1<lines.length)state.page++
-  else scene(state,'leave')
+  else scene(state,'sit')
 }
 
 function land(state,reached,emit){
@@ -115,15 +115,28 @@ export function progress(state,dir,hold,emit){
     }
     return
   }
-  if(phase==='meet'||phase==='leave'){
-    const stop=phase==='meet'?706:946
+  if(phase==='meet'){
     p.face=1
-    p.walk=p.x<stop?p.walk+DT:0
-    p.x=Math.min(stop,p.x+DT*(phase==='meet'?72:94))
-    if(p.x===stop&&(phase==='leave'||age>=.64)){
-      p.walk=0
-      scene(state,phase==='meet'?'talk':'vista')
-    }
+    p.x=Math.min(706,p.x+72*DT)
+    p.walk=p.x<706?p.walk+DT:0
+    // He notices the knight, plants his staff, then rises before speaking.
+    if(p.x>=659)state.standing=Math.min(1,state.standing+DT/.98)
+    if(p.x===706&&state.standing===1)scene(state,'talk')
+    return
+  }
+  if(phase==='sit'){
+    state.standing=Math.max(0,1-age/1.05)
+    if(!state.standing)scene(state,'leave')
+    return
+  }
+  if(phase==='leave'){
+    // Finish the cut once the foreground has started fading to sunlight.
+    if(p.x>=890)dir=1
+    const x=Math.max(706,Math.min(946,p.x+dir*94*DT))
+    p.face=dir||p.face
+    p.walk=x===p.x?0:p.walk+DT
+    p.x=x
+    if(x===946)scene(state,'vista')
     return
   }
   if(phase==='climb')climb(state,dir,hold,emit)

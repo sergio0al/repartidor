@@ -83,6 +83,19 @@ test('Se puede subir todo el recorrido incluyendo los cuatro dobles rebotes',()=
     assert.equal(p.jumps,route.length)
   }
 })
+test('La coronación se dispara una sola vez y conserva las cifras del aterrizaje',()=>{
+  for(const x of [summit.x-2,summit.x+summit.w/2,summit.x+summit.w+2]){
+    const p={...newRun(),x,y:summit.y-1,on:null,vy:210,jumps:154,elapsed:587}
+    const events=[]
+    const emit=id=>events.push(id)
+    step(p,0,false,emit)
+    assert.ok(p.won&&p.on===summit)
+    const result={...p}
+    for(let i=0;i<12/DT;i++)step(p,1,true,emit)
+    assert.deepEqual(events,['victory'])
+    assert.deepEqual(p,result)
+  }
+})
 test('Los dos pasos bajos admiten saltos cortos y frenan el salto completo',()=>{
   for(const [id,x,dir,charge] of [[13,251,1,25],[44,425,-1,31]]){
     const on=platforms[id],target=platforms[id+1]
@@ -470,8 +483,14 @@ test('Cuatro saltos en la mazmorra, conversación y salida sin afectar al récor
       assert.equal(state.index,i)
       assert.equal(state.p.on,stairs[i])
     }
-    run(320)
+    assert.equal(state.phase,'meet')
+    assert.equal(state.standing,0)
+    for(let n=0;n<250&&state.p.x<670;n++)run(1)
+    assert.equal(state.phase,'meet')
+    assert.ok(state.standing>0&&state.standing<1)
+    run(180)
     assert.equal(state.phase,'talk')
+    assert.equal(state.standing,1)
     assert.equal(state.p.peak,0)
     for(let page=0;page<lines.length;page++){
       assert.equal(state.page,page)
@@ -480,10 +499,22 @@ test('Cuatro saltos en la mazmorra, conversación y salida sin afectar al récor
     }
     advance(state)
     const elder=state.p.x
-    run(120)
+    assert.equal(state.phase,'sit')
+    run(60,1)
+    assert.ok(state.standing>0&&state.standing<1)
+    assert.equal(state.p.x,elder)
+    run(360)
     assert.equal(state.phase,'leave')
-    assert.ok(state.p.x>elder)
-    run(240)
+    assert.equal(state.standing,0)
+    assert.equal(state.p.x,elder)
+    run(100,1)
+    const walked=state.p.x
+    assert.ok(walked>elder)
+    run(120)
+    assert.equal(state.p.x,walked)
+    run(140,1)
+    assert.ok(state.p.x>=890)
+    run(120)
     assert.equal(state.phase,'vista')
   }
 })

@@ -414,3 +414,98 @@ export function wakeKnight(c,p,t,u){
   part(c,helm,hx,hy,headTilt)
   c.restore()
 }
+
+// A straight-on visor lets the knight look down at the jewel, then up at us.
+const royalHelm=[
+  '.....#######.....',
+  '...##laawwwa##...',
+  '..#blaawwwwwaa#..',
+  '.#sblaawwwaaall#.',
+  '.#sbllaaaaaaall#.',
+  '#bblllllaaaabbbb#',
+  '#gyyyyyyfyyllyyg#',
+  '#g#############g#',
+  '#y###tt###tt###y#',
+  '#g#############g#',
+  '.#waaaaaaaaalll#.',
+  '.#la#al#l#al#al#.',
+  '..#b#al#l#al#l#..',
+  '...#sll#b#llb#...',
+  '....##sbbbl##....',
+  '......#####......'
+]
+export function coronation(c,p,t,age,center,crown){
+  const ease=(a,b)=>{
+    const u=Math.min(1,Math.max(0,(age-a)/(b-a)))
+    return u*u*(3-2*u)
+  }
+  // Approach from either side. The run itself stays frozen at touchdown.
+  const face=p.x>center?-1:1
+  const stop=center-face*13
+  const approach=ease(.09,.86),turn=ease(1.23,1.98)
+  const x=Math.round(p.x+(stop-p.x)*approach+face*13*turn)
+  const actor={...p,x,face,walk:0,impact:0}
+  const floating=-25+Math.round(2*Math.sin(t*3))
+  if(age<.86){
+    if(approach&&Math.abs(stop-p.x)>2)actor.walk=approach*.73
+    else actor.impact=Math.max(0,.14-age)
+    crown(c,center,p.y+floating)
+    knight(c,actor,t)
+    return
+  }
+  const reach=ease(.86,1.28),raise=ease(2.16,2.93),place=ease(3.08,3.62)
+  const release=ease(3.77,4.35),settle=ease(4,4.62)
+  const lean=Math.round(3*reach*(1-turn))
+  const bow=Math.round(3*raise*(1-settle))
+  const y=Math.round(2*reach*(1-turn)+bow+settle*(Math.sin(t*2.7)-1)*.52)
+  const head=y+Math.round(2*turn*(1-raise))
+  // While held, both gauntlets share the crown's coordinate frame. Once
+  // seated the band follows the visor, even during the final idle cycle.
+  const cx=Math.round(13*(1-turn))
+  const cy=Math.round(floating*(1-reach)+reach*(-17+4*turn)-25*raise+place*(6+head))
+  const spread=3*Math.sin(release*Math.PI)
+  c.save()
+  c.translate(x,p.y)
+  c.scale(face,1)
+  box(c,'#231b38aa',-10,0,21,2)
+  cape(c,actor,t,lean-4,y-15)
+  for(const side of [-1,1]){
+    const stride=Math.sin(Math.PI*turn)*side
+    const foot=side*5+Math.round(stride*3)
+    const step=Math.round(Math.max(0,stride)*3)
+    limb(c,side*3,y-7,foot,-3-step)
+    sprite(c,foot-3,-5-step,boot,palette)
+  }
+  sprite(c,lean-7,y-18,chest,palette)
+  c.save()
+  c.translate(lean,head)
+  plume(c,actor,t)
+  sprite(c,-4,-34,['..###.','.#rrr#','#gyyyg','#ggggg'],palette)
+  sprite(c,-8,-31,turn<.56?helm:royalHelm,palette)
+  c.restore()
+  const hands=[]
+  const hold=reach*(1-release)
+  const overhead=raise*(1-release)
+  for(const side of [-1,1]){
+    const hx=Math.round(side*(8+spread)+cx*hold)
+    const hy=Math.round((y-9)*(1-hold)+(cy+5)*hold)
+    const shoulder=lean+side*5
+    const shoulderY=y-13-Math.round(4*overhead)
+    const elbow=Math.round((shoulder+hx)/2+side*(2+3*overhead))
+    const elbowY=Math.round((shoulderY+hy)/2+3*(1-raise))
+    limb(c,shoulder,shoulderY,elbow,elbowY)
+    limb(c,elbow,elbowY,hx,hy)
+    sprite(c,elbow-3,elbowY-2,['.####..','#laaw#.','#bllla#','#sbblb#','.####..'],palette)
+    if(side<0){
+      const dx=Math.round(hx+(elbow-hx)*hold)
+      const dy=Math.round(hy+(elbowY-hy)*hold)
+      sprite(c,dx-4,dy-4,guard,palette)
+    }
+    hands.push([hx,hy])
+  }
+  crown(c,cx,cy)
+  for(const [i,[hx,hy]] of hands.entries()){
+    if(i||hold>.48)sprite(c,hx-2,hy-2,fist,palette)
+  }
+  c.restore()
+}

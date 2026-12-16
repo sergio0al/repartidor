@@ -214,6 +214,7 @@ function crest(c,x,y,unfurl=1){
   }
   crown(c,x,y)
 }
+export const winOffset=147
 export const titleDelay=3.48
 export const playButton=[186,103,108,27]
 const lettering=document.createElement('canvas').getContext('2d')
@@ -342,15 +343,14 @@ export function renderUI(c,game,t,buttons,hover){
   }else if(mode==='pause'){
     pauseMenu(c,game.selection)
   }else{
-    b('#100f2b94',0,0,width,height)
     c.save()
-    c.translate((width-480)/2,(height-270)/2)
-    panel(c,133,44,214,188)
-    crown(c,240,44)
-    label(c,'VICTORIA',240,63,'#ffda7c',2)
-    label(c,'CIMA  '+meters(p.y)+' M    RÉCORD  '+record+' M',240,89)
-    label(c,p.jumps+(p.jumps===1?' SALTO    ':' SALTOS    ')+Math.floor(p.elapsed/60)+':'+String(Math.floor(p.elapsed%60)).padStart(2,'0'),240,103)
-    label(c,'LA CORONA ES TUYA',240,128,'#ffdb7b')
+    c.translate((width-480)/2+winOffset,(height-270)/2)
+    panel(c,122,28,236,202,'#17132ef5')
+    crest(c,240,29)
+    label(c,'VICTORIA',240,50,'#ffda7c',2)
+    label(c,'NO QUEDÓ UNA SOLA CELDA CERRADA.',240,77,'#ffe7a4')
+    label(c,'CIMA  '+meters(p.y)+' M    RÉCORD  '+record+' M',240,106)
+    label(c,p.jumps+(p.jumps===1?' SALTO    ':' SALTOS    ')+Math.floor(p.elapsed/60)+':'+String(Math.floor(p.elapsed%60)).padStart(2,'0'),240,121)
     button('resume',172,153,136,25,'REPETIR')
     button('menu',172,187,136,18,'MENÚ PRINCIPAL')
     c.restore()
@@ -376,10 +376,15 @@ function storyUI(c,game,t){
     label(c,game.touch?'TOCA PARA SEGUIR':'INTRO PARA SEGUIR',446,314,'#ffda82')
     for(let i=0;i<5;i++)box(c,'#ffd265',509+i+Math.round(Math.sin(t*5)),313+i,1,9-i*2)
   }
-  if(phase!=='climb'&&phase!=='meet')return
+  if(phase==='leave'&&p.x<726&&game.story.age>.55){
+    panel(c,233,37,174,25,'#181631ed')
+    label(c,game.touch?'MANTÉN LA FLECHA DERECHA':'CAMINA CON D O LA FLECHA',314,46,'#fff4bf')
+    label(c,'→',392+Math.round(2*Math.sin(t*5)),46,'#ffcf65')
+  }
+  if(phase!=='climb')return
   panel(c,8,8,116,22,'#181631ed')
   label(c,'MAZMORRA  '+index+' / 4',66,15,'#ffe29a')
-  if(!p.on||phase==='meet')return
+  if(!p.on)return
   const bounce=index===2
   const side=bounce?(game.touch?'←':'A'):(game.touch?'→':'D')
   const keys=side+(game.touch?' + SALTAR':' + ESPACIO')

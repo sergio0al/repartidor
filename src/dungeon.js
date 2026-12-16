@@ -1,3 +1,4 @@
+import {oak} from './oak.js'
 import {foundations,reflections} from './masonry.js'
 import {stairs,riseTime,guide} from './prologue.js'
 import {seed,box,sprite} from './stone.js'
@@ -464,28 +465,44 @@ const sleeve=[
   '..#####d#vvv##...',
   '.......#####.....'
 ]
-function sage(c,t,talking){
-  const x=762,y=260
+function sage(c,t,state){
+  const standing=smooth(state.standing),sit=1-standing
+  const push=Math.sin(standing*Math.PI)
+  const x=762+Math.round(sit*12-push*4),y=260
   const bob=Math.round(.63*Math.sin(t*2.7))
+  const talking=state.phase==='talk'
   const nod=talking?Math.round(.7*Math.sin(t*5)):0
+  const bend=Math.round(6*sit+3*push)
   const draw=(u,v,rows)=>sprite(c,x+u,y+v,rows,sageColors)
-  box(c,'#17102499',x-17,y,31,2)
-  for(const u of [-12,2])draw(u,-6,oldBoot)
-  draw(-10,-25+bob,mantle)
-  draw(2,-26+bob,[
+  box(c,'#17102499',x-17-10*sit,y,32,2)
+  for(const side of [-1,1]){
+    const foot=Math.round(side*7-5-sit*(side===1?17:11)+push*4)
+    for(let j=0;j<10;j++){
+      const u=foot+4+Math.round((side*4-foot-4)*j/10)
+      const v=-4-Math.round(Math.sin(j*.27)*6)
+      box(c,sageColors['#'],x+u-3,y+v,7,5)
+      box(c,sageColors.o,x+u-2,y+v+1,5,3)
+    }
+    draw(foot,-6,oldBoot)
+  }
+  draw(-10,-25+bob+bend,mantle.slice(0,21-bend))
+  draw(2,-26+bob+bend,[
     '.######..','#hhhhmm#.', '#mdddmhm#','#hmmmmdd#','#hhgygmm#','#dmgggmd#','#dmmdmmd#','#dmmmmmd#','.#######.'
   ])
-  draw(-13,-21+bob,['.##.........##..','#hm#########hm#.','#ghhhmmmmmmhmd#.','.##hhhghhhmmd#..','...###yyg###....','.....#mg#.......','......##........'])
-  for(let i=0;i<24;i++){
-    const u=x-17-Math.floor(i/7)+(i>12&&i<17?1:0)
+  draw(-13,-21+bob+bend,['.##.........##..','#hm#########hm#.','#ghhhmmmmmmhmd#.','.##hhhghhhmmd#..','...###yyg###....','.....#mg#.......'])
+  // The tip of the stick stays planted while he shifts his weight over it.
+  const grip=x-17-Math.round(sit*3)
+  for(let i=0;i<25;i++){
+    const u=grip+Math.round((742-grip)*i/24)+(i>12&&i<17?1:0)
     box(c,'#15132c',u-1,y-24+i,3)
     box(c,i%5?'#92513d':'#cf8050',u,y-24+i)
   }
-  draw(-21,-25,['..#####','.#hghhm#', '#hmddmd#','#md###d#','.##..##.'])
-  draw(-20,-17,sleeve)
-  const head=-35+bob+nod
-  draw(-16,head,oldFace)
-  if(t%3.8<.16)box(c,sageColors.f,x-13,y+head+9,3)
+  draw(grip-x-4,-25,['..#####','.#hghhm#', '#hmddmd#','#md###d#','.##..##.'])
+  draw(grip-x-3,-17+Math.round(bend*.55),sleeve)
+  const head=-35+bob+nod+bend+Math.round(2*sit)
+  const lean=Math.round(2*sit-2*push)
+  draw(-16+lean,head,oldFace)
+  if(t%3.8<.16)box(c,sageColors.f,x-13+lean,y+head+9,3)
   if(talking&&Math.sin(t*19)>.12)box(c,sageColors['#'],x-9,y+head+14,2)
 }
 const world=document.createElement('canvas').getContext('2d')
@@ -495,7 +512,7 @@ const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
 export function dungeonView(c,state,t,sky){
   const {p,age,phase,index}=state
   const stand=phase==='rise'?smooth((age-.56)/(riseTime-.56)):1
-  const near=phase==='talk'?1:phase==='leave'?1-smooth(age/.8):phase==='meet'?smooth(age/.62):0
+  const near=phase==='meet'?smooth((p.x-580)/108):phase==='leave'?1-smooth(age/1.1):phase==='talk'||phase==='sit'?1:0
   const width=Math.round(220+stand*220-near*188)
   const height=Math.round(width*9/16)
   const x=Math.round(4*(1-stand)+stand*Math.max(0,p.x-132)+near*36)
@@ -525,7 +542,10 @@ export function dungeonView(c,state,t,sky){
   }
   world.globalAlpha=1
   if(x+width>630)glow(world,660,212,105,'#ffecada3')
-  if(x+width>720)sage(world,t,phase==='talk')
+  if(x+width>690){
+    oak(world,t)
+    sage(world,t,state)
+  }
   if(phase==='rise')wakeKnight(world,p,t,age/riseTime)
   else knight(world,p,t)
   if(phase==='climb'&&p.on){
@@ -553,4 +573,14 @@ export function dungeonView(c,state,t,sky){
     c.globalAlpha=1
   }
   if(phase==='leave')box(c,'rgba(255,244,208,'+smooth((p.x-890)/56)+')',0,0,640,360)
+}
+
+// Revisit the exact wall, tally marks and window from the opening shot.
+export function cellInterior(c,t){
+  c.save()
+  c.translate(-4,-320)
+  c.drawImage(cache.canvas,0,0)
+  sunbeams(c,t)
+  torch(c,35,374,t)
+  c.restore()
 }

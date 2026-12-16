@@ -6,8 +6,9 @@ import {drawBirds,gusts,pennant} from './weather.js'
 import {newRun,discover,step,DT,terrain,summit,START,W,H,standUp,toggleFlight,teleport,flags,pennants} from './climb.js'
 import {setupAdmin} from './admin.js'
 import {box,drawPlatform,seed,banner} from './stone.js'
-import {knight,openingKnight} from './knight.js'
-import {renderUI,crown,pauseItems,playButton,titleDelay} from './ui.js'
+import {finaleDuration,cues,summitView,epilogue} from './finale.js'
+import {knight,openingKnight,coronation} from './knight.js'
+import {renderUI,crown,pauseItems,playButton,titleDelay,winOffset} from './ui.js'
 import {unlock,music,effect,audio} from './sound.js'
 
 const canvas=document.querySelector('canvas'), screen=canvas.getContext('2d',{alpha:false})
@@ -53,7 +54,9 @@ function sync(keepKeys=false){
     buttons=[]
   }
   actions.replaceChildren()
-  pad.hidden=!(game.touch&&game.mode==='play'&&(!game.story||game.story.phase==='climb'))
+  const walking=game.story?.phase==='leave'
+  pad.hidden=!(game.touch&&game.mode==='play'&&(!game.story||walking||game.story.phase==='climb'))
+  pad.querySelector('[data-key="Space"]').hidden=walking
   audio(game)
   if(game.mode==='cell'){
     const wake=document.createElement('button')
@@ -66,7 +69,7 @@ function sync(keepKeys=false){
   if(['celebrate','intro','vista'].includes(game.mode))return
   function add(id,x,y,w,h,desc){
     if(['sound','full','pause'].includes(id))x+=W-480
-    else {x+=(W-480)/2;y+=(H-270)/2}
+    else {x+=(W-480)/2+(game.mode==='win'?winOffset:0);y+=(H-270)/2}
     buttons.push({id,x,y})
     const btn=document.createElement('button')
     btn.ariaLabel=desc
@@ -107,8 +110,10 @@ function action(id){
     game.muted=!game.muted
     save('mute',+game.muted)
     const el=actions.children[buttons.findIndex(b=>b.id==='sound')]
-    el.ariaLabel=el.title=game.muted?'Activar sonido (M)':'Silenciar (M)'
-    el.blur()
+    if(el){
+      el.ariaLabel=el.title=game.muted?'Activar sonido (M)':'Silenciar (M)'
+      el.blur()
+    }
     audio(game)
     return
   }
@@ -170,8 +175,11 @@ addEventListener('keydown',e=>{
     return
   }
   if(admin.open)return
-  if(game.mode==='celebrate'||game.mode==='vista')return
   const key=e.code
+  if(game.mode==='celebrate'||game.mode==='vista'){
+    if(key==='KeyM'&&!e.repeat)action('sound')
+    return
+  }
   if(game.mode==='cell'){
     if(e.repeat||['Tab','Shift','CapsLock','Escape'].includes(e.key))return
     e.preventDefault()
@@ -233,7 +241,8 @@ document.addEventListener('visibilitychange',()=>{
 function event(id){
   const {p}=game
   if(id==='wing'||id==='dig'||id==='returnLand')return effect(id)
-  effect(id==='respawn'?(p.deaths%2?'swallow':'burrow'):id)
+  if(id==='respawn')effect(p.deaths%2?'swallow':'burrow')
+  else effect(id==='victory'?'arrival':id)
   if(!p.assisted&&p.peak>game.record){game.record=p.peak;save('peak-v2',p.peak)}
   if(id==='respawn'){
     clearKeys()
@@ -241,11 +250,13 @@ function event(id){
     particles.length=0
     return
   }
-  if(p.won){
+  if(id==='victory'){
+    particles.length=0
     game.mode='celebrate'
     game.arrival=time
     p.impact=0
     sync()
+    return
   }
   if(id==='rise')return
   if(id==='crash'){
@@ -296,7 +307,9 @@ function update(){
   }
   if(game.mode==='celebrate'){
     cam+=(summit.y-START-cam)*DT*6
-    if(time-game.arrival>2.25){
+    const age=time-game.arrival
+    for(const [at,id] of cues)if(age>=at&&age-DT<at)effect(id)
+    if(age>=finaleDuration){
       game.mode='win'
       sync()
     }
@@ -316,7 +329,7 @@ function update(){
         game.titleAge=0
         effect('vista')
       }
-      sync(phase==='rise')
+      sync(phase==='rise'||phase==='sit')
     }
     return
   }
@@ -376,7 +389,9 @@ function draw(){
   // Compose opaque pixel art at integer coordinates. Fractionally scaled
   // fillRects otherwise leave translucent seams between adjacent pixels.
   const returning=game.p.respawning>0
-  let c=intro||returning?opening:screen
+  const ending=game.p.won
+  const finaleAge=ending?time-game.arrival:0
+  let c=intro||returning||ending?opening:screen
   if(c===opening)c.clearRect(0,0,W,H)
   c.save()
   const shock=game.p.down?Math.max(0,game.p.impact-.10):0
@@ -398,18 +413,9 @@ function draw(){
   c.globalAlpha=1
   if(intro)openingKnight(c,game.p,time,smooth((progress-.16)/.84))
   else if(returning)homecoming(c,game.p,time)
+  else if(ending)coronation(c,game.p,time,finaleAge,summit.x+summit.w/2,crown)
   else knight(c,game.p,time)
   companions(c,game.p)
-  if(game.p.won){
-    const age=time-game.arrival
-    const {x,y}=game.p
-    const progress=Math.min(1,age*1.5)
-    crown(c,x+(1-progress)*(summit.x+summit.w/2-x),y-25-16*progress-36*Math.sin(progress*Math.PI))
-    for(let i=0;i<60;i++){
-      const a=i*2.4,r=(18+i%11)*age*2.2
-      box(c,i%2?'#ffcd49':'#fffbc1',x+Math.cos(a)*r,y-38+Math.sin(a)*r+age*age*10,2,2)
-    }
-  }
   for(const q of particles){
     if(q.dust){
       const size=Math.ceil(q.life*12)
@@ -429,6 +435,9 @@ function draw(){
     const {zoom,pivot}=returnCamera(game.p)
     screen.drawImage(c.canvas,0,Math.round(pivot*(1-zoom)),Math.round(W*zoom),Math.round(H*zoom))
     c=screen
+  }else if(ending){
+    summitView(screen,c.canvas,finaleAge)
+    c=screen
   }
   for(const [u,v,k] of dust){
     const x=(u*canvas.width/480+canvas.width-(time*k)%canvas.width)%canvas.width,y=(v*canvas.height/270+Math.sin(time+u)*4+canvas.height-cam*.7)%canvas.height
@@ -442,7 +451,8 @@ function draw(){
     box(screen,'#fff4d0',0,0,W,H)
     screen.globalAlpha=1
   }
-  const opacity=leaving?1-smooth((time-game.opened)/.4):
+  if(ending)epilogue(screen,time,finaleAge)
+  const opacity=ending?smooth((finaleAge-finaleDuration)/.42):leaving?1-smooth((time-game.opened)/.4):
     game.mode==='play'&&game.hudStart!=null?smooth((time-game.hudStart)/.32):1
   if(game.touch)pad.style.opacity=opacity
   if(!opacity)return

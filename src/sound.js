@@ -87,6 +87,31 @@ export function effect(id){
     for(const f of [784,1175,1568])note(f,1.55,.045,.27)
   }
   if(id==='vista')[294,440,587,740,880,1175].forEach((f,i)=>note(f,2.1,.07,i*.29))
+  if(id==='arrival'){
+    note(148,.32,.13,0,'triangle',64)
+    note(147,2.4,.092)
+    note(220,2.1,.055,.12)
+  }
+  if(id==='take'||id==='unlock'){
+    note(670,.14,.059,0,'triangle',390)
+    note(1568,.56,.037,.07)
+    if(id==='unlock')note(155,.4,.095,.15,'triangle',76)
+  }
+  if(id==='lift')[294,370,440,587,740,880].forEach((f,i)=>note(f,1.2,.047,i*.147))
+  if(id==='coronation'){
+    note(110,.29,.12,0,'triangle',49)
+    for(const f of [147,294,440,587,740,1175])note(f,3.8,.056)
+    note(2349,1.3,.03,.044)
+  }
+  if(id==='gate'){
+    note(78,.92,.07,0,'triangle',131)
+    for(let i=0;i<8;i++)note(231,.105,.04,i*.098,'triangle',85)
+  }
+  if(id==='freedom'){
+    // Resolve the opening cell's two rising notes into a major chord.
+    note(196,3.2,.094)
+    for(const [i,f] of [392,494,587,784,740,587].entries())note(f,1.48,.058,i*.3)
+  }
   if(id==='play'||id==='victory'){
     const tones=id==='play'?[392,587,784]:[392,494,587,784,988,1175,1568]
     tones.forEach((f,i)=>note(f,1,.08,i*.105,'triangle'))

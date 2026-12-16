@@ -18,7 +18,7 @@ Ejecuta `npm ci` y después `npm run dev`. Abre la dirección de Vite en el nave
 
 En pantallas táctiles puedes mantener pulsados a la vez el botón de salto y una flecha. Se recomienda jugar en horizontal.
 
-El caballero se levanta y da unos pasos en la mazmorra. Carga los dos primeros saltos con **D + espacio**. En el tercero, mantén **A + espacio** para rebotar contra la reja izquierda y abrir la de la derecha. Cruza el canal con **D + espacio**. En móvil, mantén la flecha correspondiente junto con **Saltar**. Si fallas, vuelves al último escalón. Avanza en el diálogo del sabio con Intro, espacio, E o tocando el recuadro. Después el caballero camina solo hacia la derecha y se detiene a contemplar el paisaje. Cuando aparezca el título, pulsa **Jugar**, Intro o espacio para iniciar la subida. El cronómetro y el contador de saltos empiezan al recuperar el control junto a la bandera.
+El caballero se levanta y da unos pasos en la mazmorra. Carga los dos primeros saltos con **D + espacio**. En el tercero, mantén **A + espacio** para rebotar contra la reja izquierda y abrir la de la derecha. Cruza el canal con **D + espacio**. En móvil, mantén la flecha correspondiente junto con **Saltar**. Si fallas, vuelves al último escalón. Al verte llegar, el anciano se levanta de la raíz del árbol. Avanza en el diálogo con Intro, espacio, E o tocando el recuadro. Espera a que vuelva a sentarse y mantén **D** o la flecha derecha para caminar hasta el mirador. Cuando aparezca el título, pulsa **Jugar**, Intro o espacio para iniciar la subida. El cronómetro y el contador de saltos empiezan al recuperar el control junto a la bandera.
 
 El caballero salta automáticamente al completar la carga en 0,625 segundos. Una vez en el aire no puedes corregir el salto con las teclas. Suelta espacio para poder cargar el siguiente salto.
 
@@ -33,7 +33,7 @@ Las bases de piedra detienen el ascenso al chocar con el casco. Los laterales de
 - Entre los 377 y los 492 metros las hojas y los banderines señalan el viento. Te desplaza a la derecha incluso al cargar.
 - Las once plataformas con carámbanos conservan parte de tu impulso. Para frenar, camina en sentido contrario antes de cargar.
 - A partir de los 761 metros, busca las ocho piedras con alas y partículas rosas. Salta desde el centro a plena carga hacia el siguiente apoyo. El impulso te permite superar desniveles de más de 24 metros.
-- Tras la última bandera, encadena doce losas rompibles. La plataforma de la corona es estable.
+- Tras la última bandera, encadena doce losas rompibles. La plataforma de la corona es estable. Al aterrizar se detienen el cronómetro y el contador de saltos. La coronación y el epílogo se reproducen antes de mostrar los resultados.
 
 El récord de altura cuenta los aterrizajes y se guarda en el navegador junto a la preferencia de sonido. Se puede reiniciar la partida desde la pausa.
 
