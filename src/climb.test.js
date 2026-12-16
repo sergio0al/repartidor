@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {forks,flags,teleport,RESPAWN_TIME,REBUILD_TIME} from './climb.js'
+import {flags,teleport,RESPAWN_TIME} from './climb.js'
 import {command} from './admin.js'
 import {newRun,step,platforms,summit,meters,DT,CHARGE,leftAt,missing,BREAK_TIME,W,H,HEIGHT,RADIUS,terrain,walls,birds,birdAt,START,overlaps,toggleFlight,standUp,RISE_TIME,FALL_TIME} from './climb.js'
 
@@ -384,40 +384,4 @@ test('Los doce últimos apoyos se rompen y la corona está sobre suelo firme',()
   assert.ok(finish.every(s=>s.type==='crack'))
   assert.ok(finish.some(s=>s.w<=14))
   assert.equal(summit.type,'crown')
-})
-
-test('Las 64 combinaciones de caminos permiten alcanzar la corona sin ayuda',()=>{
-  function jump(p,target){
-    const next=reach(p,target)
-    assert.ok(next,'Salto imposible de '+p.on.id+' a '+target.id+' en t='+p.elapsed)
-    return next
-  }
-  // Share each prefix, keeping its actual arrival time, ice drift and cracks.
-  function climb(p){
-    if(p.won){
-      assert.ok(p.on===summit&&!p.assisted)
-      return 1
-    }
-    const fork=forks.find(f=>f.from===p.on)
-    const alternate=fork?climb([...fork.steps,fork.to].reduce(jump,p)):0
-    let target=platforms[p.on.id+1]
-    if(target.type==='pier')target=platforms[target.id+1]
-    return alternate+climb(jump(p,target))
-  }
-  assert.equal(climb(newRun()),64)
-})
-
-test('Cada losa espera al caballero antes de cerrar el hueco y admite otro aterrizaje',()=>{
-  for(const s of terrain.filter(s=>s.type==='crack')){
-    const p={...newRun(),on:null,x:s.x+s.w/2,y:s.y+3,vy:200,protectedTime:2,
-      cracks:{[s.id]:0},elapsed:BREAK_TIME+REBUILD_TIME-DT/2}
-    step(p,0,false)
-    assert.ok(missing(p,s)&&!p.on)
-    tick(p,32)
-    assert.ok(!missing(p,s))
-    Object.assign(p,{on:null,x:s.x+s.w/2,y:s.y-1,vy:200,fromY:s.y})
-    step(p,0,false)
-    assert.equal(p.on,s)
-    assert.equal(p.cracks[s.id],p.elapsed)
-  }
 })

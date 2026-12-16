@@ -9,7 +9,7 @@ export function courses(s){
   function center(y,width,h){
     band(Math.floor((w-width)/2),y,width,h)
   }
-  if(type==='vault'||s.gallery){
+  if(type==='vault'){
     // Preserve a high opening on the landing side so the next jump clears it.
     const reverse=s.dir<0
     const ledge=(y,h,start,end)=>band(reverse?end:start,y,w-start-end,h)

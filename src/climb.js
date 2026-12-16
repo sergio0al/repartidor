@@ -1,6 +1,6 @@
 import {solid} from './shape.js'
 export const W=640, H=360, START=271, DT=1/120, CHARGE=0.625
-export const BREAK_TIME=1.15, REBUILD_TIME=3
+export const BREAK_TIME=1.15
 export const FALL_TIME=.28, RISE_TIME=.38
 export const RESPAWN_TIME=1.05
 const standKeys=new Set(['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'])
@@ -11,30 +11,29 @@ export function standUp(p,key){
 }
 // Left edge, altitude, width, material and optional horizontal travel.
 const terraces = [
-  // The gatehouse opens onto two wings sharing a vaulted roof.
-  [0,0,145,'gate'], [196,37,65,'tower'], [311,82,94,'bridge'],
-  [465,137,53,'bridge'], [557,194,61,'tower'], [448,252,52,'bridge'],
-  [290,310,119,'vault'], [454,369,46,'ferry',20], [333,426,74,'bridge'],
-  [241,452,38,'crack'], [156,481,43,'pillar'], [27,534,40,'tower'],
+  [0,0,145,'gate'], [196,37,65,'tower'], [311,82,58,'isle'],
+  [405,114,52,'bridge'], [484,164,49,'pillar'], [568,225,44,'tower'],
+  [424,279,78,'isle'], [335,333,45,'ferry',23], [228,379,60,'tower'],
+  [153,420,39,'crack'], [89,467,44,'pillar'], [27,534,40,'tower'],
   [85,606,46,'bridge'], [218,649,42,'isle'],
 
   // Cross under the aqueduct, then bounce back onto its roof.
   [309,659,37,'isle'], [359,709,42,'tower'],
   [209,781,134,'vault'], [401,833,32,'buttress'],
   [478,862,25,'isle'], [557,917,63,'tower'],
-  [456,974,37,'ferry',22], [310,1033,82,'bridge'],
-  [285,1058,18,'isle'], [180,1114,34,'crack'], [99,1166,52,'tower'],
+  [456,974,37,'ferry',22], [351,1033,35,'bridge'],
+  [285,1058,18,'isle'], [203,1104,36,'crack'], [99,1166,52,'tower'],
 
   // Falcons cross the gaps and the low bridge.
-  [34,1222,37,'isle'], [137,1280,48,'bridge'], [236,1337,114,'bridge'],
-  [412,1362,20,'isle'], [498,1415,65,'tower'], [223,1468,154,'vault'],
-  [462,1535,40,'ferry',16], [337,1602,40,'tower'],
+  [34,1222,37,'isle'], [137,1280,48,'bridge'], [243,1337,35,'isle'],
+  [321,1362,20,'isle'], [426,1428,48,'bridge'], [537,1480,39,'ferry',20],
+  [442,1541,40,'isle'], [337,1602,40,'tower'],
   [413,1716,34,'pier'], [307,1726,30,'buttress'],
   [196,1792,34,'bridge'], [123,1823,18,'isle'], [21,1884,62,'tower'],
 
   // Crosswind. A long jump with the wind, short steps against it.
-  [164,1948,44,'isle'], [299,2005,72,'bridge'], [426,2032,22,'isle'],
-  [518,2091,38,'ferry',14], [583,2154,42,'tower'],
+  [164,1948,44,'isle'], [288,2005,39,'bridge'], [369,2032,22,'isle'],
+  [489,2091,38,'ferry',20], [583,2154,42,'tower'],
   [496,2215,40,'bridge'], [422,2252,27,'isle'], [354,2278,23,'isle'],
   [259,2337,36,'pillar'], [166,2394,40,'bridge'], [63,2458,57,'tower'],
 
@@ -44,15 +43,15 @@ const terraces = [
   [547,2833,43,'tower'], [457,2892,28,'bridge'], [345,2957,58,'tower'],
 
   // Glacial ledges, separated by a few dry places to stop.
-  [222,3014,55,'ice'], [103,3074,94,'ice'], [12,3122,38,'isle'],
-  [105,3191,95,'ice'], [241,3245,38,'ice'], [300,3274,31,'bridge'],
-  [413,3337,42,'ice'], [509,3404,39,'ice'], [579,3458,34,'tower'],
+  [222,3014,55,'ice'], [110,3074,47,'ice'], [23,3122,38,'isle'],
+  [120,3185,42,'ice'], [223,3245,38,'ice'], [300,3274,16,'isle'],
+  [392,3337,42,'ice'], [509,3404,39,'ice'], [579,3458,34,'tower'],
   [514,3531,38,'bridge'], [403,3595,18,'isle'], [346,3618,13,'isle'],
   [218,3684,64,'tower'],
 
   // Final traverse: every foothold before the crown gives way.
   [114,3745,34,'crack'], [36,3799,27,'crack'], [144,3865,29,'crack'],
-  [218,3895,18,'crack'], [309,3957,50,'crack'], [432,4020,24,'crack'],
+  [218,3895,18,'crack'], [321,3957,26,'crack'], [432,4020,24,'crack'],
   [492,4045,15,'crack'], [568,4090,22,'crack'], [466,4155,23,'crack'],
   [351,4224,20,'crack'], [291,4248,14,'crack'], [185,4316,21,'crack'],
   [60,4380,84,'crown']
@@ -60,8 +59,7 @@ const terraces = [
 export const platforms=terraces.map(([x,h,w,type,travel=0],id)=>{
   const dir=type==='buttress'?Math.sign(x-terraces[id-2][0]):
     type==='pier'?Math.sign(x-terraces[id-1][0]):undefined
-  const gallery=id===6||id===61
-  return solid({x,y:START-h,w,type,id,travel,gallery,dir:gallery?-1:dir})
+  return solid({x,y:START-h,w,type,id,travel,dir})
 })
 // The top of each central buttress doubles as a landing. The two outside
 // walls only deflect a jump and are not required landing spots.
@@ -88,39 +86,7 @@ for(const wall of walls){
 }
 // The second low passage faces into the wind. Its roof can catch a fall.
 const windVault=solid({id:-45,x:369,y:START-2360,w:95,type:'vault',dir:-1})
-// Side routes have their own IDs so they share physics and timers with the
-// main climb without changing the existing wall pairs, flags or bird paths.
-const detours=[
-  [2,6,[
-    [238,144,42,'bridge'], [111,202,58,'bridge'], [203,259,43,'crack']
-  ]],
-  [16,22,[
-    [108,845,48,'bridge'], [36,902,39,'pillar'], [120,958,46,'bridge'],
-    [202,997,24,'isle']
-  ]],
-  [27,34,[
-    [145,1396,36,'crack'], [45,1458,54,'tower'], [156,1518,48,'bridge'],
-    [63,1579,40,'bridge'], [165,1640,34,'crack'], [237,1668,24,'isle']
-  ]],
-  [39,46,[
-    [187,2062,45,'bridge'], [86,2121,42,'pillar'], [159,2172,30,'crack'],
-    [76,2234,46,'bridge'], [166,2289,38,'bridge']
-  ]],
-  [57,63,[
-    [468,3021,45,'bridge'], [552,3080,47,'pillar'], [448,3146,39,'crack'],
-    [366,3216,35,'bridge']
-  ]],
-  [70,75,[
-    [342,3747,31,'crack'], [441,3806,29,'crack'], [516,3841,23,'crack'],
-    [416,3902,29,'crack']
-  ]]
-]
-let nextId=platforms.length
-export const forks=detours.map(([from,to,steps])=>({
-  from:platforms[from],to:platforms[to],
-  steps:steps.map(([x,h,w,type])=>solid({x,y:START-h,w,type,id:nextId++}))
-}))
-export const terrain=[...platforms,...outside,windVault,...forks.flatMap(f=>f.steps)]
+export const terrain=[...platforms,...outside,windVault]
 export const RADIUS=6, HEIGHT=30
 const EPS=1e-6
 const nearby=new Map(terrain.map(s=>[s,terrain.filter(o=>o!==s&&o.y<s.y&&o.y+o.depth>s.y-HEIGHT)]))
@@ -210,7 +176,7 @@ export function breakAge(p,s){
 }
 export function missing(p,s){
   const age=breakAge(p,s)
-  return age>=BREAK_TIME && age<BREAK_TIME+REBUILD_TIME
+  return age>=BREAK_TIME && age<BREAK_TIME+3
 }
 // The same paths drive rendering and collisions. A low pass can sweep a
 // bridge, while higher birds leave room to wait under their flight path.
@@ -330,7 +296,7 @@ export function step(p,dir,hold,emit=()=>{},vertical=0){
   for(const s of solids){
     // A broken slab cannot reform inside a falling player.
     if(s.type!=='crack')continue
-    const age=breakAge(p,s)-BREAK_TIME-REBUILD_TIME
+    const age=breakAge(p,s)-BREAK_TIME-3
     if(age>=0&&age<DT+EPS&&overlaps(p,s)){
       p.cracks={...p.cracks,[s.id]:p.cracks[s.id]+DT}
     }
@@ -431,7 +397,7 @@ export function step(p,dir,hold,emit=()=>{},vertical=0){
     p.y=s.y
     p.on=s
     p.strike=0
-    if(s.type==='crack'&&(breakAge(p,s)<0||breakAge(p,s)>=BREAK_TIME+REBUILD_TIME)){
+    if(s.type==='crack'&&(breakAge(p,s)<0||breakAge(p,s)>=BREAK_TIME+3)){
       p.cracks={...p.cracks,[s.id]:p.elapsed}
     }
     // A full jump back down one step can be very fast at touchdown.
