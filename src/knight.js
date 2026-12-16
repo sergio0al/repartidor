@@ -65,8 +65,9 @@ const run=[
 const mix=(a,b,q)=>a.map((v,i)=>v+(b[i]-v)*Math.max(0,Math.min(1,q)))
 function pose(p,t){
   if(p.carried){
-    const kick=2*Math.sin(t*8)
-    return [0,0,0,1,-5,-2+kick,4,-2-kick,-10,-20,10,-20]
+    const kick=2*Math.sin(t*11),lean=Math.round(p.swing*.33)
+    const hold=[0,0,lean,2,-5-lean,-2+kick,4-lean,-2-kick,-10,-21,10,-21]
+    return mix(hold,falling,p.release)
   }
   if(p.climbingOut)return [-2,3,4,0,-6,0,6,-3,-9,-6,12,-7]
   if(p.flying)return mix(apex,rising,.35-p.vy/640+.1*Math.sin(t*5))

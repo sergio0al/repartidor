@@ -233,7 +233,7 @@ document.addEventListener('visibilitychange',()=>{
 function event(id){
   const {p}=game
   if(id==='wing'||id==='dig'||id==='returnLand')return effect(id)
-  effect(id==='respawn'?(p.deaths%2?'eagle':'burrow'):id)
+  effect(id==='respawn'?(p.deaths%2?'swallow':'burrow'):id)
   if(!p.assisted&&p.peak>game.record){game.record=p.peak;save('peak-v2',p.peak)}
   if(id==='respawn'){
     clearKeys()

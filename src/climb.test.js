@@ -171,7 +171,7 @@ test('Caer al vacío devuelve al caballero a la bandera sin interrumpir la parti
   while(!p.on)step(p,0,false)
   assert.equal(p.on,platforms[1])
 })
-test('El águila y la salida de la tierra se alternan solo al caer al vacío',()=>{
+test('La golondrina y la salida de la tierra se alternan solo al caer al vacío',()=>{
   const p={...newRun(),jumps:11,peak:127}
   for(const [index,x] of [180,380,612].entries()){
     const events=[],old=p.elapsed

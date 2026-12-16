@@ -143,22 +143,7 @@ function pauseMenu(screen,selection){
   box(screen,shade,0,0,640,360)
   c.clearRect(0,0,480,270)
   c.drawImage(pauseTitle,60,61)
-  crown(c,240,53)
-  for(const sign of [-1,1]){
-    c.save()
-    c.translate(240,53)
-    c.scale(sign,1)
-    for(let i=0;i<3;i++){
-      const w=30-8*i
-      b('#311a36',14,i*4-4,w,5)
-      b('#ea8e34',14,i*4-4,w-2,3)
-      b('#ffef98',14,i*4-4,w-2)
-    }
-    b('#ffce67',48,-3,19)
-    b('#fff5c3',70,-5,1,5)
-    b('#fff5c3',69,-4,3,3)
-    c.restore()
-  }
+  crest(c,240,46)
   for(const {id,text,y} of pauseItems){
     const active=selection===id
     if(active){
@@ -189,16 +174,45 @@ function pauseMenu(screen,selection){
 // Position the lens in the clear centre of the O, including its inner shadow.
 // CROWN starts at column 113 in the 360 px logo, with C and R 27 px each.
 const eyeX=113+2*27+12,eyeY=23.5
-// Chamfer the inner rim so the opening reads as a cut gem in close-up.
-const rim=second.getContext('2d')
-for(let j=0;j<15;j++){
-  const w=Math.min(5,2+j,16-j),y=16+j
-  rim.clearRect(eyeX-w,y,2*w,1)
-  for(const d of [-1,1]){
-    const x=eyeX+(d<0?-w-1:w)
-    box(rim,j<4?'#211530':j>10?'#f4af53':'#793439',x,y)
-    box(rim,j<4?'#824032':j>10?'#ffde87':'#cf7832',x+d,y)
+// Laurels grow out from the two rubies as the crown settles.
+const sprig=[
+  '......xx',
+  '....xxwx',
+  '..xxwwyx',
+  '.xwyyygx',
+  'xwyyggx.',
+  'xyggdx..',
+  'xgddx...',
+  'xxxx....'
+]
+const bud=['..xxx..','.xwryx.','xwrrrdx','xyrdrdx','.xgddx.','..xxx..']
+function crest(c,x,y,unfurl=1){
+  for(const sign of [-1,1]){
+    c.save()
+    c.translate(x+(sign===1?1:0),y)
+    c.scale(sign,1)
+    for(let i=0;i<Math.round(unfurl*32);i++){
+      const v=6-Math.round(i*i/100)
+      box(c,royal.x,12+i,v-1,1,3)
+      box(c,royal.g,12+i,v)
+    }
+    for(let i=0;i<5;i++){
+      const bloom=Math.min(1,Math.max(0,unfurl*6-i))
+      if(!bloom)continue
+      const u=16+i*7,v=6-Math.round((u-12)**2/100)
+      for(const d of i===4?[-1]:[-1,1]){
+        c.save()
+        c.globalAlpha*=bloom
+        c.translate(u,v+d)
+        c.scale(1,-d)
+        sprite(c,0,-8+Math.round(4*(1-bloom)),sprig,royal)
+        c.restore()
+      }
+    }
+    sprite(c,11,1,bud,royal)
+    c.restore()
   }
+  crown(c,x,y)
 }
 export const titleDelay=3.48
 export const playButton=[186,103,108,27]
@@ -213,10 +227,10 @@ function revealTitle(c,age,t,button){
     const u=Math.max(0,Math.min(1,(age-start)/duration))
     return u*u*(3-2*u)
   }
-  const pull=fade(1.04,1.92),crest=fade(2.62,.66)
+  const pull=fade(1.04,1.92),arrival=fade(2.62,.66)
   // Draw at native pixel density all the way through the aperture. Exponential
   // magnification keeps the last few letters in motion as the title settles.
-  const scale=1.25*68**(1-pull)
+  const scale=1.25*112**(1-pull)
   const centre=fade(1.48,1.43)
   const x=240+(15+1.25*eyeX-240)*centre
   const y=135+(35+1.25*eyeY-135)*centre
@@ -243,34 +257,10 @@ function revealTitle(c,age,t,button){
     c.drawImage(second,x-eyeX*scale,y-eyeY*scale,360*scale,52*scale)
     c.drawImage(title,x-(1.25*eyeX-45)*zoom,y-(37+1.25*eyeY)*zoom,360*zoom,52*zoom)
   }else c.drawImage(ink.canvas,60,-2)
-  if(crest>0){
-    c.globalAlpha=crest
-    const y=-11-Math.round(19*(1-crest))
-    for(const dir of [-1,1]){
-      c.save()
-      c.translate(240,y)
-      c.scale(dir,1)
-      const trail=fade(2.61,.71)
-      for(let j=0;j<12;j++){
-        const f=(trail+j*.033)%1
-        const u=Math.round(16+137*(1-f)),v=Math.round(-4+Math.sin(j*13+2*f)*12*(1-f))
-        c.globalAlpha=4*trail*(1-trail)
-        b(j%2?'#ffdf76':'#fffee6',u,v,1+j%4,1+j%2)
-      }
-      c.globalAlpha=crest
-      for(let i=0;i<3;i++){
-        const width=34-i*9
-        b('#34203b',14,i*4-3,width,4)
-        b('#ffbc4c',14,i*4-3,width-2,3)
-        b('#fff7ab',14,i*4-3,width-2)
-        b('#34203b',14+width-2,i*4-3,3,2)
-      }
-      b('#ffdd83',50,-3,19)
-      b('#fff5b4',54,-5,1,5)
-      b('#fff5b4',53,-4,3,3)
-      c.restore()
-    }
-    crown(c,240,y)
+  if(arrival>0){
+    c.globalAlpha=arrival
+    const y=-17-Math.round(12*(1-arrival))
+    crest(c,240,y,fade(2.85,.56))
     c.globalAlpha=1
     const ray=Math.round(8*Math.max(0,1-Math.abs(shine-.3)*5))
     if(ray){

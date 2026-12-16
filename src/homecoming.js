@@ -5,128 +5,112 @@ import {knight,grasp} from './knight.js'
 const clamp=u=>Math.min(1,Math.max(0,u))
 const smooth=u=>clamp(u)**2*(3-2*clamp(u))
 const plumage={
-  '#':'#15132c',d:'#36213b',b:'#622f3b',m:'#98473a',h:'#cf7141',
-  l:'#f3a75d',g:'#ffa231',y:'#ffdb65',a:'#ffef9d',
-  s:'#58587d',i:'#98aed1',w:'#dae7ec',f:'#fffee5'
+  '#':'#15132c',d:'#253058',b:'#305997',s:'#438ad1',l:'#79e3ff',
+  i:'#baf6ff',w:'#fffde6',a:'#ffdc85',o:'#ff8737',r:'#bb4137'
 }
-const head=[
-  '.........#########...',
-  '.......##ffffffffw##.',
-  '......#ffwwffffwwww#.',
-  '.....#fffwwwwwwwwii#.',
-  '....#fffffffffwwwwii#',
-  '....#wwy###iwwwwiwi#.',
-  '...#yyg#y#fwwwwiwwi#.',
-  '..#yaggb##iwfiwwiwi#.',
-  '.#yayyyyggiwffwiwi#..',
-  '#ygygggg#wwwfwiwiwi#.',
-  '#gg#####iwffwwiwii##.',
-  '#g#...#iwwfwiiwii#...',
-  '.#....#iwwwiiwis#....',
-  '.....#iwiiwisii#.....',
-  '.....##isiis#i#......',
-  '.......##i##.#.......',
-  '.........#...........'
+const swallow=[
+  '.....######.......',
+  '....#illssb#......',
+  '...#llsssss##.....',
+  '...#ssbbbbbdb#....',
+  '..##b#w#dbbssb#...',
+  '.#oa####bslllsb#..',
+  '#ooo#rrosssssbb##.',
+  '.###aooorbdssbbbd#',
+  '...#waaoorbbbbbdd#',
+  '...#wwwaaaadddd##.',
+  '....#wwwwwibb##...',
+  '.....##wibb##.....',
+  '.......####.......'
 ]
-const body=[
-  '......#################..........',
-  '....##hhllllhhhhhmmmmmm##........',
-  '...#mhhhhhhmmmmmmmmmmmbbb###.....',
-  '..#mmmmhhhhmmmmbbbbmmmmbbdbb##...',
-  '..#bmmmmmmbbbbbbmhhmmmmbbbdddd###',
-  '.#mbbbbmmmmmhmmmmbbbbbbbdddddbbd#',
-  '.#hmmmbmmhhhhhhmmmmmmbbdbbbbdd##.',
-  '#lhhmmhhmmmmbbbbbbbbbbddddd###...',
-  '#hlhhmmmbbbmhmmmbbbbbdddd##......',
-  '#mhhmbbhmhmmmbbbbdddddd##........',
-  '.#mmbbmmmmbbbdddbbdd###..........',
-  '.#bbmbbbbdddbbbdd###.............',
-  '..##bbbbdddddd###................',
-  '....##########...................'
+// Each key folds the primaries further back. The two wings lead and follow
+// by one frame, opening fully on the lift and tucking in for the glide.
+const wings=[
+  ['..##......','..#l#.....','.#il#.....','.#ls#.....','.#lsb#....','#lssb#....','#lsbsb#...','#sbsbs#...','#bsbsbs#..','.#bsbsb#..','.#dbslsb#.','..#dbslb#.','...#dbss#.','....#dbb#.','.....####.'],
+  ['......###..','....##il#..','...#ills#..','..#llssb#..','..#lsbb##..','.#lsbssb#..','.#sbssb#...','#sbsbb##...','#bsbllb#...','#dbslb#....','.#bssb#....','..#bb#.....','...##......'],
+  ['........####','......##ill#','....##llss#.', '..##lsbbb##.','.#ssbsllsb#.','#bbsbsbb##..','#dsblssb#...','#dbssbb#....','.#####......'],
+  ['.....#########','..###illlssbd#','.#llsssbbbb##.','#bsbblllsb#...','#dbbsbb###....','.##ssb#.......','...###........'],
+  ['..#####.......','.#sllls###....','#bsbbsssss###.','#dbsbbbbbsss##','.#dbsssssbbbd#','..##bbsbb####.','....#####.....'],
+  ['..####......','.#sllb#.....','#bslss##....','#dbbsssb#...', '.#bsbbssb#..','.#dbssbbss#.','..#dbbbsssb#','...#dsbbbbb#','....##bb####','......##....'],
+  ['.#####....','#sllsb#...','#bsssb#...','#dbbsbs#..','.#slbsb#..','.#bslbs#..','.#dbsbsb#.','..#dbbbs#.','..#dsbbs#.','...#dbbb#.','....##bb#.','......##..']
 ]
-const talon=['.####.','#bhhm#','#dmmb#','.###..','.#yg#.','.#yg#.','#yg#g#','#g#.#.','.#....']
-
-// Draw a tapered feather on the pixel grid, from the wing joint to its tip.
-function feather(c,x,y,u,v,r,shade,edge){
-  const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)))
-  // Ink the entire outline before painting the interior. Drawing both at
-  // each step would overwrite the preceding colour with the next outline.
-  for(const border of [1,0]){
-    for(let i=0;i<=n;i++){
-      const f=i/n,a=Math.round(x+(u-x)*f),b=Math.round(y+(v-y)*f)
-      const w=Math.round(r*(1-f**3))+border
-      box(c,plumage[border?'#':shade],a-w,b-w,2*w+1,2*w+1)
-      if(!border&&w>0)box(c,plumage[edge],a-w,b-w,2*w+1,1)
-    }
-  }
-}
-function wing(c,phase,far){
-  const beat=Math.sin(phase),tip=Math.sin(phase-.58)
-  const dx=far?-1:1,span=1-.28*Math.abs(beat)
-  const elbow=dx*11*span,wrist=dx*24*span
-  const lift=beat*13-4
-  const bend=lift+tip*12
-  const a=far?'b':'m',b=far?'d':'b'
-  for(let i=0;i<7;i++){
-    const fraction=i/6
-    feather(c,wrist-3*dx,bend+2,
-      dx*span*(56-24*fraction)+7*fraction,bend+tip*(22-19*fraction)+i*3-8,
-      2.7,i<2?b:'d',i<3?'h':a)
-  }
-  for(let i=6;i>=0;i--){
-    const f=i/6
-    feather(c,elbow*f,lift*f,dx*(10+i*3)*span+4,
-      8+bend*f,3,b,a)
-  }
-  feather(c,0,0,elbow,lift,5,a,far?'m':'l')
-  feather(c,elbow,lift,wrist,bend,5,a,far?'m':'l')
-  for(let i=0;i<6;i++){
-    const f=i/6
-    feather(c,elbow*f,lift*f,elbow*f+dx*8,lift*f+4,2,a,'h')
-  }
-}
-function eagle(c,x,y,age,release){
+const offsets=[[-4,-13],[1,-10],[2,-7],[2,-3],[2,-2],[2,-2],[1,-1]]
+function bird(c,x,y,beat,glide,turn){
   c.save()
   c.translate(Math.round(x),Math.round(y))
-  const phase=age*Math.PI*2/.39
-  wing(c,phase+.1,true)
-  for(let i=0;i<4;i++)feather(c,12,1,33+i*2,9-i*4,3,'i','f')
-  sprite(c,-13,-5,body,plumage)
-  wing(c,phase,false)
-  sprite(c,-23,-10+Math.round(Math.sin(phase)*1.5),head,plumage)
-  for(const d of [-1,1]){
-    const foot=d*(10+Math.round(release*3))
-    const h=21-Math.round(13*release)
-    feather(c,d*5,4,foot,h-6,2,'m','h')
-    sprite(c,foot-3,h-6,talon,plumage)
+  c.scale(turn?-1:1,1)
+  function wing(phase,far){
+    const i=Math.round(3+3*Math.sin(phase)*(1-glide))
+    const [u,v]=offsets[i]
+    if(far){
+      c.save()
+      c.translate(-3,-1)
+      c.scale(-1,1)
+    }
+    sprite(c,u,v-2,wings[i],plumage)
+    if(far)c.restore()
   }
+  wing(beat+.6,true)
+  const tail=Math.round(Math.sin(beat-.8))
+  sprite(c,6,tail-3,[
+    '......####','...###lsb#','###bsbb##.','#sbbd##...','#ddbdbb###','.###bbssb#','....#####.'
+  ],plumage)
+  sprite(c,-10,-7,swallow,plumage)
+  wing(beat,false)
+  sprite(c,-4,4,['.#..#..','#o##o#.','.##.##.'],plumage)
   c.restore()
+}
+
+// A red sling runs from the bird's feet to both gauntlets. The weight lags
+// behind each turn, then the two ends curl back up as the knight lets go.
+function sling(c,x,y,handX,handY,fold,age){
+  const n=38
+  for(const d of [-1,1]){
+    for(let i=0;i<=n;i++){
+      const u=i/n
+      const dx=(handX-x)*u+d*(2+8*u+5*Math.sin(Math.PI*u))
+      const flutter=Math.sin(9*u-age*26+d)*3*u
+      const v=y+(handY-y)*u*(1-fold)+(18+4*d)*u*fold
+      const a=x+dx*(1-fold)+fold*(d*(2+3*u)-12*u*u+flutter)
+      box(c,'#301733',a-1,v,3,2)
+      box(c,u>.84?'#ffcd56':u<.36?'#fe7250':'#e9283f',a,v)
+    }
+  }
 }
 const releaseAt=1.65,landAt=1.93
 function rescue(c,p,t,age){
   const {x,y,fallX}=p
+  const lift=smooth((age-.05)/.84),approach=smooth((age-.38)/1.21)
+  const coast=smooth((age-.74)/.2)*(1-smooth((age-1.08)/.25))
+  const beat=age*32-4*coast
   const distance=fallX-x
-  const glide=smooth((age-.37)/1.22)
-  const lift=smooth((age-.03)/.87)
-  const drop=smooth((age-.94)/.71)
-  const beat=Math.sin(age*Math.PI*2/.39)
-  const top=161-Math.abs(distance)*.08
-  const start=H+88
-  const u=x+distance*(1-glide)
-  const v=start+(top-start)*lift+(y-44-top)*drop+3*beat*(1-drop)
-  const release=clamp((age-releaseAt)/(landAt-releaseAt))
-  const exit=clamp((age-releaseAt)/.68)
+  const high=165-Math.abs(distance)*.058
+  const lower=smooth((age-.91)/.74)
+  const hang=1-lower
+  const u=x+distance*(1-approach)-10*Math.sin(Math.PI*approach)
+  const v=H+94+(high-H-94)*lift+(y-44-high)*lower
+  const swing=Math.sin(approach*Math.PI*2)*9
+  const drop=clamp((age-releaseAt)/(landAt-releaseAt))
+  const free=clamp((age-releaseAt)/.69)
+  const rise=free*free
+  const bx=u-7*hang+100*rise-18*Math.sin(free*Math.PI)
+  const by=v-52+2*Math.sin(beat-.5)*(1-coast)-217*rise
+  const hx=u+swing,hy=v+hang*Math.sin(beat-1.2)+44*drop**2
+  const fold=smooth(free*4)
+  sling(c,bx,by+5,hx,hy-21,fold,age)
   if(age<landAt){
-    knight(c,{...p,x:u,y:v+44*release**2,on:null,carried:true,face:-1,vy:0},t)
+    knight(c,{...p,x:hx,y:hy,on:null,carried:true,swing,release:fold,face:-1,vy:0},t)
   }else land(c,p,t,age)
-  // The eagle releases both shoulders, banks left and climbs out of view.
-  eagle(c,u-exit*exit*198,v-41-164*exit*exit-20*exit,age,smooth(exit*4))
-  for(let i=0;i<7;i++){
-    const f=age-1.42-.061*i
-    if(f<0||f>.48)continue
-    const a=x-24-i*2+Math.sin(12*f+i)*10,b=y-90+f*113
-    box(c,i%2?'#fffbd9':'#cb7443',a,b,4,2)
-    box(c,'#fef5b9',a+Math.sign(Math.cos(f*16))*3,b-1,2)
+  bird(c,bx,by,beat,coast,free>.26)
+  // Two loose blue feathers drift down after the release.
+  for(let i=0;i<2;i++){
+    const a=age-releaseAt-i*.12
+    if(a<=0||a>=.51)continue
+    const px=x-13-12*i+Math.sin(a*14+i)*9,py=y-92+a*125
+    const d=Math.sign(Math.cos(a*14+i))
+    box(c,plumage.b,px,py,4,2)
+    box(c,plumage.l,px,py,3)
+    box(c,plumage.i,px+2+2*d,py-1,2)
   }
 }
 
@@ -197,10 +181,10 @@ function land(c,p,t,age){
 // gameplay scale before the controls unlock, keeping the sky and HUD still.
 export function returnCamera(p){
   const age=RESPAWN_TIME-p.respawning
-  const eagle=p.deaths%2===1
-  const swell=smooth(age/(eagle?1.18:.82))*smooth(p.respawning/.74)
-  const amount=eagle ? .5-.25*smooth((p.fallX-300)/300):.83
-  const pivot=eagle?92+146*smooth((age-1)/.75):314
+  const carried=p.deaths%2===1
+  const swell=smooth(age/(carried?1.18:.82))*smooth(p.respawning/.74)
+  const amount=carried ? .5-.25*smooth((p.fallX-300)/300):.83
+  const pivot=carried?92+146*smooth((age-1)/.75):314
   return {zoom:1+swell*amount,pivot}
 }
 export function homecoming(c,p,t){

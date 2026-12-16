@@ -1,3 +1,4 @@
+import {foundations,reflections} from './masonry.js'
 import {stairs,riseTime,guide} from './prologue.js'
 import {seed,box,sprite} from './stone.js'
 import {knight,wakeKnight} from './knight.js'
@@ -239,23 +240,6 @@ function cellDetails(){
     }
   }
 }
-function drain(x,y,w,h){
-  // Recessed grilles set into the foundations.
-  for(let i=-w;i<=w;i++){
-    const a=Math.round(w-Math.sqrt(w*w-i*i))
-    b(stone[0],x+i,y+a,1,h-a)
-    b(i%7?stone[4]:stone[1],x+i,y+a+1,1,6)
-    if(Math.abs(i)<w-5)b('#0f1026',x+i,y+a+9,1,h-a-9)
-  }
-  for(let i=-w+7;i<=w-7;i+=7){
-    const a=Math.round(w-Math.sqrt(w*w-i*i))
-    b('#39354c',x+i,y+a+8,3,h-a-8)
-    b('#6f5c63',x+i,y+a+8,1,h-a-8)
-  }
-  b('#1c182c',x-w,y+h-12,2*w,4)
-  b('#5c5369',x-w,y+h-11,2*w)
-  brick(x-w-4,y+h,2*w+9,8,3)
-}
 function machinery(){
   for(const x of [295,388]){
     for(let y=107;y<303;y+=18)brick(x-13,y,26,18,3)
@@ -346,56 +330,8 @@ function walls(){
   b('#08091d45',0,0,638,540)
   tapestry(74,310)
   lancet(146,331)
-  for(const [i,s] of stairs.entries()){
-    const end=s.end
-    for(let y=s.y;y<540;y+=16){
-      for(let x=s.x;x<end;x+=29)brick(x,y,Math.min(29,end-x),16,y===s.y?4:2+rand(2))
-    }
-    b('#0e0e23',s.x,s.y+12,end-s.x,6)
-    for(let x=s.x;x<end;x+=20){
-      const w=Math.min(20,end-x)
-      brick(x,s.y,w,12,4+rand(2))
-      b('#d5b39a',x+1,s.y,w-2)
-      b('#fff0be',x+2,s.y,rand(8)+2)
-    }
-    // Copper ties and stepped coping repeat the trim of the mountain ruins.
-    for(let x=s.x;x<end;x+=12){
-      const size=Math.min(12,end-x)
-      b('#29243f',x,s.y+14,size,4)
-      b('#72627b',x,s.y+14,size-1)
-      b('#433c5b',x+1,s.y+15,size-2,2)
-      if((x-s.x)%60!==12)continue
-      b('#1c152f',x-1,s.y+5,9,14)
-      b('#925044',x,s.y+6,7,12)
-      b('#de8c55',x,s.y+6,7,2)
-      for(const v of [9,15])b('#ffc774',x+2,s.y+v,2,2)
-    }
-    for(let j=0;j<14;j++){
-      const x=s.x+rand(Math.min(140,end-s.x-4))
-      b('#15142b',x,s.y-1,2+rand(4),2)
-      b('#786477',x,s.y-2,3)
-    }
-  }
-  for(const {x,y,end} of stairs){
-    for(let j=x+26;j<Math.min(end-8,x+168);j+=53){
-      ivy(j,y+5,12+rand(12))
-      ivy(j+5,y+5,7+rand(6))
-    }
-  }
+  const pools=foundations(cache,stairs)
   cellDetails()
-  for(const d of [[198,418,23,49],[267,418,23,49],[339,353,24,53],[430,306,39,62],[585,287,36,55]])drain(...d)
-  // Damp mortar, roots and small tufts in the seams of the stairway.
-  for(const {x,y,end} of stairs){
-    for(let i=0;i<5;i++){
-      const u=x+rand(Math.min(125,end-x-8))
-      for(let j=0;j<7;j++){
-        const d=rand(7)+1
-        b('#182c39',u+j,y-d,1,d+rand(8))
-        b('#30615c',u+j,y-d,1,d)
-        b('#82a36c',u+j,y-d)
-      }
-    }
-  }
   // Grass and wildflowers start where the last stone stair meets daylight.
   for(let x=638;x<1258;x++){
     b('#123743',x,260,1,3+rand(8))
@@ -407,8 +343,9 @@ function walls(){
       b(rand(2)?'#fff59e':'#ffb896',x-1,259-d,4,2)
     }
   }
+  return pools
 }
-walls()
+const pools=walls()
 
 // Four offset tongues share a coal bed. Their silhouettes change independently.
 const fire={
@@ -568,6 +505,7 @@ export function dungeonView(c,state,t,sky){
   if(sky.naturalWidth)world.drawImage(sky,547,9,710,399)
   world.drawImage(cache.canvas,0,0)
   water(world,t)
+  reflections(world,pools,t)
   // The left grille drops onto its sill. The right one lifts on impact.
   grate(world,stairs[2].x-26,stairs[2].y-138*(1-state.gate),26,true)
   grate(world,stairs[3].x,stairs[3].y-132*state.open,24,false)

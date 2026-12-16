@@ -61,11 +61,15 @@ export function effect(id){
   }
   if(id==='splash')note(400,.25,.12,0,'sine',76)
   if(id==='break')note(85,.24,.055,0,'sawtooth',32)
-  if(id==='eagle'){
-    note(1190,.32,.045,0,'sine',1780)
-    note(1780,.68,.045,.15,'sine',760)
+  if(id==='swallow'){
+    note(1670,.16,.038,0,'sine',2220)
+    note(1840,.12,.026,.13,'sine',2350)
+    note(2250,.2,.031,.24,'sine',1620)
   }
-  if(id==='wing')note(120,.23,.095,0,'triangle',34)
+  if(id==='wing'){
+    note(255,.09,.036,0,'triangle',82)
+    note(212,.08,.026,.09,'triangle',91)
+  }
   if(id==='burrow')note(86,.65,.16,0,'triangle',44)
   if(id==='dig'){
     note(103,.18,.12,0,'triangle',45)
