@@ -58,6 +58,19 @@ function ruin(s){
       x+=size
     }
   }
+  if(type==='passage'){
+    masonry(0,0,w,10,4)
+    masonry(2,10,w-4,9,2)
+    // Recessed red runner and bronze clasps on the carrying beam.
+    b('#592135',2,3,w-4,6)
+    b('#b8443e',2,3,w-4,3)
+    b('#cf8e53',2,8,w-4)
+    for(let i=8;i<w-6;i+=18){
+      b('#f0b76b',i,5,4,1)
+      b('#dd984c',i+1,4,2,3)
+    }
+    return c.canvas
+  }
   // Furniture, corbels and roof caps follow the same courses as the
   // collision solver, including the open space between the table legs.
   if(['table','shelf','cupboard'].includes(type)){
@@ -492,7 +505,28 @@ function ruin(s){
   }
   return c.canvas
 }
-const art=new Map(terrain.map(s=>[s,ruin(s)]))
+// Only collidable tops receive this bright continuous stone lip. Paint it
+// in the sprite so shake, travel, and broken slabs all use the same bounds.
+function ledge(s){
+  const image=ruin(s)
+  const c=image.getContext('2d')
+  const tint={ice:'#52edff',spring:'#ff68ce',crack:'#ff723d',ferry:'#4cdacc'}[s.type]||'#efa64b'
+  c.setTransform(1,0,0,1,20,40)
+  box(c,'#100e23',-1,-1,s.w+2,5)
+  box(c,s.type==='ice'?'#edffff':'#fff2bd',0,0,s.w)
+  box(c,tint,0,1,s.w,2)
+  for(const x of [0,s.w-3]){
+    box(c,'#fff6d8',x,0,3,3)
+    box(c,tint,x,3,3,2)
+  }
+  if(s.type==='crack')for(const u of [.25,.65]){
+    const x=Math.floor(u*s.w)
+    box(c,'#4e172a',x-1,0,3,3)
+    box(c,'#4e172a',x,3,3,2)
+  }
+  return image
+}
+const art=new Map(terrain.map(s=>[s,ledge(s)]))
 
 // Extend the starting platform's courses across the road without recesses
 // at the sides. The wall continues down past the view from the lower steps.

@@ -9,7 +9,10 @@ export function courses(s){
   function center(y,width,h){
     band(Math.floor((w-width)/2),y,width,h)
   }
-  if(type==='table'){
+  if(type==='passage'){
+    center(0,w,10)
+    center(10,w-4,9)
+  }else if(type==='table'){
     center(0,w,9)
     for(const x of [6,w-13])band(x,9,7,34)
   }else if(type==='cupboard'){

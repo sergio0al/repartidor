@@ -14,8 +14,8 @@ const terraces = [
   // Kitchen: step in from the road, cross the furniture and leave by the balcony.
   [0,0,145,'gate'], [196,37,85,'tower'], [310,80,68,'table'],
   [407,122,50,'shelf'], [486,166,51,'cupboard'], [565,221,58,'balcony'],
-  [436,275,79,'tiles'], [341,326,42,'ferry',20], [228,379,60,'tower'],
-  [153,420,39,'crack'], [89,467,44,'chimney'], [27,534,40,'tower'],
+  [436,275,79,'tiles'], [341,326,42,'ferry',20], [419,379,75,'balcony'],
+  [539,420,49,'crack'], [78,467,408,'passage'], [27,534,40,'tower'],
   [91,600,66,'shelf'], [210,649,50,'shelf'],
 
   // Cross under the aqueduct, then bounce back onto its roof.
@@ -30,18 +30,19 @@ const terraces = [
   [321,1372,30,'chimney'], [413,1428,61,'tiles'], [537,1480,39,'ferry',20],
   [434,1541,48,'shelf'], [337,1602,40,'tower'],
   [413,1716,34,'pier'], [307,1726,30,'buttress'],
-  [187,1786,53,'balcony'], [114,1823,27,'tiles'], [21,1884,62,'tower'],
+  // The stairwell on the left opens onto the great gallery.
+  [112,1786,122,'balcony'], [0,1817,50,'tiles'], [75,1884,565,'passage'],
 
   // Crosswind. A long jump with the wind, short steps against it.
-  [164,1948,55,'table'], [282,2005,45,'shelf'], [373,2044,34,'shelf'],
-  [489,2091,38,'ferry',20], [583,2154,42,'tower'],
+  [534,1948,62,'shelf'], [389,2005,51,'shelf'], [276,2044,36,'shelf'],
+  [429,2091,45,'ferry',18], [583,2154,42,'tower'],
   [489,2215,47,'tiles'], [422,2252,27,'isle'], [354,2278,23,'isle'],
   [259,2337,36,'pillar'], [154,2394,52,'tiles'], [63,2458,57,'tower'],
 
   // Narrow footholds and another change of direction through the middle.
   [176,2522,30,'ferry',21], [252,2579,30,'shelf'], [321,2600,25,'shelf'],
   [396,2647,40,'tower'], [329,2761,31,'pier'], [436,2771,29,'buttress'],
-  [536,2833,59,'balcony'], [451,2892,40,'tiles'], [345,2957,58,'tower'],
+  [536,2833,59,'balcony'], [0,2892,484,'passage'], [58,2957,71,'balcony'],
 
   // Glacial ledges, separated by a few dry places to stop.
   [222,3014,55,'ice'], [110,3074,47,'ice'], [23,3122,60,'balcony'],
@@ -66,8 +67,8 @@ const terraces = [
   [396,5499,48,'ice'], [285,5564,45,'ice'], [181,5623,39,'tiles'],
   [116,5653,32,'chimney'], [34,5712,51,'tower'],
   [146,5773,35,'ferry',19], [252,5837,35,'spring'],
-  [397,5968,52,'shelf'], [505,6027,34,'crack'], [568,6080,55,'balcony'],
-  [463,6139,45,'tiles'], [360,6203,45,'ice'], [243,6265,52,'tower'],
+  [397,5968,52,'shelf'], [505,6027,34,'crack'], [0,6080,453,'passage'],
+  [47,6139,69,'tiles'], [150,6203,48,'ice'], [243,6265,52,'tower'],
 
   // Night watch. Falcons and crumbling steps between the spires.
   [138,6330,35,'crack'], [41,6394,42,'spring'],
@@ -198,7 +199,7 @@ function hitCeiling(p,solids,prev,emit){
 }
 export const summit=platforms.at(-1)
 export const pennants=new Set([37,39,42,46,48])
-export const flags=platforms.filter(s=>pennants.has(s.id)||s.id===0||
+export const flags=platforms.filter(s=>pennants.has(s.id)||s.id===0||s.id===8||s.id===57||
   (s.type==='tower'&&s.w>=50&&s.id>1))
 export const meters=y=>Math.max(0,Math.round((START-y)/5))
 export function leftAt(s,time){

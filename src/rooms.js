@@ -428,6 +428,53 @@ function chamber(c,room,p){
       if(j%3)b(dark,x+j*4-1,y-28,2,5)
     }
   }
+  // The cutaway follows the vault and the step in the adjoining stair.
+  // Leave the spandrels solid, so a gallery can pass beneath the reading
+  // room and the clock sits inside the round head of its tower.
+  function ceiling(x){
+    const t=x/w
+    const vault=(rise,center=.5)=>{
+      const u=Math.abs(t-center)/Math.max(center,1-center)
+      return Math.round(rise*(1-Math.sqrt(Math.max(0,1-u*u))))
+    }
+    switch(kind){
+      case 'kitchen':return x<97?Math.round((97-x)*.47):0
+      case 'library':return x<118?45:0
+      case 'foundry':return t>.66?Math.round(150*(t-.66)):0
+      case 'bells':return vault(122,.24)
+      case 'clock':return vault(145,.59)
+      case 'chapel':return vault(93,.62)
+      case 'garden':return 0
+      case 'cistern':return x<182?97:x<289?46:0
+      case 'archive':return t<.24?63:0
+      case 'orrery':return vault(155,.61)
+      case 'stars':return vault(152,.68)
+      case 'shrine':return vault(81,.66)
+      default:return 0
+    }
+  }
+  function sill(x){
+    if(kind==='library'&&x>=90)return h-55
+    if(kind==='bells'&&x<139)return h-75
+    if(kind==='stars'&&x>w-127)return h-55
+    if(kind==='cistern'&&x>w-159)return h-88
+    return h
+  }
+  c.save()
+  c.beginPath()
+  c.moveTo(0,ceiling(0))
+  for(let x=0;x<w;x++){
+    const v=ceiling(x)
+    c.lineTo(x,v)
+    c.lineTo(x+1,v)
+  }
+  for(let x=w-1;x>=0;x--){
+    const v=sill(x)+3
+    c.lineTo(x+1,v)
+    c.lineTo(x,v)
+  }
+  c.closePath()
+  c.clip()
   wall()
   const ground=h-9
   // Recesses in a solid wall give the closed rooms depth without exposing sky.
@@ -484,16 +531,18 @@ function chamber(c,room,p){
         for(const t of [40,h-87])beam(x,t,span-13)
         continue
       }
-      shelves(x,32,span-13,h-46)
-      for(let j=0;j<3;j++)candle(x+j*8+9,27,5+rand(8))
+      const top=ceiling(x)+32
+      shelves(x,top,span-13,sill(x+span-13)-top-12)
+      for(let j=0;j<3;j++)candle(x+j*8+9,top-5,5+rand(8))
     }
     b('#160f2277',13,22,w-26,h-31)
     for(const u of frost?[w-89]:[m-64,w-86]){
-      for(let j=0;j<12;j++)beam(u+j*2,h-15-j*12,27)
-      for(const q of [0,24])line(brass,u+q,h-10,u+q+26,h-164,3)
+      const y=sill(u)
+      for(let j=0;j<12;j++)beam(u+j*2,y-15-j*12,27)
+      for(const q of [0,24])line(brass,u+q,y-10,u+q+26,y-164,3)
     }
     chandelier(m,60)
-    desk(m-32,ground)
+    desk(m-32,sill(m)-9)
     if(frost)for(let k=13;k<w-12;k+=3+rand(7)){
       const n=rand(28)+2
       b('#5a85bb',k,5,3,n)
@@ -621,29 +670,49 @@ function chamber(c,room,p){
     torch(42,h-146)
     torch(w-42,h-146)
   }
-  b('#100d221c',4,0,w-8,h)
-  beam(0,4,w)
-  for(const d of [-1,1]){
-    const x=d===1?10:w-15
-    line(dark,x,92,x+84*d,6,10)
-    line('#654038',x,92,x+84*d,6,5)
+  // Timber braces are confined to timber ceilings. Stone vaults carry
+  // their loads through the shoulders and jambs below.
+  if(['kitchen','foundry','archive','library'].includes(kind)){
+    beam(0,4,w)
+    for(const d of [-1,1]){
+      const x=d===1?10:w-15
+      line(dark,x,92,x+84*d,6,10)
+      line('#654038',x,92,x+84*d,6,5)
+    }
   }
-  // The door sill and the upper exit coincide with actual landings.
-  if(!room.entrance.travel)doorway(room.entrance,false)
-  if(!room.exit.travel)doorway(room.exit,true)
-  b(ink,-6,h-6,w+12,16)
-  for(let i=0;i<w;i+=12)b(p[2],i,h-5,10,4)
-  cornice(-9,h+5,w+18)
-  for(const x of [6,w-6])post(x,-4,h+10,9)
-  cornice(-9,-5,w+18)
+  if(['kitchen','foundry','shrine'].includes(kind))doorway(room.entrance,false)
+  if(['kitchen','archive','cistern'].includes(kind))doorway(room.exit,true)
+  b('#0b0a2133',0,0,w,h)
   c.restore()
+  // Key the lining to the cutaway, one voussoir at a time. Avoid a
+  // continuous bright trim at the sill: it isn't a playable surface.
+  for(let x=0;x<w;x++){
+    const v=ceiling(x),end=sill(x)
+    b(dark,x,v-9,1,13)
+    b(x%13?p[2]:ink,x,v-8,1,7)
+    b(p[3],x,v-7)
+    b('#100e2099',x,end-5,1,8)
+    if(x&&sill(x-1)!==end){
+      const lower=Math.max(sill(x-1),end)
+      post(x,Math.min(sill(x-1),end),lower-Math.min(sill(x-1),end)+4)
+    }
+    if(x&&Math.abs(ceiling(x-1)-v)>12){
+      const u=ceiling(x-1)
+      post(x,Math.min(u,v)-7,Math.abs(u-v)+16,6)
+    }
+  }
+  for(const x of [6,w-6]){
+    const v=ceiling(x)
+    post(x,v-5,sill(x)-v+9,8)
+  }
+  c.restore()
+  // Sample the same outline used for the wall. Both chains of a carriage
+  // can meet a curved or stepped roof at different heights.
+  for(let i=room.first;i<=room.last;i++)mount(c,platforms[i],room,p,ceiling,sill)
 }
-
 const slates={
   clay:['#251929','#512536','#70303a','#904330','#bc6747'],
-  slate:['#15142b','#242039','#333051','#504263','#776083'],
   copper:['#13182c','#1c3240','#245055','#336565','#67a08a'],
-  snow:['#142241','#1b3056','#29456e','#356294','#649ccd'],
   glass:['#112538','#143747','#246356','#368977','#86b48c']
 }
 function rooftop(c,a){
@@ -654,8 +723,9 @@ function rooftop(c,a){
   c.translate(ridge,top-rise)
   const glass=roof==='glass'
   const step=glass?22:9
+  const pitch=t=>glass?Math.sqrt(t*(2-t)):t
   for(let y=0;y<rise;y+=step){
-    const t=y/rise,x=Math.round((l-ridge)*t),end=Math.round((r-ridge)*t)
+    const t=pitch(y/rise),x=Math.round((l-ridge)*t),end=Math.round((r-ridge)*t)
     const n=Math.min(rise-y,step)
     b(p[0],x,y,end-x,n)
     for(let i=x;i<end;){
@@ -670,7 +740,6 @@ function rooftop(c,a){
           b(p[3],i+2,y+n-3,size-3)
           b(p[3],i+1,y+1,2,n-3)
           if(rand(4)===0)b(p[4],i+2,y+n-4,3)
-          if(roof==='snow'&&!rand(5))b('#8bbada',i+1,y,size-2,2)
         }
         if(glass)b('#6ecbcd99',i+2,y+2,2,n-3)
       }
@@ -679,13 +748,13 @@ function rooftop(c,a){
   }
   for(const end of [l-ridge,r-ridge]){
     for(let i=0;i<rise;i++){
-      const n=Math.round(end*i/rise)
-      const u=Math.round(end*Math.floor(i/step)*step/rise)
+      const n=Math.round(end*pitch(i/rise))
+      const u=Math.round(end*pitch(Math.floor(i/step)*step/rise))
       const x=Math.min(u,n)
       b(p[2],x-1,i,Math.abs(n-u)+3)
       b(p[0],n-4,i,9)
       b(p[3],n-2,i,5)
-      b(roof==='snow'?'#9bcaed':p[4],n-2,i,2)
+      b(p[4],n-2,i,2)
       if(i%11===0)b(p[1],n-3,i,7)
     }
   }
@@ -722,7 +791,7 @@ function rooftop(c,a){
   }
   c.restore()
 }
-function mount(c,s,a,p,inside){
+function mount(c,s,a,p,ceiling,sill){
   const mid=Math.round(s.x+s.w/2),y=s.y+6
   const b=(...args)=>box(c,...args)
   const half=Math.floor(s.w*.42)+s.travel
@@ -733,107 +802,65 @@ function mount(c,s,a,p,inside){
     }
     for(let x=mid-half;x<mid+half;x+=6)b(brass,x,y+1,2,6)
   }
-  if(inside){
-    if(s.type==='table'||s.type==='cupboard'){
-      const feet=s.y+s.depth
-      if(feet<a.floor){
-        b(ink,s.x+3,feet,s.w-6,a.floor-feet)
-        for(let x=s.x+5;x<s.x+s.w-8;x+=10)b('#633238',x,feet+1,8,a.floor-feet-1)
-        b('#93523d',s.x+1,feet,s.w-2,3)
-      }
-      return
+  if(s.type==='table'||s.type==='cupboard'){
+    const feet=s.y+s.depth
+    if(feet<a.floor){
+      b(ink,s.x+3,feet,s.w-6,a.floor-feet)
+      for(let x=s.x+5;x<s.x+s.w-8;x+=10)b('#633238',x,feet+1,8,a.floor-feet-1)
+      b('#93523d',s.x+1,feet,s.w-2,3)
     }
-    if(s===a.entrance&&!s.travel)return
-    if(s.type==='tower'){
-      const start=s.y+s.depth-12
-      const foot=s.hull.at(-1),u=s.x+Math.round((foot.left+foot.right)/2)
-      if(start<a.floor){
-        b(dark,u-13,start,26,a.floor-start)
-        for(let v=start;v<a.floor;v+=13){
-          const n=Math.min(12,a.floor-v)
-          b(p[2],u-12,v,24,n)
-          b(p[3],u-10,v,6,n)
-          b(p[4],u-9,v,2,n)
-        }
-        for(const v of [start,a.floor-7]){
-          b(dark,u-18,v,36,7)
-          b(p[4],u-17,v+1,34,2)
-        }
+    return
+  }
+  if(s===a.entrance)return
+  if(s.type==='tower'||s.type==='buttress'){
+    const start=s.y+s.depth-12
+    const foot=s.hull.at(-1),u=s.x+Math.round((foot.left+foot.right)/2)
+    const end=a.top+sill(u-a.l)
+    if(start<end){
+      b(dark,u-13,start,26,end-start)
+      for(let v=start;v<end;v+=13){
+        const n=Math.min(12,end-v)
+        b(p[2],u-12,v,24,n)
+        b(p[3],u-10,v,6,n)
+        b(p[4],u-9,v,2,n)
       }
-      return
-    }
-    const suspended=['bells','garden','loggia','stars','chapel'].includes(a.kind)&&!s.join
-    if(s.travel||s.type==='crack'||s.type==='spring'||(suspended&&s!==a.exit)){
-      for(const side of [-1,1]){
-        const u=mid+side*(half-4)
-        b(dark,u-1,a.top+8,4,y-a.top)
-        for(let v=a.top+10;v<y;v+=5)b(brass,u,v,2,3)
-      }
-      if(!s.travel&&s.type!=='crack')b('#422836',mid-half,y+2,2*half,5)
-    }else if(s.type==='shelf'||s.type==='ice'){
-      // Wall brackets sit behind the playable edge, never across a jump.
-      for(const d of [-1,1]){
-        const x=mid+d*(half-3)
-        b(ink,x-3,y,7,26)
-        b('#804636',x-2,y+2,3,22)
-        b(gold,x-1,y+20,2,2)
-        for(let j=0;j<13;j++)b(brass,x-d*j,y+18-j,2,2)
+      for(const v of [start,end-7]){
+        b(dark,u-18,v,36,7)
+        b(p[4],u-17,v+1,34,2)
       }
     }
     return
   }
-  const bank=mid<a.l?a.l+7:a.r-7
-  // The turning balcony projects out of the side wall on a pair of ribs.
-  if(mid<a.l||mid>a.r){
-    const d=Math.abs(bank-mid),dir=Math.sign(bank-mid)
-    if(y>=a.top-14){
-      b(dark,Math.min(mid,bank),y,d+1,10)
-      b(p[4],Math.min(mid,bank),y+2,d+1,2)
-      for(let i=0;i<=d;i++){
-        const v=y+8+Math.round(.7*i*i/d)
-        b(p[2],mid+i*dir,v,1,7)
-        b(p[4],mid+i*dir,v+1,1,2)
-      }
+  const suspended=['bells','garden','loggia','stars','chapel'].includes(a.kind)&&!s.join
+  if(s.travel||s.type==='crack'||s.type==='spring'||s.type==='pier'||suspended){
+    for(const side of [-1,1]){
+      const u=mid+side*(half-4)
+      const anchor=a.top+ceiling(u-a.l)
+      b(dark,u-1,anchor,4,y-anchor+5)
+      for(let v=anchor+5;v<y;v+=5)b(brass,u,v,2,3)
+      b(dark,u-5,anchor-3,12,8)
+      b(p[4],u-4,anchor-2,10,3)
+      b(brass,u-1,anchor+1,4,2)
     }
-    return
-  }
-  // Chimney stacks bridge the vertical gap between each solid cap and
-  // the roof. Their lower courses are intentionally dimmer than the lip.
-  const r=Math.min(half,18)
-  const base=roofY(a,mid)+4
-  if(y>=base)return
-  b(dark,mid-r,y,2*r,base-y+8)
-  for(let j=y;j<=base;j+=8){
-    for(let i=-r+1;i<r-1;i+=11){
-      const w=Math.min(r-i-1,10)
-      b(p[2],mid+i,j,w,7)
-      b(p[3],mid+i,j,w)
+    if(!s.travel&&s.type!=='crack')b('#422836',mid-half,y+2,2*half,5)
+  }else if(s.type==='shelf'||s.type==='ice'){
+    // Wall brackets sit behind the playable edge, never across a jump.
+    for(const d of [-1,1]){
+      const x=mid+d*(half-3)
+      b(ink,x-3,y,7,26)
+      b('#804636',x-2,y+2,3,22)
+      b(gold,x-1,y+20,2,2)
+      for(let j=0;j<13;j++)b(brass,x-d*j,y+18-j,2,2)
     }
-  }
-  b(p[3],mid-r+2,y,2,base-y+6)
-  b(p[3],mid-r-3,y,2*r+6,5)
-  if(base-y>65){
-    for(let j=y+25;j<base-9;j+=36){
-      b(dark,mid-r-2,j,2*r+4,6)
-      b(p[4],mid-r-1,j+1,2*r+2,2)
-    }
-    b(ink,mid-4,y+29,9,24)
-    b('#b95839',mid-2,y+31,5,20)
-    b('#ffa858',mid-1,y+34,2,15)
-    b(dark,mid-4,y+40,9,2)
   }
 }
-export function rooms(c,top,bottom,palette,brace){
+
+export function rooms(c,top,bottom,palette){
   for(const room of wings){
-    if(room.floor+170<top||room.top-room.rise-355>bottom)continue
     const p=palette(room.floor)
-    if(room.floor+170>=top&&room.top-15<=bottom){
-      brace(room.l+6,room.floor+7)
-      brace(room.r-6,room.floor+7)
+    if(room.floor+89>=top&&room.top-15<=bottom){
       chamber(c,room,p)
     }
-    if(room.top>=top&&room.top-room.rise-32<=bottom)rooftop(c,room)
-    for(let i=room.first;i<=room.last;i++)mount(c,platforms[i],room,p,true)
-    for(const s of room.terraces)mount(c,s,room,p,false)
+    if(room.roof&&room.top>=top&&room.top-room.rise-32<=bottom)rooftop(c,room)
   }
 }

@@ -39,7 +39,9 @@ function reach(p,target){
       const origin={...p}
       tick(origin,wait)
       if(origin.on!==p.on)continue
-      for(let ticks=0;origin.on&&ticks<200;ticks+=3){
+      // A full gallery can take several seconds to walk across.
+      const walkLimit=Math.max(200,Math.ceil(origin.on.w/(94*DT))+30)
+      for(let ticks=0;origin.on&&ticks<walkLimit;ticks+=3){
         for(let charge=max;charge>=20;charge-=2){
           const trial=attempt(origin,target,charge)
           if(!trial)continue
@@ -60,7 +62,7 @@ function reach(p,target){
       }
     }
     if(best)return best
-    if(!target.travel&&!p.on.travel&&!birds.some(b=>Math.abs(START-p.y-b.height)<120))return
+    if(!target.travel&&!p.on.travel&&!birds.some(b=>Math.abs(START-p.y-b.height)<120||Math.abs(START-target.y-b.height)<90))return
   }
 }
 
@@ -84,7 +86,27 @@ test('Se puede subir todo el recorrido incluyendo los cuatro dobles rebotes',()=
     assert.equal(p.jumps,route.length)
   }
 })
-test('Cada sala contiene una ruta de saltos y enlaza con la siguiente por el exterior',()=>{
+test('Los cuatro pasillos se pueden recorrer a pie de extremo a extremo',()=>{
+  const passages=platforms.filter(s=>s.type==='passage')
+  assert.equal(passages.length,4)
+  assert.ok(passages.some(s=>s.w>W*.85))
+  for(const on of passages){
+    const before=platforms[on.id-1],after=platforms[on.id+1]
+    const dir=Math.sign(after.x-before.x)
+    assert.ok(on.w>=400)
+    assert.ok(Math.abs((after.x+after.w/2)-(before.x+before.w/2))>=on.w*.8)
+    const x=on.x+(dir>0?RADIUS:on.w-RADIUS)
+    const distance=on.w-2*RADIUS
+    const p={...newRun(),on,x,y:on.y,protectedTime:10}
+    for(let i=0;i<8/DT&&dir*(p.x-x)<distance;i++){
+      step(p,dir,false)
+      assert.equal(p.on,on,'Interrupción en el pasillo '+on.id)
+    }
+    assert.ok(dir*(p.x-x)>=distance)
+    assert.equal(p.jumps,0)
+  }
+})
+test('Cada sala contiene una ruta de saltos y enlaza con la siguiente',()=>{
   for(const [i,room] of wings.entries()){
     const indoor=platforms.slice(room.first,room.last+1)
     assert.ok(indoor.filter(s=>s.type!=='pier').length>=4,room.kind)
