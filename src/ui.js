@@ -1,4 +1,4 @@
-import {lines} from './prologue.js'
+import {lines,guide} from './prologue.js'
 import {box,sprite} from './stone.js'
 import {meters} from './climb.js'
 
@@ -13,13 +13,13 @@ const glyphs={
  '2':'0e11010204081f','3':'1e01010e01011e','4':'02060a121f0202','5':'1f101e0101110e',
  '6':'0e10101e11110e','7':'1f010204080808','8':'0e11110e11110e','9':'0e11110f01010e',
  ':':'00040400040400','-':'0000001f000000','/':'01010204081010','?':'0e110102040004',
- ',':'00000000000408','.':'00000000000404','+':'0004041f040400','→':'0004021f020400'
+ '¿':'0400040810110e','←':'0004081f080400',',':'00000000000408','.':'00000000000404','+':'0004041f040400','→':'0004021f020400'
 }
 export function label(c,str,x,y,col='#fff6d5',size=1,center=true,shadow=true){
   if(center)x-=Math.floor((str.length*6-1)*size/2)
   function print(ink,shift){
     for(const [i,ch] of [...str].entries()){
-      const code=glyphs[ch]||glyphs[{É:'E',Á:'A',Ó:'O',Ú:'U'}[ch]]
+      const code=glyphs[ch]||glyphs[{Í:'I',É:'E',Á:'A',Ó:'O',Ú:'U'}[ch]]
       if(!code)continue
       const u=x+i*6*size
       for(let j=0;j<7;j++){
@@ -276,7 +276,7 @@ function storyUI(c,game,t){
   if(phase==='talk'){
     panel(c,101,239,438,100,'#19152df5')
     panel(c,120,227,71,22,'#902039')
-    label(c,'SABIO',155,234,'#ffea97')
+    label(c,'ANCIANO',155,234,'#ffea97')
     lines[page].forEach((line,i)=>label(c,line,320,262+i*21,'#fff5cd',2))
     label(c,game.touch?'TOCA PARA SEGUIR':'INTRO PARA SEGUIR',446,314,'#ffda82')
     for(let i=0;i<5;i++)box(c,'#ffd265',509+i+Math.round(Math.sin(t*5)),313+i,1,9-i*2)
@@ -285,9 +285,15 @@ function storyUI(c,game,t){
   panel(c,8,8,116,22,'#181631ed')
   label(c,'MAZMORRA  '+index+' / 4',66,15,'#ffe29a')
   if(!p.on||phase==='meet')return
-  const keys=game.touch?'→ + SALTAR':'D + ESPACIO'
-  panel(c,202,43,236,36,'#181631ed')
-  label(c,'MANTÉN '+keys,320,51,'#fff6d5',2)
-  box(c,'#574359',212,70,216,3)
-  box(c,'#ffcd55',212,70,Math.floor(216*p.charge),3)
+  const bounce=index===2
+  const side=bounce?(game.touch?'←':'A'):(game.touch?'→':'D')
+  const keys=side+(game.touch?' + SALTAR':' + ESPACIO')
+  const approach=index===1&&!guide(game.story).success
+  const hint=['PRIMER SALTO','CARGA AL MÁXIMO','REBOTA CONTRA LA REJA IZQUIERDA','CRUZA EL CANAL'][index]
+  const text=approach?'CAMINA CON '+side:index===0?'MANTÉN '+keys:keys
+  panel(c,202,38,236,48,'#181631ed')
+  label(c,approach?'ACÉRCATE AL BORDE':hint,320,44,bounce?'#84f6ff':'#ffce82')
+  label(c,text,320,57,'#fff6d5',2)
+  box(c,'#574359',212,77,216,3)
+  box(c,'#ffcd55',212,77,Math.floor(216*p.charge),3)
 }

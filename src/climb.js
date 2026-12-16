@@ -134,6 +134,9 @@ export function overlaps(p,s){
   return s.hull.some(r=>v>r.top+EPS&&v-HEIGHT<r.bottom-EPS&&
     u+RADIUS>r.left+EPS&&u-RADIUS<r.right-EPS)
 }
+export function wallSpeed(vx,normal,surfaceV=0,restitution=.94){
+  return normal*Math.min(230,Math.max(58,Math.abs(vx-surfaceV)*restitution+normal*surfaceV))
+}
 function moveAcross(p,solids,previousX,prevTime,emit){
   for(const s of solids){
     if(p.y<=s.y||p.y-HEIGHT>=s.y+s.depth||missing(p,s))continue
@@ -157,7 +160,7 @@ function moveAcross(p,solids,previousX,prevTime,emit){
     if(p.on)continue
     const surfaceV=(x-old)/DT
     const restitution=s.type==='buttress' ? .94 : .8
-    p.vx=normal*Math.min(230,Math.max(58,Math.abs(p.vx-surfaceV)*restitution+normal*surfaceV))
+    p.vx=wallSpeed(p.vx,normal,surfaceV,restitution)
     // Both strikes must be on the inward faces, in order, in one jump.
     const inward=normal===-s.dir
     const first=inward&&s.type==='buttress'&&s.pair&&p.vy<0&&p.power>0&&!p.strike

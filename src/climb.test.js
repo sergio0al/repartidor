@@ -420,7 +420,7 @@ test('Los secretos suenan una vez y el reposo se interrumpe al cargar',()=>{
 })
 
 test('Cuatro saltos en la mazmorra, conversación y salida sin afectar al récord',async()=>{
-  const {dungeon,progress,advance,stairs}=await import('./prologue.js')
+  const {dungeon,progress,advance,stairs,lines,guide}=await import('./prologue.js')
   for(const walk of [0,30,200]){
     const state=dungeon()
     function run(n,dir=0,hold=false){
@@ -433,7 +433,9 @@ test('Cuatro saltos en la mazmorra, conversación y salida sin afectar al récor
     assert.equal(state.index,0)
     for(let i=1;i<=4;i++){
       run(walk,1)
-      run(max,1,true)
+      const path=guide(state)
+      assert.ok(path.success)
+      run(max,i===3?-1:1,true)
       run(110)
       assert.equal(state.index,i)
       assert.equal(state.p.on,stairs[i])
@@ -441,12 +443,43 @@ test('Cuatro saltos en la mazmorra, conversación y salida sin afectar al récor
     run(320)
     assert.equal(state.phase,'talk')
     assert.equal(state.p.peak,0)
-    advance(state)
-    assert.equal(state.page,1)
-    assert.equal(state.phase,'talk')
+    for(let page=0;page<lines.length;page++){
+      assert.equal(state.page,page)
+      assert.equal(state.phase,'talk')
+      if(page+1<lines.length)advance(state)
+    }
     advance(state)
     assert.equal(state.phase,'leave')
     run(360)
     assert.equal(state.phase,'vista')
   }
+})
+
+test('La reja exige un rebote y caer al agua permite repetir solo el último salto',async()=>{
+  const {dungeon,progress,stairs}=await import('./prologue.js')
+  const state=dungeon(),events=[]
+  function run(n,dir=0,hold=false){
+    for(let i=0;i<n;i++)progress(state,dir,hold,id=>events.push(id))
+  }
+  function jump(dir,ticks=max){
+    run(ticks,dir,true)
+    run(130)
+  }
+  run(210)
+  jump(1)
+  jump(1)
+  jump(1)
+  assert.equal(state.p.on,stairs[2])
+  assert.equal(state.open,0)
+  assert.ok(!events.includes('ricochet'))
+  jump(-1)
+  assert.equal(state.p.on,stairs[3])
+  assert.equal(state.open,1)
+  assert.equal(events.filter(id=>id==='ricochet').length,1)
+  run(200,1)
+  jump(1,8)
+  assert.ok(events.includes('splash'))
+  assert.equal(state.p.on,stairs[3])
+  jump(1)
+  assert.equal(state.index,4)
 })

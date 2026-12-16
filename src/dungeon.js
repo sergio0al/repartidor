@@ -1,11 +1,11 @@
-import {stairs,riseTime} from './prologue.js'
+import {stairs,riseTime,guide} from './prologue.js'
 import {seed,box,sprite} from './stone.js'
 import {knight,wakeKnight} from './knight.js'
 
 const stone=['#121127','#1a1933','#232341','#302e50','#444263','#636187','#8d8bab','#bbb5ce']
 const rand=seed(2908)
 const cache=document.createElement('canvas').getContext('2d')
-cache.canvas.width=1220
+cache.canvas.width=1260
 cache.canvas.height=540
 const b=(...args)=>box(cache,...args)
 const glow=(c,x,y,r,tint)=>{
@@ -77,6 +77,122 @@ function windowArch(x,y){
   }
   cache.globalAlpha=1
 }
+// The same tally marks are mentioned when the old man recognises the cell.
+function cellDetails(){
+  for(let group=0;group<3;group++){
+    const x=89+group*15
+    for(let i=0;i<4;i++){
+      const u=x+i*3
+      b('#16152b',u,381,2,9)
+      b('#918394',u,382+rand(2),1,6)
+    }
+    for(let i=0;i<13;i++)b('#ada0a4',x-1+i,388-Math.floor(i/2))
+  }
+  // Old straw pallet, a chipped jug and iron shackles.
+  for(let i=0;i<72;i++){
+    const u=40+rand(35)
+    b(['#534037','#846143','#b08a54'][rand(3)],u,419-rand(4),2+rand(6))
+  }
+  sprite(cache,128,406,[
+    '...#####....','...#laa#....','...#ab#.....','..#labbb##..',
+    '.#laabb#..#.','#laaabbb#.#.','#laaabbdb##.','#aaabbbdd#..',
+    '#ababdbdd#..','#abbdbddd#..','.#bbdbdd#...','..#dddd#....','..######....'
+  ],{'#':stone[0],l:'#bd8562',a:'#86524a',b:'#593949',d:'#372637'})
+  for(const [x,y] of [[43,354],[121,354],[523,216]]){
+    for(let i=0;i<36;i++){
+      const a=i*Math.PI/18
+      b('#100f22',x+Math.cos(a)*6-1,y+10+Math.sin(a)*6-1,4,4)
+      b(i<18?'#524658':'#898197',x+Math.cos(a)*6,y+10+Math.sin(a)*6,2,2)
+    }
+  }
+  for(const [x,y] of [[24,312],[239,227],[564,159]]){
+    for(let i=0;i<=36;i++){
+      for(let j=1;j<=4;j++)b('#8b92bf77',x+i*j/4,y+i*(4-j)/4)
+      for(let j=9;j<=36;j+=9){
+        const a=i*Math.PI/72
+        b('#8b92bf88',x+j*(1-Math.cos(a)),y+j*(1-Math.sin(a)))
+      }
+    }
+  }
+}
+function drain(x,y,w,h){
+  // Recessed grilles set into the foundations.
+  for(let i=-w;i<=w;i++){
+    const a=Math.round(w-Math.sqrt(w*w-i*i))
+    b(stone[0],x+i,y+a,1,h-a)
+    b(i%7?stone[4]:stone[1],x+i,y+a+1,1,6)
+    if(Math.abs(i)<w-5)b('#0f1026',x+i,y+a+9,1,h-a-9)
+  }
+  for(let i=-w+7;i<=w-7;i+=7){
+    const a=Math.round(w-Math.sqrt(w*w-i*i))
+    b('#39354c',x+i,y+a+8,3,h-a-8)
+    b('#6f5c63',x+i,y+a+8,1,h-a-8)
+  }
+  b('#1c182c',x-w,y+h-12,2*w,4)
+  b('#5c5369',x-w,y+h-11,2*w)
+  brick(x-w-4,y+h,2*w+9,8,3)
+}
+function machinery(){
+  for(const x of [295,388]){
+    for(let y=107;y<303;y+=18)brick(x-13,y,26,18,3)
+    chain(x,97,96)
+    brick(x-17,181,34,10,5)
+    for(let i=0;i<32;i++){
+      const a=i*Math.PI/16
+      const u=x+Math.sin(a)*10,v=194+Math.cos(a)*10
+      b('#100e24',u-3,v-3,7,7)
+      b('#725354',u-2,v-2,5,5)
+      b('#cca571',u,v,2,2)
+    }
+    brick(x-4,190,9,9,4)
+  }
+  for(let i=0;i<86;i++){
+    const d=Math.round(6*Math.sin(Math.PI*i/85))
+    b('#15142a',299+i,190+d,1,3)
+    b(i%5?'#835a52':'#f9cc7d',299+i,191+d)
+  }
+}
+function grate(c,x,y,width,iron){
+  const ink='#110f24'
+  for(let u=0;u<width;u+=6){
+    box(c,ink,x+u,y-137,5,137)
+    box(c,'#635467',x+u+1,y-136,2,134)
+    box(c,'#9b8582',x+u+1,y-135,1,130)
+  }
+  for(let j=8;j<138;j+=34){
+    box(c,ink,x,y-j,width,7)
+    box(c,'#825651',x+1,y-j+1,width-2,4)
+    for(let k=2;k<width-1;k+=6)box(c,'#e1ac6d',x+k,y-j+1,2,2)
+  }
+  if(!iron)return
+  box(c,ink,x+width-7,y-121,7,121)
+  box(c,'#afa6a0',x+width-5,y-120,4,120)
+  box(c,'#fff0c9',x+width-2,y-119,2,119)
+  for(let i=-9;i<=9;i++){
+    const w=10-Math.abs(i)
+    for(const [r,color] of [[w,'#27152b'],[w-2,'#fcaf40'],[w-4,'#ffec89']]){
+      if(r>0)box(c,color,x+width-13-r,y-57+i,r*2-1)
+    }
+  }
+}
+function water(c,t){
+  const {end}=stairs[3],w=stairs[4].x-end
+  box(c,'#121834',end,329,w,120)
+  for(let i=0;i<w;i++){
+    const y=329+Math.sin(i*.22+t*4)
+    box(c,'#29617a',end+i,y,1,9)
+    box(c,'#8bd6d6',end+i,y,1,2)
+  }
+  for(let i=0;i<12;i++){
+    box(c,i%2?'#254266':'#3a5774',end+3+(i*17)%(w-10)+Math.sin(i+t*2)*2,334+i*2,4+i%4)
+  }
+  const age=t%2
+  if(age<1)box(c,'#8fbdce',523,234+age*age*95,2,4)
+  else if(age<1.6){
+    for(const d of [-1,1])box(c,'#c7ffff',522+d*(age-1)*13,328-Math.sin((age-1)*5)*4,2,2)
+  }
+}
+
 function walls(){
   b(stone[0],0,0,640,540)
   for(let row=0;row<32;row++){
@@ -93,7 +209,7 @@ function walls(){
   }
   windowArch(175,281)
   chain(121,311,42)
-  windowArch(460,192)
+  windowArch(461,168)
   for(const [x,y,len] of [[43,275,78],[57,245,80],[205,230,92],[314,189,94],[329,198,62],[523,103,112]])chain(x,y,len)
   for(let i=0;i<44;i++){
     const x=rand(605),y=rand(410)
@@ -103,9 +219,10 @@ function walls(){
       if(rand(4)===0)b('#285150',a-2,y+j,4,2)
     }
   }
+  machinery()
   b('#08091d45',0,0,638,540)
   for(const [i,s] of stairs.entries()){
-    const end=stairs[i+1]?.x??1220
+    const end=s.end
     for(let y=s.y;y<540;y+=16){
       for(let x=s.x;x<end;x+=29)brick(x,y,Math.min(29,end-x),16,y===s.y?4:2+rand(2))
     }
@@ -117,15 +234,17 @@ function walls(){
       b('#fff0be',x+2,s.y,rand(8)+2)
     }
     for(let j=0;j<23;j++){
-      const x=s.x+rand(140)
+      const x=s.x+rand(Math.min(140,end-s.x-4))
       b('#15142b',x,s.y-1,2+rand(4),2)
       b('#786477',x,s.y-2,3)
     }
   }
+  cellDetails()
+  for(const d of [[198,418,23,49],[267,418,23,49],[339,353,24,53],[430,306,39,62],[585,287,36,55]])drain(...d)
   // Damp mortar, roots and small tufts in the seams of the stairway.
-  for(const {x,y} of stairs){
+  for(const {x,y,end} of stairs){
     for(let i=0;i<5;i++){
-      const u=x+rand(125)
+      const u=x+rand(Math.min(125,end-x-8))
       for(let j=0;j<7;j++){
         const d=rand(7)+1
         b('#182c39',u+j,y-d,1,d+rand(8))
@@ -135,7 +254,7 @@ function walls(){
     }
   }
   // Grass and wildflowers start where the last stone stair meets daylight.
-  for(let x=638;x<1218;x++){
+  for(let x=638;x<1258;x++){
     b('#123743',x,260,1,3+rand(8))
     b('#458447',x,259,1,rand(6)+2)
     b('#c4dd51',x,259-rand(3),1,3)
@@ -176,52 +295,89 @@ function torch(c,x,y,t){
     box(c,'#ffbd50',x+Math.sin(u*.32+i)*4,y-8-u,1,2)
   }
 }
-const sageColors={'#':'#221938',v:'#32254a',p:'#604174',l:'#a45878',g:'#e7974e',
-  y:'#ffe396',w:'#fffbdf',s:'#c4cee4',b:'#7a7da6',a:'#c37454',f:'#ffcc91'}
-const elder=[
-  '.......######........',
-  '.....##swwwws##......',
-  '....#sswwwwwwws#.....',
-  '...#swwwwwwwwwws#....',
-  '...#swaffffffaww#....',
-  '..#swfaafffffafws#...',
-  '..#swwwwffwwwwwss#...',
-  '..#sw##sff##safws#...',
-  '..#swaafgffaaffws#...',
-  '..#swwafffaffwwss#...',
-  '..#swwwwwwwwwwsbs#...',
-  '.#bswwwbbwwwwwsbs##..',
-  '.#bsswwwwwwwwsbsppl#.',
-  '.#pbswwwwwwwsbsplll#.',
-  '.#gbswwwwwwsbsgllpp#.',
-  '#pgbswwwwwssygplpppv#',
-  '#ppgswwwwssgpplppppv#',
-  '#vpgbswwssbpppppppvv#',
-  '#vpvgswsbpgppppppvvv#',
-  '#vpvgswbvpgppppvvvvv#',
-  '#vpvgbbvvgygggggggv#.',
-  '#vpvgvvvvvvvppppppv#.',
-  '#ppvgvvvvvvvppppppv#.',
-  '#ppvgvvvvvvvppppppv#.',
-  '#ppvgvvvvvvvppppppv#.'
+// An old traveller leaning on a knotted stick. His head hangs below the
+// hump of the mantle. The hands, the staff and the boots stay planted.
+const sageColors={
+  '#':'#231e30',d:'#372e39',b:'#50403f',m:'#725746',l:'#997552',
+  h:'#b89871',r:'#754338',k:'#99644e',f:'#c48f6c',a:'#e0b18a',
+  s:'#827880',w:'#b7afa2',y:'#ece0bd',v:'#45403e',o:'#646047',u:'#888461'
+}
+const mantle=[
+  '...........######..........',
+  '.........##hhhlll##........',
+  '........#hlmlmmmlll#.......',
+  '.......#lmmmbbbmmmlm#......',
+  '......#lmmbdddbbmmlmm#.....',
+  '.....#lmmbddbbbmmbbblm#....',
+  '....#lmmbbmbbmmmddbbbm#....',
+  '...#llmbmmmlmlmbbmmmmm#....',
+  '...#lmmmlhlmmbbmbmmmmmb#...',
+  '..#lmlllmmmbbmmbbmlmbbb#...',
+  '..#lmmmbbbdbbmbbmlmmmbb#...',
+  '..#bbdddddmmlmbblmmmbbb#...',
+  '..#ddvvvoobmmbdmlmbbmmmb#..',
+  '..#dvvouuobbbdbmmmbbdmbb#..',
+  '.#dmvuoovvbdvdbmbbbmmdbb#..',
+  '.#dbvvovvbdvovdbdbmmbdbb#..',
+  '.#ddbbvbddvooovddbbbdbdd#..',
+  '.#bbbdbddvouovvbbddbdvvd#..',
+  '.#mmmdbdvooovvvomdbdvoov#..',
+  '.#bllmmlmmbbbbbmlmlmmmlb#..',
+  '.#vdbbblhlmlmlmbbmbbdbbv#..'
+]
+const rags=[
+  '...#vvvmvdbddvvvooobddvv#...',
+  '...#vovbvdbddvvoovvbddov#...',
+  '...#oovmvvbdbovvvvdbddov#...',
+  '..#uovvmvdbdoovvkrrkddvvd#..',
+  '..#oovbmddbdoovvrbrkddovv#..',
+  '..#ovvbmdvbdoovvkrkkdvovd#..',
+  '.#vovdbmdvdvoovvvvbddvovd#..',
+  '.#ovvdbddvdovvddvobddvovv#..',
+  '.#ovvdb#dvvoov#dvobddvvovd#.',
+  '#vv#vd##dvovvd#dvvd#dvvo#d#.',
+  '.##.##..#vvvd#.###..#vvv##..',
+  '.........#vd#........#v#....'
+]
+const face=[
+  '......#####.....',
+  '....##yyyww##...',
+  '...#yyaaffyww#..',
+  '..#waafffkkwws#.',
+  '..#afkkffffwsw#.',
+  '..#ayyyyfkfwsw#.',
+  '.#fywwsffkakww#.',
+  '.#ak##fkffkfws#.',
+  '#aafffkffkkws#..',
+  '.#kkwwwwffsw#...',
+  '..#yyywwwwsw#...',
+  '..#dssywwss#....',
+  '.#wwwwywssw#....',
+  '.#wyywwswss#....',
+  '#swwywwsw##.....',
+  '.#ywwssw#.......',
+  '.#wwssw#........',
+  '#ws#ws#.........',
+  '.#..##..........'
 ]
 function sage(c,t){
-  const x=760,y=260
-  for(let i=0;i<18;i++){
-    const r=9+Math.floor(i/4)
-    box(c,'#21152f',x-r,y-18+i,2*r+1)
-    box(c,i===15?'#f0ab54':'#503563',x-r+1,y-18+i,2*r-1)
-    box(c,'#271c40',x-5,y-18+i,5)
-    box(c,'#c38456',x-6,y-18+i)
+  const x=764,y=260
+  const bob=Math.round(.65*Math.sin(t*2))
+  box(c,'#17102499',x-15,y,32,2)
+  for(const u of [-8,6]){
+    sprite(c,x+u-5,y-7,['...#bbbd#','...#mmbb#','...#bbbd#','..#mlmbd#','..#mbbmb#','.#mmmbbd#','#########'],sageColors)
   }
-  const bob=Math.round(Math.sin(t*2)*.65)
-  sprite(c,x-10,y-40+bob,elder,sageColors)
-  if(t%4<.18)box(c,'#c37959',x-5,y-33+bob,6)
-  box(c,'#251636',x-18,y-37,4,37)
-  box(c,'#d39251',x-17,y-37,1,37)
-  sprite(c,x-21,y-46,['....#....','...#y#...','..#ywy#..','.#ywwwy#.','.#gywyg#.','..#gyg#..','...#g#...','...#y#...'],sageColors)
-  glow(c,x-17,y-42,14,'#ffc251a8')
-  sprite(c,x-19,y-22+bob,['.##########','#fffgylpppv#','#aaagypvvv#','.#########'],sageColors)
+  sprite(c,x-13,y-17,rags,sageColors)
+  sprite(c,x-12,y-35+bob,mantle,sageColors)
+  sprite(c,x-19,y-31+bob,face,sageColors)
+  if(t%4<.16)box(c,sageColors.k,x-15,y-24+bob,2)
+  for(let i=0;i<25;i++){
+    const u=x-20-Math.floor(i/6)+(i>12&&i<17?1:0)
+    box(c,'#302334',u-1,y-25+i,3)
+    box(c,i%5?'#865b3f':'#bd9062',u,y-25+i)
+  }
+  sprite(c,x-24,y-26,['..#####','.#hmlmb#','#lmbbb#','.#bd##'],sageColors)
+  sprite(c,x-23,y-17,['..#####.....##..','.#aafff####oll#.', '#fkkfkkmommuoov#','.#ffkkbvvvoovvv#','..#######vvvvv#.','.........#####..'],sageColors)
 }
 const world=document.createElement('canvas').getContext('2d')
 world.canvas.width=cache.canvas.width
@@ -239,7 +395,18 @@ export function dungeonView(c,state,t,sky){
   world.clearRect(0,0,world.canvas.width,world.canvas.height)
   if(sky.naturalWidth)world.drawImage(sky,547,9,710,399)
   world.drawImage(cache.canvas,0,0)
-  for(const u of [[31,381],[257,322],[407,276],[596,213]])torch(world,...u,t)
+  water(world,t)
+  // The left grille drops onto its sill. The right one lifts on impact.
+  grate(world,stairs[2].x-26,stairs[2].y-138*(1-state.gate),26,true)
+  grate(world,stairs[3].x,stairs[3].y-132*state.open,24,false)
+  if(p.recoil>0){
+    const burst=1-p.recoil/.105
+    glow(world,stairs[2].x,p.y-17,30,'#ffce67b0')
+    for(let i=0;i<10;i++){
+      box(world,'#ffeaa0',stairs[2].x+burst*(10+i*2),p.y-17+(i-5)*burst*6,2,2)
+    }
+  }
+  for(const u of [[31,381],[257,322],[417,238],[596,213]])torch(world,...u,t)
   for(let i=0;i<97;i++){
     const u=(i*41+t*3)%680,v=128+(i*79+t*6)%296
     world.globalAlpha=.5+.4*Math.sin(t*2+i)
@@ -251,15 +418,13 @@ export function dungeonView(c,state,t,sky){
   if(phase==='rise')wakeKnight(world,p,t,age/riseTime)
   else knight(world,p,t)
   if(phase==='climb'&&p.on){
-    const target=stairs[index+1]
-    const end=Math.min(p.x+142,target.x+112)
-    for(let i=1;i<=12;i++){
-      const u=i/12
-      const a=p.x+(end-p.x)*u,v=p.y-12-40*u-56*4*u*(1-u)
+    const path=guide(state)
+    const pulse=Math.floor(t*14)%path.points.length
+    path.points.forEach(([a,v],i)=>{
       box(world,'#211833',a-1,v-1,4,4)
-      box(world,i===Math.floor(t*13)%14?'#fff':'#ffcf6a',a,v,2,2)
-    }
-    const a=end,v=target.y-12+Math.sin(t*4)*2
+      box(world,i===pulse?'#fff':index===2?'#84f6ff':'#ffcf6a',a,v,2,2)
+    })
+    const a=path.success?path.x:stairs[index].end-15,v=path.y-12+Math.sin(t*4)*2
     for(let k=-5;k<=5;k++){
       box(world,'#22182d',a+k,v-Math.abs(k),1,5)
       box(world,'#ffe58f',a+k,v+1-Math.abs(k),1,2)

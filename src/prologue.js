@@ -1,17 +1,24 @@
-import {newRun,DT,charging,launch,fall,RADIUS} from './climb.js'
+import {newRun,DT,charging,launch,fall,RADIUS,wallSpeed} from './climb.js'
 
-export const stairs=Array.from({length:5},(_,i)=>({
-  x:i?12+i*142:0,y:420-40*i
-}))
+export const stairs=[
+  {x:0,y:420,end:152},
+  {x:152,y:390,end:308},
+  {x:308,y:327,end:376},
+  {x:376,y:279,end:496},
+  {x:532,y:260,end:1260}
+]
 export const riseTime=1.65
 export const lines=[
-  ['HACE MUCHO QUE NADIE SALE','DE ESA MAZMORRA.'],
-  ['SI QUIERES SER EL REY,','TIENES QUE LLEGAR A LA CIMA.']
+  ['¿VISTE LAS RAYAS EN TU CELDA?', 'LAS HICE YO. UNA POR INVIERNO.'],
+  ['AL SALIR, JURÉ QUE UN DÍA', 'ABRIRÍA TODAS ESAS PUERTAS.'],
+  ['LUEGO ME HICIERON REY...', 'Y SE ME OLVIDÓ.'],
+  ['DEJÉ MI CORONA EN LA CIMA.', 'SI QUIERES SER REY, VE A POR ELLA.'],
+  ['Y CUANDO TENGAS LA LLAVE...', 'ACUÉRDATE DE LOS DE ABAJO.']
 ]
 export function dungeon(){
   const p=newRun()
   Object.assign(p,{x:83,y:stairs[0].y,on:stairs[0]})
-  return {p,ground:p.y,index:0,phase:'rise',age:0,page:0}
+  return {p,ground:p.y,index:0,phase:'rise',age:0,page:0,hit:false,gate:0,open:0}
 }
 function scene(state,phase){
   state.phase=phase
@@ -23,16 +30,79 @@ export function advance(state){
   else scene(state,'leave')
 }
 
-// A missed jump hits the riser and lands back on the same step. All four
-// climbs are taller than a tap and too far apart to skip with a full jump.
+function land(state,reached,emit){
+  const {p}=state
+  if(reached)state.index++
+  else state.hit=false
+  const step=stairs[state.index]
+  p.on=step
+  p.y=step.y
+  p.x=Math.min(step.end-RADIUS,Math.max(p.x,step.x+RADIUS))
+  p.walk=p.vx=p.vy=0
+  p.impact=.14
+  if(state.index===4)scene(state,'meet')
+  emit(reached?'higher':'land')
+}
+
+// The portcullis closes behind the second landing. Striking its iron face
+// releases the opposite grate for the rest of the jump.
+function climb(state,dir,hold,emit){
+  const {p,index}=state
+  const floor=stairs[index],next=stairs[index+1]
+  const left=floor.x+RADIUS,right=floor.end-RADIUS
+  if(!hold)p.locked=false
+  if(p.on){
+    if(charging(p,dir,hold))return
+    if(!p.charging){
+      const x=Math.min(right,Math.max(left,p.x+dir*94*DT))
+      p.walk=x===p.x?0:p.walk+DT
+      p.x=x
+      return
+    }
+    state.hit=false
+    launch(p,dir,emit)
+  }
+  p.air+=DT
+  const prev=p.y
+  p.x+=p.vx*DT
+  fall(p)
+  if(p.x<=left){
+    p.x=left
+    if(index===2&&p.vx<0){
+      p.vx=wallSpeed(p.vx,1)
+      p.face=1
+      p.recoil=.105
+      state.hit=true
+      emit('ricochet')
+    }
+  }
+  if(index===2&&!state.hit)p.x=Math.min(right,p.x)
+  else if(prev>next.y)p.x=Math.min(next.x-RADIUS,p.x)
+  else p.x=Math.min(next.end-RADIUS,p.x)
+  if(p.vy<0)return
+  if(prev<=next.y&&p.y>=next.y&&p.x>=next.x){
+    land(state,true,emit)
+  }else if(p.y>=floor.y){
+    if(index===3&&p.x>floor.end){
+      // A missed canal jump returns the player to the bank.
+      if(p.y<floor.y+49)return
+      p.x=floor.end-35
+      emit('splash')
+    }
+    land(state,false,emit)
+  }
+}
+
 export function progress(state,dir,hold,emit){
   state.age+=DT
   const {p,phase,age,index}=state
   p.impact=Math.max(0,p.impact-DT)
-  // Ease the framing independently of the jump arc and failed attempts.
+  p.recoil=Math.max(0,p.recoil-DT)
   const ahead=stairs[index+1]
   const focus=ahead&&!p.on&&p.x>=ahead.x&&p.y<=ahead.y?ahead:stairs[index]
   state.ground+=(focus.y-state.ground)*DT*9
+  state.open=Math.min(1,Math.max(0,state.open+(state.hit||index>2?1:-1)*DT*9))
+  if(index>=2)state.gate=Math.min(1,state.gate+DT*4)
   if(phase==='rise'){
     if(age>=riseTime)scene(state,'climb')
     return
@@ -48,38 +118,19 @@ export function progress(state,dir,hold,emit){
     }
     return
   }
-  if(phase!=='climb')return
-  if(!hold)p.locked=false
-  const floor=stairs[index],next=stairs[index+1]
-  const left=floor.x+RADIUS,right=next.x-RADIUS
-  if(p.on){
-    if(charging(p,dir,hold))return
-    if(!p.charging){
-      const x=Math.min(right,Math.max(left,p.x+dir*94*DT))
-      p.walk=x===p.x?0:p.walk+DT
-      p.x=x
-      return
-    }
-    launch(p,dir,emit)
+  if(phase==='climb')climb(state,dir,hold,emit)
+}
+
+// Sample a full charge with the same collision rules as the actual jump.
+export function guide(state){
+  const dir=state.index===2?-1:1
+  const p={...state.p,locked:false,charging:true,charge:1}
+  const trial={...state,p}
+  const points=[]
+  for(let i=0;i<120;i++){
+    climb(trial,dir,false,()=>{})
+    if(i%6===4)points.push([p.x,p.y-13])
+    if(p.on)break
   }
-  p.air+=DT
-  p.x=Math.min(next.x+116,Math.max(left,p.x+p.vx*DT))
-  const prev=p.y
-  fall(p)
-  // Keep the horizontal impulse while sliding up against the riser.
-  if(prev>next.y&&p.x>right)p.x=right
-  if(p.vy<0)return
-  const reached=p.x>=next.x&&prev<=next.y
-  const target=reached?next:floor
-  if(p.y<target.y)return
-  p.on=target
-  p.y=target.y
-  p.walk=p.vx=p.vy=0
-  p.impact=.14
-  if(reached){
-    state.index++
-    p.x=Math.max(p.x,next.x+RADIUS)
-    if(state.index===4)scene(state,'meet')
-  }else p.x=Math.min(right,p.x)
-  emit(reached?'higher':'land')
+  return {points,x:p.x,y:p.y,success:trial.index>state.index}
 }

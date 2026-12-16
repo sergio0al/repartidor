@@ -59,6 +59,7 @@ export function effect(id){
     note(1480,.21,.062,0,'triangle',440)
     note(165,.16,.09,.03,'triangle',62)
   }
+  if(id==='splash')note(400,.25,.12,0,'sine',76)
   if(id==='break')note(85,.24,.055,0,'sawtooth',32)
   if(id==='respawn')[392,587,784].forEach((f,i)=>note(f,.26,.055,i*.045,'sine'))
   if(id==='land'||id==='higher'||id==='bump')note(150,.14,.12,0,'triangle',48)
