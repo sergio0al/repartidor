@@ -401,23 +401,48 @@ function ruin(s){
   }
   return c.canvas
 }
-// Bake the rim into the sprite so it travels, breaks and reforms with
-// the exact collision surface. The two bright returns mark its endpoints.
+// Weathered coping stones. Keep the surface level, but let the joints,
+// chips and overgrowth interrupt the highlights on individual blocks.
 function landing(s){
   const tile=ruin(s),c=tile.getContext('2d')
-  const {w,type}=s
-  const [light,edge]=type==='crack'?['#ffe696','#ff632b']:
-    type==='ferry'?['#eeffff','#39e4ce']:
-    type==='ice'?['#ffffff','#53cdff']:
-    w<=22?['#fffbd6','#ffae36']:
-    START-s.y>=2458?['#edffff','#91bfff']:
-    START-s.y>=974?['#fff2bb','#ffad54']:['#ffffc2','#aed947']
-  box(c,'#14142d',-1,-1,w+2,5)
-  box(c,light,0,0,w)
-  box(c,edge,0,1,w,2)
-  for(const x of [0,w-2]){
-    box(c,edge,x,3,2,3)
-    box(c,light,x,0,2,4)
+  const {w,type,id}=s
+  const rand=seed(9127+id*57)
+  if(type==='crack'||type==='ice'){
+    // Preserve the original glowing fractures and polished ice facets.
+    for(let x=1;x<w-2;x+=3+rand(5)){
+      if(type==='crack'){
+        box(c,'#933649',x,0,1,2)
+        box(c,'#ffb251',x+1,1,2)
+      }else box(c,'#9be5ff',x,0,2)
+    }
+    return tile
+  }
+  const h=START-s.y
+  const ivy=h>=2458?frost:h>=974?autumn:grass
+  const rock=type==='ferry'?['#215368','#449996','#75e2cb','#ebfff3']:
+    w<=22?['#874732','#d08240','#ffcb6b','#fff7cc']:
+    h>=2458?['#394670','#677fa8','#afcfe5','#fffaff']:
+    ['#674d65','#a77670','#e9ae83','#ffedba']
+  for(let x=0;x<w;){
+    const n=w-x<18?w-x:8+rand(6)
+    const depth=4+rand(2)
+    box(c,stone[0],x,0,n,depth+1)
+    box(c,rock[0],x+1,0,n-1,depth)
+    box(c,rock[1],x+1,1,n-2,depth-2)
+    box(c,rock[2],x+1,0,n-2,2)
+    box(c,rock[3],x+1,0,2+rand(n-4))
+    box(c,rock[2],x+1,2)
+    box(c,rock[0],x+n-3,2+rand(2),2)
+    if(w>22&&type!=='ferry'){
+      const patch=2+rand(n-3)
+      for(let j=0;j<patch;j++){
+        const d=1+rand(3)+(j<2?2:0)
+        box(c,ivy[1],x+j,0,1,d)
+        box(c,ivy[3+rand(2)],x+j,0,1,1+rand(d))
+        box(c,ivy[5+rand(2)],x+j,-rand(2))
+      }
+    }
+    x+=n
   }
   return tile
 }
