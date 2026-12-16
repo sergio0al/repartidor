@@ -366,3 +366,41 @@ export function openingKnight(c,p,t,progress){
   sprite(c,-8,-31,progress<.32?backHelm:progress<.63?turningHelm:helm,palette)
   c.restore()
 }
+
+// The knight raises the visor, draws his feet underneath him and pushes
+// off the floor with the shield arm before straightening both knees.
+export function wakeKnight(c,p,t,u){
+  if(u>=.8)return knight(c,p,t)
+  const ease=(a,b)=>{
+    const v=Math.max(0,Math.min(1,(u-a)/(b-a)))
+    return v*v*(3-2*v)
+  }
+  const look=ease(.06,.32),kneel=ease(.28,.56),rise=ease(.49,.8)
+  const lean=kneel-rise
+  const headTilt=.48*(1-look)+.18*lean
+  const x=-4*(1-rise)+7*lean
+  const y=8*(1-rise)-2*lean+.5*Math.sin(t*2)*(1-look)
+  c.save()
+  c.translate(p.x,p.y)
+  box(c,'#100d23aa',-16,0,36,2)
+  cloth(c,p,t,x-3,y-14,19,u=>u*(6+rise)+Math.sin(5*u-t*4)*u,
+    u=>1+8*(1-u),['#541536','#aa1236','#e92536','#ff6b40'])
+  for(const sign of [-1,1]){
+    const foot=11*(1-kneel)+sign*(4+lean*2)
+    const knee=foot*.6+3*(1-rise)
+    limb(c,x,y-9,knee,-7-2*lean)
+    limb(c,knee,-7-2*lean,foot,-3)
+    sprite(c,foot-3,-5,boot,palette)
+  }
+  limb(c,x+3,y-11,7,-9)
+  sprite(c,5,-11,fist,palette)
+  part(c,chest,x,y-12,headTilt*.58)
+  const hand=5-kneel*12
+  limb(c,x-4,y-12,hand,-7+3*lean)
+  part(c,guard,hand,-7+3*lean,-.4*(1-kneel))
+  const hx=x+4*(1-look)+2*lean,hy=y-23+2*(1-look)
+  cloth(c,p,t,hx+3,hy-10,21,v=>v*(14-11*look)-5*Math.sin(v*Math.PI)+v*Math.sin(t*5+5*v),
+    v=>1+5*(1-v)+2*Math.sin(Math.PI*v),['#711435','#bd1536','#f22735','#ff8144'],true)
+  part(c,helm,hx,hy,headTilt)
+  c.restore()
+}

@@ -63,6 +63,7 @@ export function effect(id){
   if(id==='respawn')[392,587,784].forEach((f,i)=>note(f,.26,.055,i*.045,'sine'))
   if(id==='land'||id==='higher'||id==='bump')note(150,.14,.12,0,'triangle',48)
   if(id==='higher')note(880,.45,.042,.03)
+  if(id==='vista')[294,440,587,740,880,1175].forEach((f,i)=>note(f,2.1,.07,i*.29))
   if(id==='play'||id==='victory'){
     const tones=id==='play'?[392,587,784]:[392,494,587,784,988,1175,1568]
     tones.forEach((f,i)=>note(f,1,.08,i*.105,'triangle'))

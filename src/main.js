@@ -1,3 +1,5 @@
+import {dungeon,advance,progress,lines} from './prologue.js'
+import {dungeonView} from './dungeon.js'
 import {companions,nightLights} from './secrets.js'
 import {drawBirds,gusts,pennant} from './weather.js'
 import {newRun,discover,step,DT,terrain,summit,START,W,H,standUp,toggleFlight,teleport,flags,pennants,RESPAWN_TIME} from './climb.js'
@@ -32,14 +34,15 @@ function read(key){
 function save(key,value){
   try{localStorage.setItem('cima-'+key,value)}catch{}
 }
-const game={mode:'title',p:newRun(),muted:!!read('mute'),record:read('peak-v2'),touch:matchMedia('(pointer:coarse)').matches}
-let tutorialSeen=false
-const INTRO_TIME=1.2
+const game={mode:'title',story:dungeon(),p:newRun(),muted:!!read('mute'),record:read('peak-v2'),touch:matchMedia('(pointer:coarse)').matches}
+
+const INTRO_TIME=3.45
 const keys=new Set(), particles=[]
 let buttons=[], hover='',cam=0, time=0, acc=0, last=performance.now()
 function clearKeys(){
   keys.clear()
   pad.querySelectorAll('button').forEach(el=>el.classList.remove('active'))
+  if(game.story)Object.assign(game.story.p,{locked:false,charge:0,charging:false,aimTime:0})
   game.p.locked=false
   game.p.charge=0
   game.p.aimTime=0
@@ -52,14 +55,14 @@ function sync(keepKeys=false){
   if(canvas.width!==width){
     canvas.width=width
     canvas.height=game.mode==='title'?270:H
-    if(game.mode==='intro'){
+    if(game.fadeTitle){
       screen.imageSmoothingEnabled=false
       screen.drawImage(cover.canvas,0,0,W,H)
     }
   }
   buttons=[]
   actions.replaceChildren()
-  pad.hidden=!(game.touch&&game.mode==='play')
+  pad.hidden=!(game.touch&&game.mode==='play'&&(!game.story||game.story.phase==='climb'))
   if(game.mode==='celebrate'||game.mode==='intro')return
   function add(id,x,y,w,h,desc){
     if(game.mode!=='title'){
@@ -79,7 +82,10 @@ function sync(keepKeys=false){
     btn.onclick=()=>action(id)
     actions.append(btn)
   }
-  if(game.mode==='title')add('play',194,99,92,25,'Jugar')
+  if(game.mode==='title')add('play',194,123,92,25,'Jugar')
+  if(game.mode==='play'&&game.story?.phase==='talk'){
+    add('next',21,182,438,112,lines[game.story.page].join(' ')+' Continuar')
+  }
   if(game.mode==='play')add('pause',451,8,21,20,'Pausa (Esc)')
   if(game.mode==='pause'){
     game.selection='resume'
@@ -95,6 +101,11 @@ function sync(keepKeys=false){
 }
 function action(id){
   unlock()
+  if(id==='next'){
+    advance(game.story)
+    sync()
+    return
+  }
   if(id==='sound'){
     game.muted=!game.muted
     save('mute',+game.muted)
@@ -116,20 +127,21 @@ function action(id){
     cam=0
     particles.length=0
     game.p=newRun()
-    game.showTutorial=false
-    game.mode=id==='menu'?'title':id==='play'?'intro':'play'
+    const start=id==='play'||(id==='reset'&&game.story)
+    if(id==='play')cover.drawImage(canvas,0,0)
+    game.story=start||id==='menu'?dungeon():null
+    game.mode=id==='menu'?'title':'play'
     game.hudStart=null
-    if(game.mode==='intro'){
-      cover.drawImage(canvas,0,0)
-      game.opened=time
-    }
+    game.fadeTitle=id==='play'
     if(game.mode!=='title')effect('play')
   }
   sync()
 }
 const admin=setupAdmin(({fly,destination})=>{
   unlock()
-  if(game.mode==='title'||game.p.won)game.p=newRun()
+  if(game.mode==='title'||game.p.won||game.story)game.p=newRun()
+  game.story=null
+  game.fadeTitle=false
   game.mode='play'
   particles.length=0
   sync()
@@ -168,6 +180,10 @@ addEventListener('keydown',e=>{
     if(['KeyA','KeyD','ArrowLeft','ArrowRight','Space'].includes(key))keys.add(key)
     return
   }
+  if(game.mode==='play'&&game.story?.phase==='talk'&&['Enter','Space','KeyE'].includes(key)){
+    action('next')
+    return
+  }
   if(game.mode==='pause'&&(key==='Enter'||key==='Space'))action(game.selection)
   else if(key==='KeyM')action('sound')
   else if(key==='KeyF')action('full')
@@ -203,7 +219,6 @@ document.addEventListener('visibilitychange',()=>{
 })
 function event(id){
   const {p}=game
-  if(id==='jump'||id==='respawn')game.showTutorial=false
   effect(id)
   if(!p.assisted&&p.peak>game.record){game.record=p.peak;save('peak-v2',p.peak)}
   if(id==='respawn'){
@@ -254,13 +269,6 @@ function update(){
     if(time-game.opened>=INTRO_TIME){
       game.mode='play'
       game.hudStart=time
-      // Remember the first display even if the player reloads before jumping.
-      // The in-memory flag also covers browsers that block local storage.
-      game.showTutorial=!tutorialSeen&&!read('tutorial-seen')
-      if(game.showTutorial){
-        tutorialSeen=true
-        save('tutorial-seen',1)
-      }
       sync(true)
     }
     return
@@ -277,6 +285,21 @@ function update(){
   const held=(a,b)=>Number(keys.has(a)||keys.has(b))
   const dir=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')
   game.aimingRight=dir>0
+  if(game.story){
+    const state=game.story,phase=state.phase
+    progress(state,dir,keys.has('Space'),effect)
+    if(phase!==state.phase){
+      game.fadeTitle=false
+      if(state.phase==='vista'){
+        game.story=null
+        game.mode='intro'
+        game.opened=time
+        effect('vista')
+      }
+      sync()
+    }
+    return
+  }
   const p=game.p
   const vertical=held('KeyS','ArrowDown')-held('KeyW','ArrowUp')
   step(p,dir,keys.has('Space'),event,vertical)
@@ -321,8 +344,18 @@ function background(c){
   }
 }
 function draw(){
+  if(game.story){
+    dungeonView(screen,game.story,time,sky[0])
+    if(game.fadeTitle&&game.story.age<.45){
+      screen.globalAlpha=1-smooth(game.story.age/.45)
+      screen.drawImage(cover.canvas,0,0,W,H)
+      screen.globalAlpha=1
+    }
+    renderUI(screen,game,time,buttons,hover)
+    return
+  }
   background(screen)
-  const title=game.mode==='title',intro=game.mode==='intro'
+  const intro=game.mode==='intro'
   const progress=intro?(time-game.opened)/INTRO_TIME:0
   // Compose opaque pixel art at integer coordinates. Fractionally scaled
   // fillRects otherwise leave translucent seams between adjacent pixels.
@@ -331,14 +364,11 @@ function draw(){
   c.save()
   const shock=game.p.down?Math.max(0,game.p.impact-.10):0
   const shake=Math.round(shock*16*Math.sin(shock*113))
-  c.translate(0,title?208-START:shake-Math.round(cam))
-  if(!title){
-    gusts(c,cam,game.p.elapsed)
-    nightLights(c,cam,game.p.elapsed)
-  }
+  c.translate(0,shake-Math.round(cam))
+  gusts(c,cam,game.p.elapsed)
+  nightLights(c,cam,game.p.elapsed)
   for(const s of layers){
     if(s.y-cam>450||s.y+s.depth<cam-44)continue
-    if(title&&s.id>2)continue
     c.globalAlpha=intro&&s.id>2?Math.min(1,progress*3):1
     if(pennants.has(s.id))pennant(c,s.x+5,s.y,time)
     else if(flags.includes(s)){
@@ -347,9 +377,9 @@ function draw(){
     if(s===summit&&!game.p.won)crown(c,s.x+s.w/2,s.y-25+Math.round(Math.sin(time*3)*2))
     drawPlatform(c,s,game.p)
   }
-  if(!title)drawBirds(c,cam,game.p.elapsed)
+  drawBirds(c,cam,game.p.elapsed)
   c.globalAlpha=1
-  if(title||intro)openingKnight(c,game.p,time,progress)
+  if(intro)openingKnight(c,game.p,time,smooth((progress-.44)/.56))
   else if(game.p.respawning>0){
     const remaining=game.p.respawning/RESPAWN_TIME
     // Pulse the whole silhouette, including overlapping armour plates.
@@ -383,7 +413,7 @@ function draw(){
   }
   c.restore()
   if(intro){
-    const u=Math.max(0,(progress-.35)/.65)
+    const u=Math.max(0,(progress-.33)/.67)
     const pullback=u*u*(3-2*u)
     const zoom=1+(W/480-1)*(1-pullback)
     const y=Math.round((208*H/270-START)*(1-pullback)+START*(1-zoom))
@@ -398,9 +428,8 @@ function draw(){
   }
   c.globalAlpha=1
   if(intro){
-    const fade=smooth(progress/.32)
-    screen.globalAlpha=1-fade
-    screen.drawImage(cover.canvas,0,0,W,H)
+    screen.globalAlpha=1-smooth(progress/.24)
+    box(screen,'#fff4d0',0,0,W,H)
     screen.globalAlpha=1
   }
   const opacity=game.mode==='play'&&game.hudStart!=null?smooth((time-game.hudStart)/.32):1

@@ -418,3 +418,35 @@ test('Los secretos suenan una vez y el reposo se interrumpe al cargar',()=>{
   assert.deepEqual(events,['secret','secret'])
   assert.ok(!newRun().moth&&!newRun().cat)
 })
+
+test('Cuatro saltos en la mazmorra, conversación y salida sin afectar al récord',async()=>{
+  const {dungeon,progress,advance,stairs}=await import('./prologue.js')
+  for(const walk of [0,30,200]){
+    const state=dungeon()
+    function run(n,dir=0,hold=false){
+      for(let i=0;i<n;i++)progress(state,dir,hold,()=>{})
+    }
+    run(210)
+    assert.equal(state.phase,'climb')
+    run(10,1,true)
+    run(130)
+    assert.equal(state.index,0)
+    for(let i=1;i<=4;i++){
+      run(walk,1)
+      run(max,1,true)
+      run(110)
+      assert.equal(state.index,i)
+      assert.equal(state.p.on,stairs[i])
+    }
+    run(320)
+    assert.equal(state.phase,'talk')
+    assert.equal(state.p.peak,0)
+    advance(state)
+    assert.equal(state.page,1)
+    assert.equal(state.phase,'talk')
+    advance(state)
+    assert.equal(state.phase,'leave')
+    run(360)
+    assert.equal(state.phase,'vista')
+  }
+})

@@ -267,7 +267,25 @@ export function teleport(p,s){
     face:next&&next.x<x?-1:1,peak:Math.max(peak,meters(s.y)),won:s===summit,protectedTime:1})
   return true
 }
-function launch(p,dir,emit){
+// The dungeon and the mountain use the same jump curve and timing.
+export function charging(p,dir,hold){
+  if(dir)p.face=dir
+  if(hold&&!p.locked){
+    p.charging=true
+    p.aimTime=dir ? .075 : Math.max(0,p.aimTime-DT)
+    p.charge=Math.min(1,p.charge+DT/CHARGE)
+    if(p.charge<1-1e-8)return true
+    p.charge=1
+    p.locked=true
+  }
+  return false
+}
+export function fall(p){
+  const gravity=Math.abs(p.vy)<52 ? 630 : p.vy<0 ? 920 : 1330
+  p.vy=Math.min(610,p.vy+gravity*DT)
+  p.y+=p.vy*DT
+}
+export function launch(p,dir,emit){
   // Use a continuous height curve, a faster descent and a brief float at the apex.
   p.fromY=p.y
   p.power=p.charge
@@ -377,15 +395,7 @@ export function step(p,dir,hold,emit=()=>{},vertical=0){
           return
         }
       }
-      if(dir)p.face=dir
-      if(hold&&!p.locked){
-        p.charging=true
-        p.aimTime=dir ? .075 : Math.max(0,p.aimTime-DT)
-        p.charge=Math.min(1,p.charge+DT/CHARGE)
-        if(p.charge<1-1e-8)return
-        p.charge=1
-        p.locked=true
-      }
+      if(charging(p,dir,hold))return
       if(p.charging){
         launch(p,dir,emit)
       }else{
@@ -410,9 +420,7 @@ export function step(p,dir,hold,emit=()=>{},vertical=0){
     emit('bump')
   }
   const prev=p.y
-  const gravity=Math.abs(p.vy)<52 ? 630 : p.vy<0 ? 920 : 1330
-  p.vy=Math.min(610,p.vy+gravity*DT)
-  p.y+=p.vy*DT
+  fall(p)
   if(p.vy<=0){
     hitCeiling(p,solids,prev,emit)
     return

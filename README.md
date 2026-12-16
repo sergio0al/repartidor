@@ -1,4 +1,4 @@
-# Cima Eterna
+# The Impossible Crown
 
 Un caballero atraviesa las ruinas de una fortaleza para recuperar la corona que flota sobre las nubes. El recorrido tiene 142 plataformas y la cima está a 1.676 metros. Si caes puedes aterrizar en salientes inferiores. Si caes al vacío, reapareces junto a la bandera sin perder el tiempo acumulado, los saltos ni la altura máxima.
 
@@ -18,7 +18,9 @@ Ejecuta `npm ci` y después `npm run dev`. Abre la dirección de Vite en el nave
 
 En pantallas táctiles puedes mantener pulsados a la vez el botón de salto y una flecha. Se recomienda jugar en horizontal.
 
-Para el primer salto, mantén D y espacio para llegar a la torre de la derecha. La guía de puntos solo aparece en la primera partida. Al terminar la introducción se guarda `cima-tutorial-seen` en `localStorage`, de modo que la guía no vuelve ni al recargar la página antes de saltar. El caballero salta automáticamente al completar la carga en 0,625 segundos. Una vez en el aire no puedes corregir el salto con las teclas. Suelta espacio para poder cargar el siguiente salto.
+Al pulsar **Jugar**, el caballero se levanta en la mazmorra. Mantén D y espacio para subir cada uno de los cuatro escalones. Si fallas, vuelves al mismo escalón. Avanza en el diálogo del sabio con Intro, espacio, E o tocando el recuadro. Después el caballero camina solo hacia la derecha y se detiene a contemplar el paisaje. El cronómetro y el contador de saltos empiezan al recuperar el control junto a la bandera.
+
+El caballero salta automáticamente al completar la carga en 0,625 segundos. Una vez en el aire no puedes corregir el salto con las teclas. Suelta espacio para poder cargar el siguiente salto.
 
 Las plataformas con una gema turquesa se desplazan horizontalmente y te transportan mientras cargas. Las losas con grietas anaranjadas se rompen 1,15 segundos después de pisarlas y reaparecen tres segundos más tarde.
 
