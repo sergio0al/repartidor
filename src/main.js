@@ -306,6 +306,11 @@ function draw(){
   background(screen)
   const title=game.mode==='title',intro=game.mode==='intro'
   const progress=intro?(time-game.opened)/INTRO_TIME:0
+  if(!title){
+    screen.globalAlpha=intro?Math.min(1,progress*3):1
+    box(screen,'#0b113b40',0,0,W,H)
+    screen.globalAlpha=1
+  }
   // Compose opaque pixel art at integer coordinates. Fractionally scaled
   // fillRects otherwise leave translucent seams between adjacent pixels.
   let c=intro?opening:screen

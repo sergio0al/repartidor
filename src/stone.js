@@ -401,7 +401,27 @@ function ruin(s){
   }
   return c.canvas
 }
-const art=new Map(terrain.map(s=>[s,ruin(s)]))
+// Bake the rim into the sprite so it travels, breaks and reforms with
+// the exact collision surface. The two bright returns mark its endpoints.
+function landing(s){
+  const tile=ruin(s),c=tile.getContext('2d')
+  const {w,type}=s
+  const [light,edge]=type==='crack'?['#ffe696','#ff632b']:
+    type==='ferry'?['#eeffff','#39e4ce']:
+    type==='ice'?['#ffffff','#53cdff']:
+    w<=22?['#fffbd6','#ffae36']:
+    START-s.y>=2458?['#edffff','#91bfff']:
+    START-s.y>=974?['#fff2bb','#ffad54']:['#ffffc2','#aed947']
+  box(c,'#14142d',-1,-1,w+2,5)
+  box(c,light,0,0,w)
+  box(c,edge,0,1,w,2)
+  for(const x of [0,w-2]){
+    box(c,edge,x,3,2,3)
+    box(c,light,x,0,2,4)
+  }
+  return tile
+}
+const art=new Map(terrain.map(s=>[s,landing(s)]))
 
 // Hang the return bridge from the tower, behind the path of the jump.
 // The same attachment points are used on the mirrored ruins.

@@ -1,4 +1,4 @@
-import {H,W,START,summit,terrain,forks} from './climb.js'
+import {H,W,START,summit,terrain,forks,leftAt} from './climb.js'
 import {seed,box} from './stone.js'
 
 // The recessed side of each building. Coordinates here are elevations above
@@ -69,8 +69,11 @@ function rib(x,h,u,k,thickness){
   const dir=Math.sign(u-x),run=Math.abs(u-x),p=rock(h)
   for(let i=0;i<=run;i++){
     const t=i/run
-    const y=h+Math.round((k-h)*(1-Math.sqrt(1-t*t)))
-    const d=thickness+Math.floor(t**6*9)
+    // Fill the vertical step at the springing, even on a steep rib.
+    const prev=Math.max(0,i-1)/run
+    const y=h+Math.round((k-h)*(1-Math.sqrt(1-prev*prev)))
+    const end=h+Math.round((k-h)*(1-Math.sqrt(1-t*t)))
+    const d=thickness+Math.floor(t**6*9)+y-end
     const width=1+Math.round(t**4*thickness*.55)
     const a=x+i*dir-(dir===1?width-1:0)
     b(shadow,a,y,width,d)
@@ -243,9 +246,8 @@ bracket(5,582,73)
 bracket(85,250,69)
 sling(86,310,284)
 arcade(300,410,[345,396],14,'cloth')
-chain(399,414,584,184,76)
-sling(9,343,415)
-bracket(10,119,63)
+sling(9,235,511)
+rib(177,428,123,378,13)
 column(123,185,428,18)
 standard(119,313,39)
 rib(119,427,52,365,13)
@@ -270,24 +272,27 @@ rib(575,842,416,716,15)
 turret(585,726,903,40)
 bracket(87,233,90)
 turret(55,843,892,24)
-rib(55,890,136,855,11)
+rib(55,867,128,805,12)
 column(128,596,952,17)
 rib(128,714,18,602,13)
+column(124,524,603,14)
 bracket(89,52,62)
-bracket(90,149,47)
-arcade(761,1018,[324,378],16,'rose')
+bracket(90,128,55)
+// The eastern pier of the belfry bears on the tower beside the vault.
+rib(378,791,412,738,14)
+arcade(758,1018,[324,378],16,'rose')
 standard(378,895,38)
 bracket(22,327,68)
 sling(23,128,1122)
-chain(386,1023,583,903,65)
 
 // Falcon court: a covered walk with an open upper gallery and a narrow
 // stair spiralling around the west watchtower.
 turret(128,946,1090,37)
 bracket(25,126,79)
+column(128,1155,1232,18)
 bracket(26,128,48)
-column(53,1198,1388,16)
-rib(256,1021,318,970,11)
+column(53,1210,1390,16)
+rib(256,1031,324,975,13)
 arcade(1017,1329,[256,317],17,'cloth')
 rib(256,1265,129,1148,15)
 turret(317,1023,1151,31)
@@ -297,34 +302,36 @@ bracket(28,530,93)
 rib(530,917,579,849,13)
 arcade(903,1328,[530,579],17,'rose')
 turret(530,1155,1348,37)
+// Two bays support the rebound tower, leaving the passage open.
+arcade(1460,1536,[319,364],12,'')
 bracket(93,78,56)
 sling(91,74,1422)
 turret(78,1418,1572,31)
-sling(95,249,1658)
+sling(95,249,1662)
 column(249,1452,1670,19)
 rib(243,1662,76,1510,14)
 lamp(249,1560,26)
-chain(427,1674,523,1402,54)
-bracket(35,324,74)
-sling(36,207,1784)
+rib(431,1683,359,1588,14)
+bracket(35,324,84)
+bracket(36,53,72)
 turret(54,1558,1818,39)
 rib(54,1799,246,1625,16)
 
-// Wind galleries. The slender chain stays behind the ferry's travel.
+// Wind galleries.
 bracket(38,59,114)
-arcade(1692,1992,[315,359],16,'cloth')
+rib(359,1742,321,1688,13)
+arcade(1730,1992,[315,359],16,'cloth')
 turret(319,1831,1996,30)
 rib(316,1953,56,1743,15)
-sling(40,357,2269)
-chain(362,1996,601,2144,63)
+bracket(40,355,90)
 rib(603,1411,527,1355,13)
 column(603,1400,2073,20)
 standard(603,1771,60)
 bracket(43,598,61)
-arcade(2246,2324,[367,444],11,'rose')
-bracket(44,600,94)
-bracket(45,355,50)
-column(355,1987,2271,13)
+arcade(2246,2332,[373,444],11,'rose')
+bracket(44,600,101)
+rib(373,2264,355,2242,10)
+column(355,1987,2271,15)
 rib(96,1886,52,1833,10)
 turret(96,1869,2100,31)
 bracket(97,97,64)
@@ -337,12 +344,14 @@ column(319,1985,2236,16)
 standard(319,2136,46)
 column(188,2277,2385,13)
 bracket(47,276,66)
+rib(188,2291,96,2186,12)
 turret(95,2221,2385,36)
 
 // The frozen gate leads up to the divided ice chapel.
-chain(82,2447,410,2624,63)
 sling(50,329,2750)
 sling(51,348,2730)
+// The inner pier stands on a cantilever from the frozen gate.
+rib(346,2722,449,2614,15)
 turret(417,2344,2574,32)
 bracket(55,454,76)
 rib(572,2179,601,2121,13)
@@ -352,28 +361,29 @@ rib(571,2739,448,2619,15)
 bracket(56,568,81)
 turret(373,2770,2882,34)
 rib(372,2791,442,2690,13)
+rib(372,2791,346,2717,11)
 bracket(58,372,89)
 column(87,2443,3054,16)
-rib(140,2687,87,2555,15)
+rib(145,2693,87,2555,15)
 arcade(2667,3060,[87,145],14,'rose')
 standard(87,2841,55)
 turret(135,2694,2980,34)
 bracket(60,114,58)
 arcade(3066,3156,[114,154,190],10)
 bracket(62,185,69)
-bracket(63,374,60)
+bracket(63,376,68)
 bracket(102,570,102)
 turret(573,2762,3027,36)
 sling(104,435,3310)
 column(376,2952,3211,16)
-rib(434,3326,376,3210,11)
+rib(434,3326,376,3201,14)
 bracket(65,599,85)
-turret(596,3056,3376,32)
+turret(589,3038,3376,32)
 column(596,3362,3412,14)
 bracket(67,597,90)
-sling(68,531,3520)
+bracket(68,527,72)
 sling(69,253,3673)
-arcade(3231,3612,[249,273],12,'')
+arcade(3238,3612,[249,269],12,'')
 standard(249,3407,49)
 rib(247,3490,435,3314,14)
 turret(249,3460,3630,32)
@@ -382,30 +392,31 @@ turret(249,3460,3630,32)
 column(44,3096,3789,18)
 rib(49,3690,248,3540,16)
 turret(49,3440,3636,32)
-column(527,3510,3834,17)
-rib(527,3734,599,3567,14)
+column(527,3507,3850,17)
+rib(527,3690,625,3540,14)
 sling(71,49,3792)
 sling(73,228,3886)
 column(227,3675,3887,15)
 sling(106,334,3945)
 sling(107,524,3832)
-sling(109,524,3832)
-column(334,3811,3949,19)
+bracket(109,525,53)
+column(334,3830,3949,19)
 rib(334,3848,226,3722,12)
-chain(348,3949,528,3831,38)
+chain(334,3947,528,3831,38)
 sling(76,480,4149)
 sling(77,480,4149)
-rib(579,3592,615,3549,12)
+rib(579,3592,625,3549,12)
 column(579,3580,4080,15)
-rib(579,4080,525,3971,13)
+rib(579,4080,525,3960,13)
 column(525,3832,3976,15)
-rib(478,4149,578,4050,11)
-sling(80,478,4149)
+rib(478,4151,578,4050,14)
+column(478,4130,4150,13)
+bracket(80,477,72)
 sling(81,193,4307)
 bracket(82,124,80)
-rib(116,3844,49,3758,12)
+rib(116,3852,49,3758,14)
 arcade(3835,4334,[52,116],18,'rose')
-column(49,3780,3840,17)
+column(49,3770,3840,17)
 turret(116,4118,4256,34)
 rib(116,4094,333,3919,13)
 
@@ -415,6 +426,42 @@ for(const [x,h] of [[122,191],[266,136],[303,265],[482,123],[570,126],[117,518],
   [81,2681],[359,2800],[559,2830],[234,3479],[517,3737],[41,3555],[104,4128]]){
   fringe(x,h,10+rand(10),22+rand(24))
 }
+
+// Each ferry hangs from a trolley. The rail is fixed between two
+// piers, while the sling shares the platform's simulation clock.
+const lifts=[
+  [7,396,583,413],[20,378,530,1013],[31,364,603,1580],
+  [41,355,603,2137],[49,87,417,2565]
+].map(([id,left,right,h])=>{
+  const w=right-left
+  b(shadow,left,h,w,6)
+  b(iron,left,h-1,w,2)
+  for(let x=left;x<right;x+=10)b(brass,x,h-1,2)
+  for(const x of [left,right])trim(x-4,h+1,8)
+  return {s:byId.get(id),y:START-h+3}
+})
+
+function drawLift(ctx,s,y,time){
+  const x=Math.round(leftAt(s,time))+Math.floor(s.w/2)
+  for(const side of [-1,1]){
+    for(let i=0;i<s.y-y;i++){
+      const dx=x+side*(4+Math.round(i*(s.w/2-9)/(s.y-y)))
+      box(ctx,shadow,dx-1,y+i,3)
+      box(ctx,i%4===0?brass:iron,dx,y+i)
+    }
+    box(ctx,shadow,x+side*5-3,y-3,7,7)
+    box(ctx,brass,x+side*5-2,y-2,5,5)
+    box(ctx,iron,x+side*5-1,y-1,3,3)
+  }
+}
+
+// Recess the masonry without tinting the windows of open sky. Apply once
+// to the cached art, before adding the interactive foreground.
+c.save()
+c.globalCompositeOperation='source-atop'
+c.fillStyle='#0b102b85'
+c.fillRect(0,0,c.canvas.width,c.canvas.height)
+c.restore()
 
 // A pair of lit braziers marks each choice of route.
 function brazier(ctx,x,y,t,cold){
@@ -441,6 +488,9 @@ function brazier(ctx,x,y,t,cold){
 export function drawFortress(ctx,cam,time){
   const y=Math.round(cam)-4
   ctx.drawImage(c.canvas,0,top-START+y,W,H+8,0,y,W,H+8)
+  for(const lift of lifts){
+    if(lift.y<cam+H+4&&lift.s.y>=cam)drawLift(ctx,lift.s,lift.y,time)
+  }
   for(const {from:s} of forks){
     if(s.y<cam||s.y>cam+H+34)continue
     for(const x of [s.x+7,s.x+s.w-8])brazier(ctx,x,s.y,time,START-s.y>=2458)
