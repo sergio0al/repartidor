@@ -1,7 +1,8 @@
+import {drawFortress} from './fortress.js'
 import {drawBirds,gusts,pennant} from './weather.js'
 import {newRun,step,DT,terrain,summit,START,W,H,standUp,toggleFlight,teleport,flags,pennants,RESPAWN_TIME} from './climb.js'
 import {setupAdmin} from './admin.js'
-import {box,drawPlatform,seed,banner} from './stone.js'
+import {box,drawPlatform,seed,banner,debrisDepth} from './stone.js'
 import {knight,openingKnight} from './knight.js'
 import {renderUI,crown,pauseItems} from './ui.js'
 import {unlock,music,effect,audio} from './sound.js'
@@ -313,9 +314,15 @@ function draw(){
   const shock=game.p.down?Math.max(0,game.p.impact-.10):0
   const shake=Math.round(shock*16*Math.sin(shock*113))
   c.translate(0,title?208-START:shake-Math.round(cam))
-  if(!title)gusts(c,cam,game.p.elapsed)
+  if(!title){
+    c.globalAlpha=intro?Math.min(1,progress*3):1
+    drawFortress(c,cam,game.p.elapsed)
+    c.globalAlpha=1
+    gusts(c,cam,game.p.elapsed)
+  }
   for(const s of layers){
-    if(s.y-cam>450||s.y+s.depth<cam-44)continue
+    const depth=s.type==='crack'?debrisDepth:s.depth
+    if(s.y-cam>450||s.y+depth<cam-44)continue
     if(title&&s.id>2)continue
     c.globalAlpha=intro&&s.id>2?Math.min(1,progress*3):1
     if(pennants.has(s.id))pennant(c,s.x+5,s.y,time)

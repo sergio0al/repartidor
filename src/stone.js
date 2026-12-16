@@ -1,4 +1,4 @@
-import {terrain,platforms,START,BREAK_TIME,breakAge,leftAt,missing} from './climb.js'
+import {terrain,platforms,START,BREAK_TIME,REBUILD_TIME,breakAge,leftAt,missing} from './climb.js'
 
 export function seed(n){
   let a=1000+n
@@ -276,7 +276,7 @@ function ruin(s){
       if(i===1)b(stone[1],x,y,width)
     }
   }
-  if(type==='vault'){
+  if(type==='vault'||s.gallery){
     const lip=s.hull.at(-1)
     const center=Math.floor((lip.left+lip.right)/2)
     for(const row of s.hull.slice(2)){
@@ -490,6 +490,101 @@ function reboundGems(c,s,p){
   }
 }
 
+// Partition the actual sprite once. Jittered stone centres and a rough
+// fracture line give every opaque pixel exactly one home, even on thin slabs.
+function fracture(s){
+  const rand=seed(s.id*231)
+  const w=s.w+8,h=s.depth+14
+  const pixels=art.get(s).getContext('2d').getImageData(16,30,w,h)
+  const pieces=[]
+  for(let y=10;y<h;y+=5){
+    for(let x=4;x<w-4;x+=6){
+      pieces.push({x:x+rand(5),y:y+rand(5),points:[]})
+    }
+  }
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=4*(y*w+x)
+    if(!pixels.data[i+3])continue
+    let best,distance=Infinity
+    for(const a of pieces){
+      const d=(a.x-x)**2+(a.y-y)**2+rand(7)
+      if(d<distance){distance=d;best=a}
+    }
+    best.points.push({x,y,i})
+  }
+  return pieces.filter(a=>a.points.length).map(({points})=>{
+    const xs=points.map(p=>p.x),ys=points.map(p=>p.y)
+    const l=Math.min(...xs),t=Math.min(...ys)
+    const tile=document.createElement('canvas')
+    tile.width=Math.max(...xs)-l+1
+    tile.height=Math.max(...ys)-t+1
+    const ctx=tile.getContext('2d'),image=ctx.createImageData(tile.width,tile.height)
+    for(const {x,y,i} of points){
+      image.data.set(pixels.data.subarray(i,i+4),4*((y-t)*tile.width+x-l))
+    }
+    ctx.putImageData(image,0,0)
+    const cx=Math.floor(tile.width/2),cy=Math.floor(tile.height/2)
+    const x=l+cx-4,y=t+cy-10
+    return {tile,cx,cy,x,y,delay:rand(95)/1000,vx:(x-s.w/2)*2.8+rand(54)-27,
+      vy:rand(78)-62,spin:(rand(2)?1:-1)*(3+rand(9))}
+  })
+}
+const debris=new Map(terrain.filter(s=>s.type==='crack').map(s=>[s,fracture(s)]))
+const flight=1.04
+export const debrisDepth=360
+
+function drawDebris(c,s,elapsed){
+  // Replay the same ballistic paths backwards. Use simulation time so a
+  // pause, a camera change or leaving and revisiting the room costs no state.
+  const returning=elapsed>REBUILD_TIME/2
+  const time=returning?REBUILD_TIME-elapsed:elapsed
+  if(time>flight)return
+  const alpha=c.globalAlpha
+  for(const a of debris.get(s)){
+    const t=Math.max(0,time-a.delay)
+    const dx=a.vx*t,dy=a.vy*t+355*t*t
+    const x=s.x+a.x,y=s.y+a.y
+    c.save()
+    c.globalAlpha=alpha*Math.min(1,(flight-time)*4)
+    c.translate(Math.round(x+dx),Math.round(y+dy))
+    c.rotate(a.spin*t)
+    c.drawImage(a.tile,-a.cx,-a.cy)
+    c.restore()
+    // Chips follow a wider arc and catch the light as the joints close.
+    if(t>0&&t<.64){
+      c.globalAlpha=alpha*Math.min(1,(.64-t)*5,t*22)
+      const u=x+dx*1.6,v=y+dy-t*36
+      box(c,stone[0],u,v,3,3)
+      box(c,stone[4],u,v,2,2)
+      box(c,returning?'#ffeb99':stone[6],u,v)
+      box(c,returning?'#ffae53':stone[3],x-dx,y+dy*1.25,2,2)
+    }
+    if(t<.22){
+      c.globalAlpha=alpha*Math.sin(Math.PI*t/.22)*.85
+      box(c,returning?'#fff5b4':'#ffb968',x+dx,y-t*38,2,2)
+      box(c,'#ee9869',x-dx,y+t*54,2)
+    }
+    c.globalAlpha=alpha
+  }
+}
+
+function strainedSlab(c,s,age){
+  const load=age/BREAK_TIME
+  const shake=Math.round(Math.sin(age*62)*load*load*2)
+  c.drawImage(art.get(s),s.x-20+shake,s.y-40)
+  for(const u of [Math.floor(s.w*.25),Math.floor(s.w*.65)]){
+    for(let j=0;j<load*15;j++){
+      const dx=u+Math.round(Math.sin(j*.76)*1.6)+Math.floor(j/6)
+      box(c,j<load*15-3?'#ffc766':'#fff4bf',s.x+dx+shake,s.y+j)
+    }
+  }
+  for(let i=0;i<load*9;i++){
+    const t=(age*2+i*.37)%1,x=s.x+4+(i*11)%(s.w-8)
+    box(c,stone[1],x,s.y+13+t*t*31,2,2)
+    box(c,i%2?stone[5]:'#ffb873',x,s.y+13+t*t*31,2)
+  }
+}
+
 export function drawPlatform(c,s,p){
   const x=Math.round(leftAt(s,p.elapsed)),y=s.y
   if(s.type==='ice'){
@@ -519,24 +614,8 @@ export function drawPlatform(c,s,p){
   }
   if(s.type==='crack'){
     const age=breakAge(p,s)
-    if(missing(p,s)){
-      const fall=age-BREAK_TIME
-      if(fall<.55){
-        c.globalAlpha=1-fall/.55
-        for(let i=0;i<s.w;i+=5){
-          const dx=i-s.w/2
-          box(c,i%2?stone[2]:stone[4],x+i+dx*fall,y+(190+i%7*29)*fall*fall,4,6)
-        }
-        c.globalAlpha=1
-      }
-      return
-    }
-    if(age>=0&&age<BREAK_TIME){
-      const shake=Math.round(Math.sin(age*62)*age*2)
-      c.drawImage(art.get(s),x-20+shake,y-40)
-      for(let i=0;i<age*8;i++)box(c,'#ffb873',x+4+(i*11)%(s.w-8),y+13+(age*34+i*3)%14,2,2)
-      return
-    }
+    if(missing(p,s))return drawDebris(c,s,age-BREAK_TIME)
+    if(age>=0&&age<BREAK_TIME)return strainedSlab(c,s,age)
   }
   c.drawImage(art.get(s),x-20,y-40)
   if(s.type==='buttress')suspension(c,s,p.elapsed)
