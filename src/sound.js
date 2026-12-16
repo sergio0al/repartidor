@@ -22,7 +22,7 @@ function note(f,length,volume,delay=0,wave='sine',end=f){
 }
 export function audio(game){
   if(!context)return
-  channel.gain.setTargetAtTime(game.muted||game.mode==='pause'||document.hidden?0:1,context.currentTime,.015)
+  channel.gain.setTargetAtTime(game.muted||game.mode==='pause'||game.consoleOpen||document.hidden?0:1,context.currentTime,.015)
 }
 export function music(game){
   if(!context||game.muted||game.mode!=='play'||context.currentTime<next)return
@@ -49,16 +49,16 @@ export function effect(id){
     note(118,.11,.14,0,'triangle',58)
     note(245,.18,.065,.016,'triangle',770)
   }
-  if(id==='ricochet'||id==='ceiling'){
+  if(id==='double'||id==='ricochet'||id==='ceiling'){
     note(213,.14,.12,0,'triangle',72)
-    note(id==='ricochet'?850:610,.20,.04,.01,'sine',440)
+    note(id==='double'?1120:id==='ricochet'?850:610,.20,.04,.01,'sine',440)
   }
   if(id==='bird'){
     note(1480,.21,.062,0,'triangle',440)
     note(165,.16,.09,.03,'triangle',62)
   }
   if(id==='break')note(85,.24,.055,0,'sawtooth',32)
-  if(id==='lost')[392,311,233,147].forEach((f,i)=>note(f,.82,.09,i*.14,'triangle'))
+  if(id==='respawn')[392,587,784].forEach((f,i)=>note(f,.26,.055,i*.045,'sine'))
   if(id==='land'||id==='higher'||id==='bump')note(150,.14,.12,0,'triangle',48)
   if(id==='higher')note(880,.45,.042,.03)
   if(id==='play'||id==='victory'){

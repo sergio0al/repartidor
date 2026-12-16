@@ -1,5 +1,5 @@
 import {box,sprite} from './stone.js'
-import {meters} from './climb.js'
+import {meters,platforms} from './climb.js'
 
 const glyphs={
  A:'0e11111f111111',B:'1e11111e11111e',C:'0f10101010100f',D:'1e11111111111e',
@@ -12,7 +12,7 @@ const glyphs={
  '2':'0e11010204081f','3':'1e01010e01011e','4':'02060a121f0202','5':'1f101e0101110e',
  '6':'0e10101e11110e','7':'1f010204080808','8':'0e11110e11110e','9':'0e11110f01010e',
  ':':'00040400040400','-':'0000001f000000','/':'01010204081010','?':'0e110102040004',
- '.':'00000000000404','+':'0004041f040400'
+ '.':'00000000000404','+':'0004041f040400','→':'0004021f020400'
 }
 export function label(c,str,x,y,col='#fff6d5',size=1,center=true,shadow=true){
   if(center)x-=Math.floor((str.length*6-1)*size/2)
@@ -32,6 +32,9 @@ export function label(c,str,x,y,col='#fff6d5',size=1,center=true,shadow=true){
   print(col,0)
 }
 const capitals={
+ P:['11111100','11111110','11000111','11000111','11111110','11111100','11000000','11000000','11000000','11100000'],
+ U:['11100111','11000011','11000011','11000011','11000011','11000011','11000011','11000011','01111110','00111100'],
+ S:['00111110','01111111','11000001','11000000','01111100','00111110','00000011','10000011','11111110','01111100'],
  C:['00111111','01100111','11000001','11000000','11000000','11000000','11000000','11000001','01100011','00111110'],
  I:['1111','0110','0110','0110','0110','0110','0110','0110','0110','1111'],
  M:['111000111','011101110','011101110','011111110','011010110','011010110','011000110','011000110','011000110','111000111'],
@@ -41,11 +44,10 @@ const capitals={
  R:['11111100','01100110','01100011','01100011','01100110','01111100','01101100','01100110','01100110','11100011'],
  N:['11100111','01100010','01110010','01111010','01011010','01011110','01001110','01000110','01000110','11100010']
 }
-function logo(){
+function logo(word){
   const c=document.createElement('canvas').getContext('2d')
   c.canvas.width=360
   c.canvas.height=52
-  const word='CIMA ETERNA'
   const width=ch=>ch===' '?10:(capitals[ch][0].length+1)*3
   const start=Math.round((363-[...word].reduce((v,ch)=>v+width(ch),0))/2)
   function stamp(ink,offset,stroke){
@@ -71,7 +73,7 @@ function logo(){
   }
   return c.canvas
 }
-const title=logo()
+const title=logo('CIMA ETERNA'),pauseTitle=logo('PAUSA')
 const royal={x:'#281833',d:'#8e3d29',g:'#ec8536',y:'#ffcf52',w:'#fff5ac',r:'#d22d43'}
 export function crown(c,x,y){
   sprite(c,x-11,y-7,[
@@ -107,10 +109,128 @@ export function panel(c,x,y,w,h,fill='#1d1934',rim='#ffe29a'){
   b(fill,x+3,y+2,w-6,h-4)
   b(fill,x+2,y+3,w-4,h-6)
 }
+// Keep the menu at its own pixel resolution so smaller lettering isn't
+// resampled twice. Its screen area and the pointer targets share a scale.
+const pauseScale=.8
+const pauseLayer=document.createElement('canvas').getContext('2d')
+pauseLayer.canvas.width=480
+pauseLayer.canvas.height=270
+pauseLayer.canvas.hidden=true
+pauseLayer.canvas.setAttribute('aria-hidden','true')
+const extent=480/640*pauseScale*100
+Object.assign(pauseLayer.canvas.style,{
+  position:'absolute',inset:(100-extent)/2+'%',width:extent+'%',height:extent+'%',pointerEvents:'none'
+})
+document.querySelector('#world').after(pauseLayer.canvas)
+export const pauseItems=[
+  {id:'resume',text:'Seguir',y:119},
+  {id:'reset',text:'Reiniciar',y:154},
+  {id:'menu',text:'Menú principal',y:189}
+].map(item=>({...item,x:240-99*pauseScale,top:135+(item.y-135)*pauseScale,
+  w:198*pauseScale,h:28*pauseScale}))
+function pauseMenu(screen,selection){
+  const c=pauseLayer
+  const b=(...args)=>box(c,...args)
+  const shade=screen.createRadialGradient(320,180,38,320,180,325)
+  shade.addColorStop(0,'#100d2de6')
+  shade.addColorStop(1,'#0e10286e')
+  box(screen,shade,0,0,640,360)
+  c.clearRect(0,0,480,270)
+  c.drawImage(pauseTitle,60,61)
+  crown(c,240,53)
+  for(const sign of [-1,1]){
+    c.save()
+    c.translate(240,53)
+    c.scale(sign,1)
+    for(let i=0;i<3;i++){
+      const w=30-8*i
+      b('#311a36',14,i*4-4,w,5)
+      b('#ea8e34',14,i*4-4,w-2,3)
+      b('#ffef98',14,i*4-4,w-2)
+    }
+    b('#ffce67',48,-3,19)
+    b('#fff5c3',70,-5,1,5)
+    b('#fff5c3',69,-4,3,3)
+    c.restore()
+  }
+  for(const {id,text,y} of pauseItems){
+    const active=selection===id
+    if(active){
+      for(const sign of [-1,1]){
+        c.save()
+        c.translate(240,y)
+        c.scale(sign,1)
+        for(let i=0;i<24;i++){
+          const w=14+Math.floor(Math.abs(12-i)*.54)
+          b('#251432',92,6+i,w+2,2)
+          b(i===1||i===22?'#ed9c52':'#941536',92,6+i,w)
+          if(i<6)b('#570f31',92,25+i,7-i)
+        }
+        c.restore()
+      }
+      panel(c,141,y,198,28,'#b91f39','#ffce6b')
+      b('#fa533e',144,y+2,192,2)
+      b('#721131',144,y+23,192,3)
+      for(const x of [149,331]){
+        for(let d=-3;d<=3;d++)b('#ffcf6a',x-3+Math.abs(d),y+14+d,7-2*Math.abs(d))
+        b('#fff4b8',x-1,y+13,3,3)
+      }
+    }
+    label(c,text.toUpperCase(),240,y+7,active?'#fff5bf':'#e6dff0',2)
+  }
+}
+
+function firstJump(c,game,t){
+  const {p,touch}=game
+  const target=platforms[1]
+  const end=target.x+Math.round(target.w*.6)
+  const start=p.x+17
+  const center=Math.round((start+end)/2)
+  const b=(...args)=>box(c,...args)
+  const ink='#301c37',gold='#ffd164',shine='#fff9cb'
+  const phase=Math.floor(t*10)%15
+  // A dotted arc leads to the first safe landing. The travelling spark
+  // indicates direction even while waiting for the first input.
+  for(let i=0;i<11;i++){
+    const u=i/11
+    const x=Math.round(start+(end-start)*u)
+    const y=Math.round(p.y-30+(target.y-18-p.y+30)*u-43*4*u*(1-u))
+    b(ink,x-1,y-1,4,4)
+    b(gold,x,y,2,2)
+    if(phase===i){
+      const r=3
+      b(ink,x-r-1,y-1,2*r+4,4)
+      b(ink,x-1,y-r-1,4,2*r+4)
+      b(shine,x-r,y,2*r+2,2)
+      b(shine,x,y-r,2,2*r+2)
+    }
+  }
+  const tip=target.y-12+Math.round(2*Math.sin(t*5))
+  sprite(c,end-6,tip-9,[
+    '.##.......##.','#yy#.....#yy#','#wwy#...#yww#','.#wwy#.#yww#.',
+    '..#wwyyyww#..','...#wwyww#...','....#www#....','.....#y#.....','......#......'
+  ],{'#':ink,y:gold,w:shine})
+  const y=target.y-92
+  const key=(x,w,text,down)=>{
+    const top=y+(down?2:0)
+    panel(c,x,top,w,18,down?'#b1223c':'#24203d',down?shine:gold)
+    b(down?'#861931':'#514463',x+3,top+14,w-6,2)
+    label(c,text,x+w/2,top+5,shine)
+  }
+  const stroke=(text,x,y)=>{
+    for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1],[0,2]])label(c,text,x+dx,y+dy,ink,1,true,false)
+    label(c,text,x,y,shine)
+  }
+  stroke('MANTÉN',center,y-12)
+  key(center-46,19,touch?'→':'D',game.aimingRight)
+  stroke('+',center-18,y+6)
+  key(center-9,55,touch?'SALTAR':'ESPACIO',p.charging)
+}
 export function renderUI(c,game,t,buttons,hover){
-  const {p,mode,muted,record,touch}=game
+  const {p,mode,muted,record}=game
   const {width,height}=c.canvas
-  if(mode==='celebrate')return
+  pauseLayer.canvas.hidden=mode!=='pause'
+  if(mode==='celebrate'||mode==='intro')return
   const b=(...args)=>box(c,...args)
   const button=(id,x,y,w,h,txt)=>{
     const hot=hover===id
@@ -158,35 +278,23 @@ export function renderUI(c,game,t,buttons,hover){
     label(c,meters(p.y)+' M',56,15)
     if(p.flying){
       panel(c,88,8,90,22,'#1b1934e8')
-      label(c,'VUELO  F2',133,15,'#99f6ff')
+      label(c,'VUELO',133,15,'#99f6ff')
     }
-    if(p.down&&!p.wake&&p.impact<=.05){
-      const txt=touch?'TOCA UNA FLECHA PARA LEVANTARTE':'A / D / W / S   LEVANTARSE'
-      panel(c,210,316,220,23,'#1c1732ee','#e3b579')
-      label(c,txt,320,324,'#ffecad')
-    }else if(!touch&&!p.assisted&&p.jumps===0&&p.on&&!p.charging&&!p.walk){
-      panel(c,145,329,350,19,'#1c1732e8','#e3b579')
-      label(c,'A/D  MOVER     ESPACIO  CARGAR Y SOLTAR',320,335)
-    }
+    if(game.showTutorial&&!p.assisted&&p.on===platforms[0])firstJump(c,game,t)
+  }else if(mode==='pause'){
+    pauseMenu(c,game.selection)
   }else{
     b('#100f2b94',0,0,width,height)
     c.save()
     c.translate((width-480)/2,(height-270)/2)
     panel(c,133,44,214,188)
     crown(c,240,44)
-    const win=mode==='win', lost=mode==='lost'
-    label(c,lost?'HAS PERDIDO':win?'VICTORIA':'PAUSA',240,63,lost?'#ff8466':'#ffda7c',2)
-    label(c,(lost?'MÁXIMA  ':win?'CIMA  ':'ALTURA  ')+(lost?p.peak:meters(p.y))+' M    RÉCORD  '+record+' M',240,89)
+    label(c,'VICTORIA',240,63,'#ffda7c',2)
+    label(c,'CIMA  '+meters(p.y)+' M    RÉCORD  '+record+' M',240,89)
     label(c,p.jumps+(p.jumps===1?' SALTO    ':' SALTOS    ')+Math.floor(p.elapsed/60)+':'+String(Math.floor(p.elapsed%60)).padStart(2,'0'),240,103)
-    if(lost)label(c,touch?'VUELVE A INTENTARLO':'ESPACIO PARA REINTENTAR',240,128,'#ffdb7b')
-    else if(win)label(c,'LA CORONA ES TUYA',240,128,'#ffdb7b')
-    else{
-      label(c,touch?'FLECHAS PARA MOVERTE':'A / D O FLECHAS PARA MOVERTE',240,122,'#d7ccef')
-      label(c,touch?'MANTÉN SALTAR PARA CARGAR':'MANTÉN ESPACIO PARA CARGAR',240,135,'#d7ccef')
-    }
-    button('resume',172,153,136,25,lost?'REINTENTA':win?'REPETIR':'SEGUIR')
-    if(!win&&!lost)button('reset',172,183,136,18,'REINICIAR')
-    button('menu',172,win||lost?187:206,136,18,'MENÚ PRINCIPAL')
+    label(c,'LA CORONA ES TUYA',240,128,'#ffdb7b')
+    button('resume',172,153,136,25,'REPETIR')
+    button('menu',172,187,136,18,'MENÚ PRINCIPAL')
     c.restore()
   }
   for(const {id,x,y} of buttons){

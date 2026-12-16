@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {flags,teleport,RESPAWN_TIME} from './climb.js'
+import {command} from './admin.js'
 import {newRun,step,platforms,summit,meters,DT,CHARGE,leftAt,missing,BREAK_TIME,W,H,HEIGHT,RADIUS,terrain,walls,birds,birdAt,START,overlaps,toggleFlight,standUp,RISE_TIME,FALL_TIME} from './climb.js'
 
 const max=Math.round(CHARGE/DT)
@@ -11,19 +13,20 @@ function attempt(origin,target,charge){
   const wall=walls.find(w=>w.base===origin.on.id)
   const dir=wall?.dir??Math.sign(target.x+target.w/2-trial.x)
   let bounced=false
-  let rebound=false
+  const expected=wall?.pair?['ricochet','double']:wall?['ricochet']:[]
+  let hits=0
   const check=id=>{
-    if(id==='ricochet'&&wall&&!rebound)rebound=true
-    else if(['bump','ricochet','ceiling','bird','break'].includes(id))bounced=true
+    if(id===expected[hits])hits++
+    else if(['bump','ricochet','double','ceiling','bird','break','respawn'].includes(id))bounced=true
   }
   for(let n=0;n<charge;n++)step(trial,dir,true,check)
   if(trial.on)step(trial,dir,false,check)
   if(trial.jumps!==origin.jumps+1)return
-  while(!trial.on&&!trial.lost&&!bounced){
+  while(!trial.on&&!bounced){
     step(trial,0,false,check)
     if(trial.vy>0&&trial.y>target.y)return
   }
-  if(!bounced&&(!wall||rebound)&&trial.on===target)return trial
+  if(!bounced&&hits===expected.length&&trial.on===target)return trial
 }
 function reach(p,target){
   const dir=Math.sign(target.x+target.w/2-p.x)
@@ -53,12 +56,15 @@ function reach(p,target){
   }
 }
 
-test('Se puede subir todo el recorrido con un rebote en cada muro y saltos directos en el resto',()=>{
+test('Se puede subir todo el recorrido incluyendo ambos dobles rebotes',()=>{
+  assert.equal(platforms.length,84)
+  assert.equal(meters(summit.y),876)
+  const route=platforms.slice(1).filter(s=>s.type!=='pier')
   for(const delay of [0,.65,1.95,3.9]){
     let p=newRun()
     tick(p,Math.round(delay/DT))
     let small=0
-    for(const target of platforms.slice(1)){
+    for(const target of route){
       const next=reach(p,target)
       assert.ok(next,'Salto imposible de '+p.on.id+' a '+target.id+' con espera '+delay)
       if(next.power<.55)small++
@@ -67,7 +73,37 @@ test('Se puede subir todo el recorrido con un rebote en cada muro y saltos direc
     assert.ok(small>=10)
     assert.ok(p.won&&!p.assisted)
     assert.equal(p.peak,meters(summit.y))
-    assert.equal(p.jumps,platforms.length-1)
+    assert.equal(p.jumps,route.length)
+  }
+})
+test('Solo dos ruinas encadenan dos rebotes en un salto, en sentidos opuestos',()=>{
+  const paired=walls.filter(w=>w.pair)
+  assert.deepEqual(paired.map(w=>w.dir),[-1,1])
+  assert.equal(terrain.filter(s=>s.type==='pier').length,2)
+  for(const s of paired){
+    const on=platforms[s.base]
+    for(const distance of [6,12,20,32,40]){
+      const p={...newRun(),on,x:s.face-distance*s.dir,y:on.y}
+      const events=[]
+      for(let i=0;i<275;i++){
+        step(p,i<max?s.dir:0,i<max,id=>events.push(id))
+        if(p.on&&p.jumps)break
+      }
+      assert.deepEqual(events,['jump','ricochet','double','higher'])
+      assert.equal(p.on,s)
+      assert.ok(p.x>=s.x+4&&p.x<=s.x+s.w-4)
+      assert.equal(p.strike,0)
+    }
+  }
+})
+test('El pilar opuesto solo da el segundo impulso tras activar su pareja',()=>{
+  for(const s of terrain.filter(s=>s.type==='pier')){
+    const p={...newRun(),on:null,x:s.face-s.dir*(RADIUS+1),y:s.y+35,vx:s.dir*180,vy:-80,power:1}
+    const events=[]
+    step(p,0,false,id=>events.push(id))
+    assert.deepEqual(events,['ricochet'])
+    assert.ok(p.vx*s.dir<0&&p.vy>=-80)
+    assert.equal(p.strike,0)
   }
 })
 test('Salta a plena carga sin repetir mientras siga pulsada',()=>{
@@ -94,15 +130,72 @@ test('Soltar antes permite saltar menos y conserva la dirección',()=>{
   tick(p,5,-1,false)
   assert.equal(p.vx,vx)
 })
-test('La caída al vacío termina la partida sin crear suelo',()=>{
-  const p=newRun()
-  tick(p,300,1)
-  assert.ok(p.lost&&p.y>H)
-  assert.equal(p.on,null)
-  const before={...p}
-  tick(p,200,-1,true)
-  assert.deepEqual(p,before)
-  assert.equal(newRun().lost,false)
+test('Caer al vacío devuelve al caballero a la bandera sin interrumpir la partida',()=>{
+  const p={...newRun(),jumps:7,peak:68,assisted:true}
+  const events=[]
+  for(let i=0;i<300&&!events.includes('respawn');i++)step(p,1,false,id=>events.push(id))
+  assert.deepEqual(events,['respawn'])
+  assert.equal(p.respawning,RESPAWN_TIME)
+  assert.equal(p.x,newRun().x)
+  assert.equal(p.y,START)
+  assert.equal(p.on,platforms[0])
+  assert.equal(p.vx,0)
+  assert.equal(p.vy,0)
+  assert.ok(p.assisted&&p.elapsed>0&&p.jumps===7&&p.peak===68)
+  tick(p,max,1,true)
+  while(!p.on)step(p,0,false)
+  assert.equal(p.on,platforms[1])
+  tick(p,Math.ceil(RESPAWN_TIME/DT))
+  assert.equal(p.respawning,0)
+})
+test('Un salto de vuelta a la plataforma anterior no derriba al caballero',()=>{
+  for(const n of [20,40,60,max]){
+    const on=platforms[1]
+    const p={...newRun(),on,x:224,y:on.y}
+    const events=[]
+    tick(p,n,-1,true)
+    for(let i=0;i<200;i++){
+      step(p,-1,false,id=>events.push(id))
+      if(p.on)break
+    }
+    assert.equal(p.on,platforms[0])
+    assert.ok(!p.down&&!events.includes('crash'))
+  }
+})
+test('Se incorpora sin pulsar ninguna tecla tras una caída fuerte',()=>{
+  const p={...newRun(),on:null,y:START-120,fromY:START-120,vy:130,power:1}
+  tick(p,48)
+  assert.ok(p.down)
+  tick(p,150)
+  assert.ok(!p.down&&!p.hard)
+})
+test('La consola solo admite destinos válidos y marca los viajes como asistidos',()=>{
+  assert.ok(command('bandera 0').message)
+  assert.ok(command('bandera '+(flags.length+1)).message)
+  assert.ok(command('volar').fly)
+  assert.ok(command('bloquear').lock)
+  assert.ok(command('cls').clear)
+  assert.ok(command('logout').lock)
+  assert.match(command('ayuda').message,/bandera <n>/)
+  assert.ok(command('no-existe').unknown)
+  const p={...newRun(),flying:true,down:true}
+  for(const [i,s] of flags.entries()){
+    const {destination}=command('bandera '+(i+1))
+    assert.equal(destination,s)
+    assert.ok(teleport(p,destination))
+    assert.ok(p.assisted&&!p.down&&!p.flying&&!p.won)
+    assert.equal(p.on,s)
+    assert.ok(!terrain.some(o=>overlaps(p,o)))
+  }
+  assert.ok(teleport(p,command('final').destination))
+  assert.ok(p.won&&p.on===summit&&p.assisted)
+})
+test('Mantener salto al reaparecer no produce un salto involuntario',()=>{
+  const p={...newRun(),on:null,y:H+40,vy:270}
+  tick(p,max+10,0,true)
+  assert.equal(p.on,platforms[0])
+  assert.equal(p.jumps,0)
+  assert.ok(!p.charging&&!p.down)
 })
 test('Las losas se rompen incluso al cargar y después reaparecen',()=>{
   const p=newRun(),s=platforms.find(s=>s.type==='crack')
@@ -151,9 +244,9 @@ test('Los tres muros centrales y los dos laterales permiten rebotar hasta el sal
     const p={...newRun(),on,x:w.face-w.dir*32,y:on.y}
     const events=[]
     tick(p,max,w.dir,true)
-    while(!p.on&&!p.lost)step(p,0,false,id=>events.push(id))
+    while(!p.on)step(p,0,false,id=>events.push(id))
     assert.ok(events.includes('ricochet'))
-    assert.equal(p.on?.id,on.id+1)
+    assert.equal(p.on?.id,w.pair?w.id:on.id+1)
   }
 })
 test('Todas las plataformas tienen una superficie plana de extremo a extremo',()=>{
@@ -182,7 +275,7 @@ test('Una caída deja al caballero en el suelo hasta pulsar A, D, W o S',()=>{
   for(const key of ['KeyA','KeyD','KeyW','KeyS']){
     const p={...newRun(),y:platforms[0].y-90,fromY:platforms[1].y,on:null,vy:165}
     const events=[]
-    while(!p.on&&!p.lost)step(p,0,false,id=>events.push(id))
+    while(!p.on)step(p,0,false,id=>events.push(id))
     assert.ok(p.down&&events.includes('crash'))
     tick(p,Math.ceil(FALL_TIME/DT)+30,1,true)
     assert.equal(p.x,105)
@@ -199,11 +292,11 @@ test('Una caída deja al caballero en el suelo hasta pulsar A, D, W o S',()=>{
 test('La salida vuelve a la torre de la derecha sin flechas',()=>{
   const p=newRun()
   tick(p,max,1,true)
-  while(!p.on&&!p.lost)step(p,0,false)
+  while(!p.on)step(p,0,false)
   assert.equal(p.on,platforms[1])
   assert.equal(p.down,false)
 })
-test('F2 permite volar, flotar y retomar el ascenso sin quedar dentro de la piedra',()=>{
+test('El vuelo permite flotar y retomar el ascenso sin quedar dentro de la piedra',()=>{
   const p=newRun()
   tick(p,15,1,true)
   toggleFlight(p)

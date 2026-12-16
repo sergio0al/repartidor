@@ -104,7 +104,8 @@ function ribbon(c,x,y,length,curve,thickness,colors,stepX=-1){
     const top=y+Math.round(curve(u))
     const bottom=top+Math.max(1,Math.round(thickness(u)))-1
     const lo=Math.min(top,lastBottom),hi=Math.max(bottom,lastTop)
-    const w=hi-lo+1,dx=x+Math.round(i*stepX)
+    const bend=(1-Math.abs(stepX))*3*Math.sin(Math.PI*u)
+    const w=hi-lo+1,dx=x+Math.round(i*stepX-bend)
     box(c,colors[0],dx,lo,1,w)
     if(w>1)box(c,colors[1],dx,lo,1,w-1)
     if(w>2)box(c,colors[2],dx,lo,1,Math.ceil(w*.46))
@@ -126,10 +127,10 @@ function cloth(c,p,t,x,y,length,curve,thickness,colors,plume=false){
   const reach=plume?26:35
   ribbon(c,x,y,Math.round(length+(reach-length)*wind),u=>{
     const ripple=Math.sin(8*u-phase)*3+Math.sin(13*u-phase*1.35)*1.25
-    const arc=plume?-5*Math.sin(Math.PI*u)-2:-3*u
+    const arc=plume?-5*Math.sin(Math.PI*u)-2:-6*u
     const stream=u*(ripple-lift*10)+arc*(plume?Math.min(1,u*7):1)
     return (1-wind)*curve(u)+wind*stream+fold*(plume?-14:10)*u
-  },thickness,colors,direction)
+  },u=>thickness(u)+(plume?0:wind*4*Math.sin(Math.PI*u)),colors,direction)
 }
 function cape(c,p,t,x,y){
   const speed=p.on?(p.walk ? .9 : .35):Math.min(1,Math.abs(p.vx)/150)
@@ -253,5 +254,115 @@ export function knight(c,p,t){
   sprite(c,-4,-34,['..###.','.#rrr#','#gyyyg','#ggggg'],palette)
   sprite(c,-8,-31,helm,palette)
   if(t%5<.4)b('#ffffff',-2+Math.floor((t%5)*20),-28,2,2)
+  c.restore()
+}
+
+// The rear plates and the three-quarter visor are only visible during
+// the turn. All poses share the same helmet pivot, boots and plume.
+const backHelm=[
+  '.....#######.....',
+  '...##laawwaa##...',
+  '..#blaawwwaaal#..',
+  '.#sblaaaaaaaall#.',
+  '.#sbllllallllla#.',
+  '.#bbllllallllbl#.',
+  '#sggggggyyyyyyyg#',
+  '#sbbsbbbblbbbbb#.',
+  '.#sbsbbblblbblb#.',
+  '.#ssbsbblblbblb#.',
+  '.#ssbsbbbbbblbb#.',
+  '..#ssbbbbbblbb#..',
+  '..#bssbbbbbbbl#..',
+  '...##ssbbbbb##...',
+  '.....#######.....'
+]
+const turningHelm=[
+  '.....#######.....',
+  '...##laawwwa##...',
+  '..#blaawwwwwaa#..',
+  '.#sblaawwwaaall#.',
+  '.#sbllaaaaaaall#.',
+  '.#bblllllaaaabb#.',
+  '#sgggggggyyyyyyg#',
+  '#sblbbbbsbg#####.',
+  '#sblbbbbbsg##tt##',
+  '.#sbbbbbslg#####.',
+  '.#sbbbbbbbyaaal#.',
+  '..#ssbbbbbll#al#.',
+  '..#bssbbbbbll#b#.',
+  '...##ssbbbbbbl#..',
+  '.....#########...'
+]
+// The gold stitching repeats the motif on the flag beside the knight.
+const mantle=[
+  '....#groooooporg#....',
+  '....#rropoooorrr#....',
+  '....#drrrroorrdd#....',
+  '...#grdrroyorrdrg#...',
+  '...#ordrroyorrdrg#...',
+  '...#orrrogygorrdg#...',
+  '..#grrroyryryorrdg#..',
+  '..#grroyyyfyyyorrg#..',
+  '..#grdroyryryorrdg#..',
+  '.#grrdrrogygorrdrdg#.',
+  '.#grrdrrooyorrdrrdg#.',
+  '.#grrdrrroyorrdrrdg#.',
+  '#grrrddrroorrddrrrdg#',
+  '#dgggrdrroorrdrdgggd#',
+  '####dgggggggggggd####',
+  '....#############....'
+]
+function backCape(c,t,y,turn){
+  for(let j=0;j<mantle.length;j++){
+    const u=j/(mantle.length-1)
+    const ripple=u*u*(3+1.6*Math.sin(5*u-t*3))
+    const center=Math.round(-ripple-turn*(4+9*u))
+    const row=y+j-Math.round(4*turn*u)
+    const width=1-turn
+    for(let i=0;i<mantle[j].length;i++){
+      const color=palette[mantle[j][i]]
+      if(color)box(c,color,center+(i-10)*width,row)
+    }
+  }
+}
+
+export function openingKnight(c,p,t,progress){
+  if(progress>=.91)return knight(c,p,t)
+  const smooth=(from,to)=>{
+    const v=Math.max(0,Math.min(1,(progress-from)/(to-from)))
+    return v*v*(3-2*v)
+  }
+  const turn=smooth(.28,.91)
+  const pivot=Math.sin(turn*Math.PI)
+  const y=Math.round(-.5-.5*Math.sin(t*3))
+  const headX=Math.round(Math.sin(Math.PI*smooth(.12,.83))*2)
+  c.save()
+  c.translate(p.x,p.y)
+  box(c,'#231b38aa',-10,0,21,2)
+  box(c,'#231b38',-6,0,14)
+  for(const sign of [-1,1]){
+    const foot=sign*Math.round(5-turn)
+    const step=sign===1?Math.round(pivot*2):0
+    limb(c,sign*3,y-7,foot,-3-step)
+    sprite(c,foot-3,-5-step,boot,palette)
+  }
+  if(turn>.08)ribbon(c,-2,y-15,Math.round(20*turn),
+    u=>u*4+Math.sin(6*u-t*7)*u*2.35,
+    u=>1+10*(1-u)**.68+1.5*Math.sin(6*u),
+    ['#541536','#aa1236','#e92536','#ff6b40'])
+  sprite(c,-7,y-18,chest,palette)
+  for(const side of [-1,1]){
+    const handX=side*Math.round(9-2*turn)
+    const handY=y-8-(side>0?Math.round(2*turn):0)
+    limb(c,side*5,y-13,handX,handY)
+    sprite(c,handX-2,handY-2,fist,palette)
+    if(turn<.6)sprite(c,side*7-3,y-16,['.####..','#laaw#.','#bllla#','#sbblb#','.####..'],palette)
+    if(side<0)sprite(c,handX-4,handY-4,guard,palette)
+  }
+  if(turn<.94)backCape(c,t,y-17,turn)
+  c.translate(headX,y)
+  plume(c,p,t)
+  sprite(c,-4,-34,['..###.','.#rrr#','#gyyyg','#ggggg'],palette)
+  sprite(c,-8,-31,progress<.32?backHelm:progress<.63?turningHelm:helm,palette)
   c.restore()
 }

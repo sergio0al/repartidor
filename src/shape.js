@@ -9,8 +9,33 @@ export function courses(s){
   function center(y,width,h){
     band(Math.floor((w-width)/2),y,width,h)
   }
-  if(type==='buttress'){
-    band(0,0,w,144)
+  if(type==='pier'){
+    const course=(y,h,inset)=>band(s.dir>0?0:inset,y,w-inset,h)
+    course(0,10,0)
+    course(10,6,2)
+    course(16,24,5)
+    course(40,6,8)
+    course(46,6,14)
+  }else if(type==='buttress'||s.join){
+    // Both halves of a ruin meet at the rebound face. Only the back
+    // steps inwards, leaving the full runway and the vertical edge intact.
+    const wall=type==='buttress', flushLeft=wall?s.dir>0:s.join<0
+    const course=(y,h,inset)=>band(flushLeft?0:inset,y,w-inset,h)
+    if(wall){
+      course(0,10,0)
+      course(10,6,2)
+      course(16,45,2)
+      course(61,8,2)
+      course(69,55,2)
+    }
+    const y=wall?124:0
+    course(y,10,wall?2:0)
+    course(y+10,6,2)
+    course(y+16,50,5)
+    for(let i=0;i<4;i++){
+      const inset=wall&&id<0 ? .45+i*.12 : .23+i*.18
+      course(y+66+i*8,8,Math.floor(w*inset))
+    }
   }else if(type==='pillar'){
     center(0,w,10)
     center(10,25,6)

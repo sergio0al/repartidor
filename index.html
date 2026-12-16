@@ -11,7 +11,7 @@
 </head>
 <body>
   <main>
-    <canvas id="world" width="480" height="270" aria-label="Cima Eterna. Pulsa Intro para jugar. Mantén D y espacio para saltar a la derecha. Si caes a un saliente inferior, pulsa A, D, W o S para levantarte."></canvas>
+    <canvas id="world" width="480" height="270" aria-label="Cima Eterna. Pulsa Intro para jugar. Mantén D y espacio para saltar a la derecha. F2 abre la consola de administración."></canvas>
     <div id="actions"></div>
     <div id="touch" hidden>
       <button data-key="ArrowLeft" aria-label="Izquierda">◀</button>
@@ -19,6 +19,14 @@
       <button data-key="Space" aria-label="Cargar y saltar">SALTAR</button>
     </div>
   </main>
+  <dialog id="admin" aria-label="Consola de administración">
+    <div role="log" aria-live="polite"></div>
+    <form autocomplete="off">
+      <label for="command" aria-hidden="true">&gt;</label>
+      <input id="command" aria-label="Clave" type="password" maxlength="128" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" autofocus>
+      <button type="submit" aria-label="Enviar">↵</button>
+    </form>
+  </dialog>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@ import {solid} from './shape.js'
 export const W=640, H=360, START=271, DT=1/120, CHARGE=0.625
 export const BREAK_TIME=1.15
 export const FALL_TIME=.28, RISE_TIME=.38
+export const RESPAWN_TIME=1.05
 const standKeys=new Set(['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'])
 export function standUp(p,key){
   if(!p.down||p.rising||!standKeys.has(key))return false
@@ -27,7 +28,7 @@ const terraces = [
   [34,1222,37,'isle'], [137,1280,48,'bridge'], [243,1337,35,'isle'],
   [321,1362,20,'isle'], [426,1428,48,'bridge'], [537,1480,39,'ferry',20],
   [442,1541,40,'isle'], [337,1602,40,'tower'],
-  [395,1675,37,'bridge'], [307,1726,30,'buttress'],
+  [413,1716,34,'pier'], [307,1726,30,'buttress'],
   [196,1792,34,'bridge'], [123,1823,18,'isle'], [21,1884,62,'tower'],
 
   // Crosswind. A long jump with the wind, short steps against it.
@@ -38,7 +39,7 @@ const terraces = [
 
   // Narrow footholds and another change of direction through the middle.
   [176,2522,30,'ferry',21], [266,2579,16,'isle'], [321,2600,14,'isle'],
-  [396,2647,40,'tower'], [335,2720,39,'bridge'], [436,2771,29,'buttress'],
+  [396,2647,40,'tower'], [329,2761,31,'pier'], [436,2771,29,'buttress'],
   [547,2833,43,'tower'], [457,2892,28,'bridge'], [345,2957,58,'tower'],
 
   // Glacial ledges, separated by a few dry places to stop.
@@ -55,14 +56,23 @@ const terraces = [
   [351,4224,20,'crack'], [291,4248,14,'crack'], [185,4316,21,'crack'],
   [60,4380,84,'crown']
 ]
-export const platforms=terraces.map(([x,h,w,type,travel=0],id)=>solid({x,y:START-h,w,type,id,travel}))
+export const platforms=terraces.map(([x,h,w,type,travel=0],id)=>{
+  const dir=type==='buttress'?Math.sign(x-terraces[id-2][0]):
+    type==='pier'?Math.sign(x-terraces[id-1][0]):undefined
+  return solid({x,y:START-h,w,type,id,travel,dir})
+})
 // The top of each central buttress doubles as a landing. The two outside
 // walls only deflect a jump and are not required landing spots.
 const central=platforms.filter(s=>s.type==='buttress')
 for(const wall of central){
   wall.base=wall.id-2
-  wall.dir=wall.x>platforms[wall.base].x?1:-1
   wall.face=wall.dir>0?wall.x:wall.x+wall.w
+  const pier=platforms[wall.base+1]
+  if(pier.type==='pier'){
+    wall.pair=pier.id
+    pier.pair=wall.id
+    pier.face=pier.dir>0?pier.x:pier.x+pier.w
+  }
 }
 const outside=[11,66].map(base=>{
   const s=platforms[base],dir=s.x<W/2?-1:1
@@ -70,6 +80,10 @@ const outside=[11,66].map(base=>{
   return solid({id:-base-1,base,dir,face,x:dir<0?0:face,y:s.y-124,w:dir<0?face:W-face,type:'buttress'})
 })
 export const walls=[...outside,...central]
+for(const wall of walls){
+  const base=platforms[wall.base]
+  platforms[wall.base]=solid({...base,join:wall.dir})
+}
 export const terrain=[...platforms,...outside]
 export const RADIUS=6, HEIGHT=30
 const EPS=1e-6
@@ -113,9 +127,19 @@ function moveAcross(p,solids,previousX,prevTime,emit){
     const surfaceV=(x-old)/DT
     const restitution=s.type==='buttress' ? .94 : .8
     p.vx=normal*Math.min(230,Math.max(58,Math.abs(p.vx-surfaceV)*restitution+normal*surfaceV))
+    // Both strikes must be on the inward faces, in order, in one jump.
+    const inward=normal===-s.dir
+    const first=inward&&s.type==='buttress'&&s.pair&&p.vy<0&&p.power>0&&!p.strike
+    const second=inward&&s.type==='pier'&&p.strike===s.pair
+    if(first||second){
+      p.strike=s.id
+      p.struckAt=p.elapsed
+      p.vx=normal*(first?196:149)
+      p.vy=first?Math.min(p.vy,-312):-320
+    }else p.strike=0
     p.face=normal
     p.recoil=.105
-    emit('ricochet')
+    emit(second?'double':'ricochet')
   }
 }
 function hitCeiling(p,solids,prev,emit){
@@ -132,11 +156,15 @@ function hitCeiling(p,solids,prev,emit){
   }
   if(bottom===-Infinity)return
   p.y=bottom+HEIGHT
+  p.strike=0
   p.vy=Math.max(68,-p.vy*.42)
   p.recoil=.10
   emit('ceiling')
 }
 export const summit=platforms.at(-1)
+export const pennants=new Set([37,39,42,46,48])
+export const flags=platforms.filter(s=>pennants.has(s.id)||s.id===0||
+  (s.type==='tower'&&s.w>=50&&s.id>1))
 export const meters=y=>Math.max(0,Math.round((START-y)/5))
 export function leftAt(s,time){
   return s.travel ? s.x+s.travel*Math.sin(time*(1.55+s.id*.009)+s.id) : s.x
@@ -192,8 +220,18 @@ function checkBirds(p,emit){
 }
 export function newRun(){
   return {x:105,y:START,vx:0,vy:0,face:1,on:platforms[0],charge:0,charging:false,
-    flying:false,assisted:false,slide:0,protectedTime:0,jumps:0,elapsed:0,impact:0,walk:0,won:false,lost:false,peak:0,aimTime:0,
-    locked:false,air:0,power:0,cracks:{},hard:false,recoil:0,fromY:START,down:false,rising:0,wake:false}
+    flying:false,assisted:false,slide:0,protectedTime:0,jumps:0,elapsed:0,impact:0,walk:0,won:false,peak:0,aimTime:0,
+    locked:false,air:0,power:0,cracks:{},hard:false,recoil:0,fromY:START,down:false,rising:0,wake:false,
+    groundedTime:0,respawning:0,strike:0,struckAt:-1}
+}
+export function teleport(p,s){
+  if(s!==summit&&!flags.includes(s))return false
+  const {elapsed,peak,jumps}=p
+  const x=s.id===0?105:s.x+Math.floor(s.w/2)
+  const next=platforms[s.id+1]
+  Object.assign(p,newRun(),{x,y:s.y,on:s,fromY:s.y,elapsed,jumps,assisted:true,
+    face:next&&next.x<x?-1:1,peak:Math.max(peak,meters(s.y)),won:s===summit,protectedTime:1})
+  return true
 }
 function launch(p,dir,emit){
   // Use a continuous height curve, a faster descent and a brief float at the apex.
@@ -210,6 +248,7 @@ function launch(p,dir,emit){
   emit('jump')
 }
 function drop(p,speed){
+  p.strike=0
   p.fromY=p.y
   p.down=p.wake=false
   p.rising=p.impact=0
@@ -220,7 +259,7 @@ function drop(p,speed){
   p.vx=speed
 }
 export function toggleFlight(p){
-  if(p.won||p.lost)return
+  if(p.won)return
   p.flying=!p.flying
   p.assisted=true
   drop(p,0)
@@ -243,9 +282,10 @@ function fly(p,dir,vertical){
   p.air+=DT
 }
 export function step(p,dir,hold,emit=()=>{},vertical=0){
-  if(p.won||p.lost)return
+  if(p.won)return
   const prevTime=p.elapsed
   p.elapsed+=DT
+  p.respawning=Math.max(0,p.respawning-DT)
   if(p.flying)return fly(p,dir,vertical)
   p.protectedTime=Math.max(0,p.protectedTime-DT)
   p.recoil=Math.max(0,p.recoil-DT)
@@ -272,6 +312,8 @@ export function step(p,dir,hold,emit=()=>{},vertical=0){
     }else{
       if(p.down){
         if(hold)p.locked=true
+        p.groundedTime+=DT
+        if(p.groundedTime>=.75)p.wake=true
         if(p.wake&&p.impact===0){
           if(!p.rising)emit('rise')
           p.rising+=DT
@@ -340,8 +382,10 @@ export function step(p,dir,hold,emit=()=>{},vertical=0){
     return
   }
   if(p.y>H+37){
-    p.lost=true
-    emit('lost')
+    // Return to the flag in the same attempt, retaining time and progress.
+    const {elapsed,peak,jumps,assisted,cracks}=p
+    Object.assign(p,newRun(),{elapsed,peak,jumps,assisted,cracks,locked:hold,respawning:RESPAWN_TIME})
+    emit('respawn')
     return
   }
   for(const s of solids){
@@ -350,12 +394,15 @@ export function step(p,dir,hold,emit=()=>{},vertical=0){
     if(p.x<=left-RADIUS+EPS||p.x>=left+s.w+RADIUS-EPS)continue
     p.y=s.y
     p.on=s
+    p.strike=0
     if(s.type==='crack'&&(breakAge(p,s)<0||breakAge(p,s)>=BREAK_TIME+3)){
       p.cracks={...p.cracks,[s.id]:p.elapsed}
     }
-    // A missed jump or a fall to a lower shelf knocks the knight down.
-    // Normal upward progress and jumps in place keep their quick landing.
-    p.hard=s!==summit&&(p.y>p.fromY+10||p.vy>475)
+    // A full jump back down one step can be very fast at touchdown.
+    // Measure the drop from takeoff, independent of the arc's peak.
+    const descent=p.y-p.fromY
+    p.hard=s!==summit&&descent>(p.power?80:10)
+    p.groundedTime=0
     p.down=p.hard
     p.impact=p.hard ? FALL_TIME : .14
     p.recoil=0

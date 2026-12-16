@@ -1,4 +1,4 @@
-import {terrain,START,BREAK_TIME,breakAge,leftAt,missing} from './climb.js'
+import {terrain,platforms,START,BREAK_TIME,breakAge,leftAt,missing} from './climb.js'
 
 export function seed(n){
   let a=1000+n
@@ -25,7 +25,7 @@ function ruin(s){
   const vine=altitude>=2458?frost:altitude>=974?autumn:grass
   const b=(...args)=>box(c,...args)
   c.canvas.width=w+40
-  c.canvas.height=260
+  c.canvas.height=Math.max(260,s.depth+88)
   c.translate(20,40)
   function block(x,y,width,height,k){
     if(width<2)return
@@ -88,36 +88,155 @@ function ruin(s){
       if(n>3)b(color,u,v+i)
     }
   }
-  if(type==='buttress'){
-    const edge=s.dir<0?w-4:0
-    for(let y=0;y<s.depth;y+=9)masonry(0,y,w,9,2+rand(2))
-    for(let y=0;y<s.depth;y+=12){
-      block(edge,y,4,12,4)
-      b('#efb86d',edge+1,y+1,2,10)
-      b('#ffe7ac',edge+1,y+1,1,6)
+  if(type==='buttress'||type==='pier'||s.join){
+    // Draw the two halves in the same coordinate system, starting at
+    // the seam. The cornice and the vault underneath span both pieces.
+    const wall=type==='buttress',pier=type==='pier',dir=s.dir||-s.join
+    const cold=vine===frost
+    const metal=cold?['#415281','#77acce','#e4ffff']:['#874b45','#dc995a','#ffe8a3']
+    c.save()
+    if(dir<0){c.translate(w,0);c.scale(-1,1)}
+    const base=wall?124:0
+    const center=wall||pier?Math.floor(w/2):0
+    const width=w-2
+    for(const row of s.hull){
+      const size=row.right-row.left
+      const h=row.bottom-row.top
+      const bands=Math.max(1,Math.round(h/9))
+      for(let j=0;j<bands;j++){
+        const y=Math.round(h*j/bands),end=Math.round(h*(j+1)/bands)
+        const lip=row.top===0||row.top===base||row.top===61
+        masonry(0,row.top+y,size,end-y,lip?4:row.top>=base+66?1:2)
+      }
     }
-    for(const y of [0,20,115,137]){
-      masonry(0,y,w,7,4)
-      b('#e5b274',1,y+1,w-2)
+    function arch(x,y,r,h,open){
+      // A pointed opening with stepped voussoirs and an inset shadow.
+      for(let i=-r;i<=r;i++){
+        const d=Math.abs(i)
+        const top=y+d+Math.round(d*d/r*.65)
+        if(open)c.clearRect(x+i,top,1,y+h-top)
+        b(open?'#3b35554a':stone[0],x+i,top,1,y+h-top)
+        b(stone[0],x+i,top-5,1,9)
+        b(stone[d%4?4:2],x+i,top-4,1,4)
+        b(stone[d%4?5:3],x+i,top-4)
+        b(stone[1],x+i,top,1,2)
+        if(!open&&d<r-2){
+          b(cold?'#304372':'#642e48',x+i,top+6,1,y+h-top-6)
+          b(cold?'#5eaacf':'#e47a43',x+i,top+8,1,y+h-top-9)
+          if(d%5===2)b(stone[0],x+i,top+5,1,y+h-top-5)
+        }
+      }
+      for(const u of [x-r-2,x+r-1]){
+        const v=y+Math.round(r*1.65)
+        b(stone[0],u,v-1,4,h+y-v+1)
+        b(stone[4],u+1,v,2,h+y-v)
+        b(stone[5],u+1,v,1,h+y-v)
+        block(u-1,v-2,6,5,4)
+      }
+      block(x-r-3,y+h,2*r+7,5,3)
     }
-    const u=mid+s.dir
-    b('#21172f',u-9,28,19,66)
-    b('#701e37',u-8,28,17,65)
-    b('#aa253b',u-5,28,10,62)
-    for(const dx of [-7,7])b('#ffc663',u+dx,28,1,62)
-    for(let i=0;i<10;i++){
-      b('#721d36',u-9+i,93+i,19-2*i)
-      b('#ffb956',u-8+i,90+i)
-      b('#ffb956',u+8-i,90+i)
+    if(pier){
+      // The short side of the arch hangs from the same chain as the old bridge.
+      arch(center-2,18,6,20,false)
+      for(let j=0;j<4;j++){
+        block(0,10+j*9,4,9,3)
+        b(metal[1],1,11+j*9,1,6)
+        b(metal[2],1,11+j*9,1,2)
+      }
+      jewel(8,40,metal[2])
+      bush(width-6,-1,6)
+      for(let i=0;i<w;i++){
+        b(vine[1],i,0,1,2+rand(4))
+        b(vine[3+rand(2)],i,0,1,1+rand(3))
+        b(vine[5+rand(2)],i,0)
+      }
+      for(let j=0;j<4;j++){
+        const x=w-3-j*3,h=9+rand(22)
+        for(let i=0;i<h;i++){
+          if(cold){
+            b(frost[3],x,4+i,i<h/2?2:1)
+            b(frost[5],x,4+i)
+          }else{
+            const u=x+Math.round(Math.sin(i*.32+j)*1.5)
+            b(vine[1],u,4+i,1,2)
+            if(!rand(3))leaf(u,4+i,2+rand(3))
+          }
+        }
+      }
+      c.restore()
+      return c.canvas
     }
-    jewel(u,57,'#ffef9e')
-    b('#ffce74',u,45,1,25)
-    b('#ffe7ac',u-6,57,13)
-    for(let j=0;j<w;j++)leaf(rand(w-4)+2,rand(14),1+rand(4))
-    if(id>=0){
-      b(vine[1],0,0,w,3)
-      b(vine[5],0,0,w,1)
+    // Both halves form one divided window with a central pier.
+    const v=base+24
+    arch(10,v,6,34,false)
+    b(stone[0],3,v+23,14,2)
+    b(stone[0],0,base+16,3,50)
+    b(stone[3],1,base+18,2,46)
+    b(stone[4],0,base+66,w-10)
+    if(wall){
+      arch(center,21,Math.floor((width-9)/2),36,true)
+      if(id===34){
+        // A wheel of rose glass over the autumn standard.
+        for(let i=-10;i<=10;i++)for(let j=-10;j<=10;j++){
+          const r=Math.hypot(i,j),petal=Math.cos(8*Math.atan2(j,i))
+          if(r>10)continue
+          const color=r>9?stone[1]:r>8?metal[1]:r<2?metal[2]:
+            petal<-.45?stone[1]:r<5?'#ffcd68':r<7?'#ee663b':'#9b2348'
+          b(color,center+i,42+j)
+        }
+      }else if(cold){
+        for(let j=0;j<5;j++){
+          const len=6+rand(12)
+          const dx=(j-2)*4
+          for(let k=0;k<len;k++)b(k<4?'#ddffff':'#82dfed',center+dx,23+Math.abs(dx)+k,1+Number(k<len/2))
+        }
+      }
+      if(id!==34)arch(center,79,6,33,false)
+      for(const side of [0,width-4]){
+        for(let j=0;j<12;j++){
+          const top=16+j*9
+          block(side,top,4,9,side?2:3)
+          if(!side){
+            b(metal[0],1,top+1,1,7)
+            b(metal[1],1,top+1,1,5)
+            b(metal[2],1,top+1,1,2)
+          }
+        }
+      }
+      for(const y of [10,61,124]){
+        masonry(0,y,width,7,3)
+        b(stone[5],1,y+1,width-2)
+        b('#15142b99',0,y+7,width,3)
+      }
+      jewel(center,64,metal[2])
     }
+    // Plant the ruin into a shared, chipped and overgrown foundation.
+    const shade=c.createLinearGradient(0,base+23,0,base+102)
+    shade.addColorStop(0,'#17173200')
+    shade.addColorStop(1,'#111531cf')
+    c.save()
+    c.globalCompositeOperation='source-atop'
+    b(shade,0,base+23,w,78)
+    c.restore()
+    bush(w-7,-2,wall?9:6)
+    for(let j=0;j<w;j++){
+      b(vine[1],j,0,1,2+rand(4))
+      b(vine[3+rand(2)],j,0,1,1+rand(3))
+      b(vine[5+rand(2)],j,0)
+      if(!rand(4))b(vine[4],j,-2-rand(3),1,4)
+    }
+    for(const y of wall?[0,62,124,187]:[0,64]){
+      const root=y>=base+60?Math.floor(w*.5):width-3
+      for(let k=0;k<4;k++){
+        const len=6+rand(y===62?40:32)
+        for(let i=0;i<len;i++){
+          const x=root+2-k*3+Math.round(Math.sin(i*.32+k)*1.6)
+          b(vine[1],x,y+i,1,2)
+          if(!rand(3))leaf(x,y+i,Math.max(1,4-Math.floor(i/9))+rand(2))
+        }
+      }
+    }
+    c.restore()
     return c.canvas
   }
   for(const [i,row] of s.hull.entries()){
@@ -253,6 +372,93 @@ function ruin(s){
 }
 const art=new Map(terrain.map(s=>[s,ruin(s)]))
 
+// Hang the return bridge from the tower, behind the path of the jump.
+// The same attachment points are used on the mirrored ruins.
+function suspension(c,s,t){
+  const bridge=platforms[s.base+1]
+  const anchor=s.dir>0?bridge.x+bridge.w-8:bridge.x+8
+  const span=Math.abs(s.face-anchor)
+  const cold=START-s.y>=2458
+  const autumn=s.id===34
+  const light=cold?'#c2ffff':'#ffdf85'
+  const b=(...args)=>box(c,...args)
+  c.save()
+  c.translate(s.face,s.y)
+  c.scale(s.dir,1)
+  for(let i=0;i<=span;i++){
+    const u=i/span
+    const y=64+Math.round(4*u*(1-u)*(autumn?19:14)-(s.pair?14*u:0))
+    b('#282041',-i,y,1,3)
+    b(i%4===0?'#42314e':i%4===1?'#e1ab76':'#977061',-i,y+1)
+    if(i>8&&i<span-6&&i%12===0){
+      for(let j=0;j<8;j++){
+        const x=-i-3+Math.floor(j/2)+Math.round(j*.2*Math.sin(t*4+i))
+        const w=7-2*Math.floor(j/2)
+        b(j===1?light:cold?'#3e5b97':autumn?'#bb303f':'#386059',x,y+3+j,w)
+      }
+    }
+  }
+  const x=Math.floor(s.w/2)
+  if(autumn){
+    b('#2c1b34',x-11,71,22,4)
+    b('#f9b555',x-10,72,20)
+    for(let i=-8;i<=8;i++){
+      const h=32+Math.abs(i)+Math.floor(Math.sin(i*37)*2)
+      for(let j=0;j<h;j++){
+        const u=x+i+Math.round(j*j*.0016*Math.sin(t*3-j*.17))
+        const gold=Math.abs(i)===7||j===h-3||Math.abs(i)+Math.abs(j-14)===5||(!i&&j>10&&j<18)
+        b(gold?light:Math.abs(i)===8?'#541d36':(i+10)%7<3?'#a21c3b':'#df3838',u,74+j)
+      }
+    }
+  }else if(cold){
+    const y=43+Math.round(2*Math.sin(t*2))
+    for(let j=-10;j<=10;j++){
+      const w=Math.round((10-Math.abs(j))*.54)
+      b('#1c3966',x-w-1,y+j,w*2+3)
+      b('#3675d6',x-w,y+j,w*2+1)
+      b(j>1?'#58bced':'#8cfaff',x-w,y+j,w+1)
+      b('#efffff',x-w,y+j)
+    }
+  }else{
+    const swing=Math.round(Math.sin(t*2)*2)
+    b('#382242',x-1,24,3,14)
+    for(let j=0;j<15;j++){
+      const w=j<3?j+2:j<10?5:j<13?6:8
+      const dx=x+Math.round(swing*j/14)
+      b('#43223a',dx-w,35+j,w*2+1)
+      b(j===10||j===13?light:'#bc6937',dx-w+1,35+j,w*2-1)
+      b('#ffe685',dx-w+2,35+j,2)
+    }
+    b('#54213b',x+swing-2,50,5,3)
+    b(light,x+swing-1,50,2,2)
+  }
+  c.restore()
+}
+
+// One or two inlaid diamonds mark the order of the two faces.
+function reboundGems(c,s,p){
+  const first=s.type==='buttress'
+  const lit=p.strike===s.id&&p.elapsed-p.struckAt<.22||!first&&p.strike===s.pair
+  const x=s.face+s.dir*3
+  const tone=first?'#ffbf57':'#7ceaff'
+  const edge=first?'#bd6339':'#438bbd'
+  const light=lit?'#fffbd9':tone
+  for(const height of first?[76]:[16,28]){
+    const y=s.y+height
+    for(let i=-5;i<=5;i++){
+      const r=Math.floor((5-Math.abs(i))*.8)
+      box(c,stone[0],x-r-1,y+i,r*2+3)
+      box(c,edge,x-r,y+i,r*2+1)
+      if(r)box(c,light,x-r+1,y+i,r*2-1)
+    }
+    box(c,'#fff9cf',x-1,y-2,2,3)
+    if(lit){
+      box(c,tone,x-7,y,15)
+      box(c,'#fffad9',x,y-6,1,13)
+    }
+  }
+}
+
 export function drawPlatform(c,s,p){
   const x=Math.round(leftAt(s,p.elapsed)),y=s.y
   if(s.type==='ice'){
@@ -302,6 +508,8 @@ export function drawPlatform(c,s,p){
     }
   }
   c.drawImage(art.get(s),x-20,y-40)
+  if(s.type==='buttress')suspension(c,s,p.elapsed)
+  if(s.pair)reboundGems(c,s,p)
 }
 
 export function banner(c,x,y,t){
