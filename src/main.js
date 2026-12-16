@@ -1,3 +1,4 @@
+import {drawTower} from './tower.js'
 import {dungeon,advance,progress,lines,vistaX} from './prologue.js'
 import {homecoming,returnCamera} from './homecoming.js'
 import {dungeonView} from './dungeon.js'
@@ -405,6 +406,7 @@ function draw(){
   c.translate(0,shake-Math.round(cam))
   gusts(c,cam,game.p.elapsed)
   nightLights(c,cam,game.p.elapsed)
+  drawTower(c,Math.round(cam),game.p)
   for(const s of layers){
     if(s.y-cam>450||s.y+s.depth<cam-44)continue
     c.globalAlpha=game.mode==='vista'&&s.id>2?smooth(game.titleAge/1.1):1
