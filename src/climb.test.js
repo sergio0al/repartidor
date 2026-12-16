@@ -30,6 +30,7 @@ function attempt(origin,target,charge){
 }
 function reach(p,target){
   const dir=Math.sign(target.x+target.w/2-p.x)
+  const lowPass=birds.some(b=>Math.abs(START-target.y+HEIGHT/2-b.height)<HEIGHT/2+8)
   // Vary the wait for moving platforms, and try walking in either direction.
   for(let wait=0;wait<=480;wait+=16){
     let best,score=Infinity
@@ -41,6 +42,12 @@ function reach(p,target){
         for(let charge=max;charge>=20;charge-=2){
           const trial=attempt(origin,target,charge)
           if(!trial)continue
+          // Wait on the previous ledge if a falcon would interrupt the next charge.
+          if(lowPass){
+            const rest={...trial}
+            tick(rest,max)
+            if(rest.on!==target)continue
+          }
           const error=Math.abs(trial.x-leftAt(target,trial.elapsed)-target.w/2)
           if(error<target.w/2-4&&error+ticks*.045<score){
             best=trial
@@ -74,6 +81,22 @@ test('Se puede subir todo el recorrido incluyendo ambos dobles rebotes',()=>{
     assert.ok(p.won&&!p.assisted)
     assert.equal(p.peak,meters(summit.y))
     assert.equal(p.jumps,route.length)
+  }
+})
+test('Los dos pasos bajos admiten saltos cortos y frenan el salto completo',()=>{
+  for(const [id,x,dir,charge] of [[13,251,1,25],[44,425,-1,31]]){
+    const on=platforms[id],target=platforms[id+1]
+    const origin={...newRun(),on,x,y:on.y}
+    for(const n of [charge-2,charge,charge+2]){
+      assert.equal(attempt(origin,target,n)?.on,target)
+    }
+    const p={...origin},events=[]
+    for(let i=0;i<180&&p.y<=on.y+10;i++){
+      step(p,dir,i<max,id=>events.push(id))
+      if(p.jumps&&p.on)break
+    }
+    assert.ok(events.includes('ceiling'))
+    assert.notEqual(p.on,target)
   }
 })
 test('Solo dos ruinas encadenan dos rebotes en un salto, en sentidos opuestos',()=>{

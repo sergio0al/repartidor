@@ -88,11 +88,37 @@ function ruin(s){
       if(n>3)b(color,u,v+i)
     }
   }
+  const cold=vine===frost
+  function arch(x,y,r,h,open){
+    // A pointed opening with stepped voussoirs and an inset shadow.
+    for(let i=-r;i<=r;i++){
+      const d=Math.abs(i)
+      const top=y+d+Math.round(d*d/r*.65)
+      if(open)c.clearRect(x+i,top,1,y+h-top)
+      b(open?'#3b35554a':stone[0],x+i,top,1,y+h-top)
+      b(stone[0],x+i,top-5,1,9)
+      b(stone[d%4?4:2],x+i,top-4,1,4)
+      b(stone[d%4?5:3],x+i,top-4)
+      b(stone[1],x+i,top,1,2)
+      if(!open&&d<r-2){
+        b(cold?'#304372':'#642e48',x+i,top+6,1,y+h-top-6)
+        b(cold?'#5eaacf':'#e47a43',x+i,top+8,1,y+h-top-9)
+        if(d%5===2)b(stone[0],x+i,top+5,1,y+h-top-5)
+      }
+    }
+    for(const u of [x-r-2,x+r-1]){
+      const v=y+Math.round(r*1.65)
+      b(stone[0],u,v-1,4,h+y-v+1)
+      b(stone[4],u+1,v,2,h+y-v)
+      b(stone[5],u+1,v,1,h+y-v)
+      block(u-1,v-2,6,5,4)
+    }
+    block(x-r-3,y+h,2*r+7,5,3)
+  }
   if(type==='buttress'||type==='pier'||s.join){
     // Draw the two halves in the same coordinate system, starting at
     // the seam. The cornice and the vault underneath span both pieces.
     const wall=type==='buttress',pier=type==='pier',dir=s.dir||-s.join
-    const cold=vine===frost
     const metal=cold?['#415281','#77acce','#e4ffff']:['#874b45','#dc995a','#ffe8a3']
     c.save()
     if(dir<0){c.translate(w,0);c.scale(-1,1)}
@@ -108,32 +134,6 @@ function ruin(s){
         const lip=row.top===0||row.top===base||row.top===61
         masonry(0,row.top+y,size,end-y,lip?4:row.top>=base+66?1:2)
       }
-    }
-    function arch(x,y,r,h,open){
-      // A pointed opening with stepped voussoirs and an inset shadow.
-      for(let i=-r;i<=r;i++){
-        const d=Math.abs(i)
-        const top=y+d+Math.round(d*d/r*.65)
-        if(open)c.clearRect(x+i,top,1,y+h-top)
-        b(open?'#3b35554a':stone[0],x+i,top,1,y+h-top)
-        b(stone[0],x+i,top-5,1,9)
-        b(stone[d%4?4:2],x+i,top-4,1,4)
-        b(stone[d%4?5:3],x+i,top-4)
-        b(stone[1],x+i,top,1,2)
-        if(!open&&d<r-2){
-          b(cold?'#304372':'#642e48',x+i,top+6,1,y+h-top-6)
-          b(cold?'#5eaacf':'#e47a43',x+i,top+8,1,y+h-top-9)
-          if(d%5===2)b(stone[0],x+i,top+5,1,y+h-top-5)
-        }
-      }
-      for(const u of [x-r-2,x+r-1]){
-        const v=y+Math.round(r*1.65)
-        b(stone[0],u,v-1,4,h+y-v+1)
-        b(stone[4],u+1,v,2,h+y-v)
-        b(stone[5],u+1,v,1,h+y-v)
-        block(u-1,v-2,6,5,4)
-      }
-      block(x-r-3,y+h,2*r+7,5,3)
     }
     if(pier){
       // The short side of the arch hangs from the same chain as the old bridge.
@@ -276,6 +276,37 @@ function ruin(s){
       if(i===1)b(stone[1],x,y,width)
     }
   }
+  if(type==='vault'){
+    const lip=s.hull.at(-1)
+    const center=Math.floor((lip.left+lip.right)/2)
+    for(const row of s.hull.slice(2)){
+      const shade=row===lip?stone[5]:stone[3]
+      b(shade,row.left+1,row.bottom-2,row.right-row.left-2)
+      b(stone[0],row.left,row.bottom-1,row.right-row.left)
+    }
+    if(s.depth>50){
+      for(const x of [center-26,center,center+26])arch(x,20,9,33,true)
+      jewel(w-8,12,'#ffe3a3')
+      bush(20,-1,12)
+      bush(35,-1,6)
+    }else{
+      for(const x of [center-18,center+18])arch(x,15,6,16,true)
+      jewel(center,23,'#ffe3a3')
+      bush(w-20,-1,9)
+    }
+    // Keep the passage clear, with ivy framing the stepped stone soffit.
+    for(const side of [-1,1]){
+      for(let j=0;j<3;j++){
+        const x=side<0?5+j*4:w-6-j*4
+        const length=11+rand(14)
+        for(let i=0;i<length;i++){
+          const u=x+Math.round(Math.sin(i*.35+j)*2)
+          b(vine[1],u,i,1,2)
+          if(!rand(3))leaf(u,i,2+rand(3))
+        }
+      }
+    }
+  }
   if(pillar)jewel(mid,17,'#ffe2a1')
   if(type==='isle'||type==='crown')jewel(mid,16,vine===frost?'#86f9ff':'#ffe681')
   if(type==='bridge'){
@@ -327,7 +358,7 @@ function ruin(s){
   }
   for(let x=2;x<w;x+=3+rand(12)){
     let len=4+rand(9)
-    if(crack||ferry||type==='bridge')len=4+rand(6)
+    if(crack||ferry||type==='bridge'||type==='vault')len=4+rand(6)
     else if(rand(4)===0)len+=12+rand(21)
     for(let y=2;y<len;y++){
       const u=x+Math.round(Math.sin(y*.32))

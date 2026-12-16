@@ -9,7 +9,25 @@ export function courses(s){
   function center(y,width,h){
     band(Math.floor((w-width)/2),y,width,h)
   }
-  if(type==='pier'){
+  if(type==='vault'){
+    // Preserve a high opening on the landing side so the next jump clears it.
+    const reverse=s.dir<0
+    const ledge=(y,h,start,end)=>band(reverse?end:start,y,w-start-end,h)
+    ledge(0,10,0,0)
+    ledge(10,9,2,4)
+    if(reverse){
+      ledge(19,9,4,8)
+      ledge(28,9,7,13)
+      ledge(37,6,12,17)
+    }else{
+      ledge(19,9,4,15)
+      ledge(28,9,4,26)
+      ledge(37,9,6,33)
+      ledge(46,9,6,37)
+      ledge(55,9,9,40)
+      ledge(64,6,15,44)
+    }
+  }else if(type==='pier'){
     const course=(y,h,inset)=>band(s.dir>0?0:inset,y,w-inset,h)
     course(0,10,0)
     course(10,6,2)

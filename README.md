@@ -25,6 +25,7 @@ Las plataformas con una gema turquesa se desplazan horizontalmente y te transpor
 Las bases de piedra detienen el ascenso al chocar con el casco. Los laterales devuelven el impulso horizontal. Hay dos torres de rebote en los extremos y tres en el centro. Busca la cadena que une el saliente con la torre y salta hacia el canto metálico. La cadena es decorativa.
 
 - Los apoyos pequeños de borde dorado requieren saltos cortos. Suelta espacio pronto.
+- A los 130 metros, acércate al borde derecho y da un salto corto bajo los arcos. Después de cruzar, usa el rebote de la torre para subir al mismo techo. A los 450 metros cruza hacia la izquierda con el viento en contra.
 - Los halcones de pico dorado pueden interrumpir la carga y desviarte en el aire. Espera a que pasen o salta por encima.
 - A los 320 y 529 metros hay dos ruinas de doble rebote. Carga un salto completo hacia el rombo dorado, a la izquierda en la primera ruina y a la derecha en la segunda. Los dos rombos azules del pilar opuesto se encenderán y el segundo rebote te llevará a la azotea.
 - Entre los 377 y los 492 metros las hojas y los banderines señalan el viento. Te desplaza a la derecha incluso al cargar.

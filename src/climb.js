@@ -17,9 +17,9 @@ const terraces = [
   [153,420,39,'crack'], [89,467,44,'pillar'], [27,534,40,'tower'],
   [85,606,46,'bridge'], [218,649,42,'isle'],
 
-  // First short steps and a central tower. Bounce back, then land on its roof.
-  [292,674,26,'isle'], [359,709,42,'tower'],
-  [297,781,46,'bridge'], [401,833,32,'buttress'],
+  // Cross under the aqueduct, then bounce back onto its roof.
+  [309,659,37,'isle'], [359,709,42,'tower'],
+  [209,781,134,'vault'], [401,833,32,'buttress'],
   [478,862,25,'isle'], [557,917,63,'tower'],
   [456,974,37,'ferry',22], [351,1033,35,'bridge'],
   [285,1058,18,'isle'], [203,1104,36,'crack'], [99,1166,52,'tower'],
@@ -34,7 +34,7 @@ const terraces = [
   // Crosswind. A long jump with the wind, short steps against it.
   [164,1948,44,'isle'], [288,2005,39,'bridge'], [369,2032,22,'isle'],
   [489,2091,38,'ferry',20], [583,2154,42,'tower'],
-  [496,2215,40,'bridge'], [422,2252,27,'isle'], [360,2278,17,'isle'],
+  [496,2215,40,'bridge'], [422,2252,27,'isle'], [354,2278,23,'isle'],
   [259,2337,36,'pillar'], [166,2394,40,'bridge'], [63,2458,57,'tower'],
 
   // Narrow footholds and another change of direction through the middle.
@@ -84,7 +84,9 @@ for(const wall of walls){
   const base=platforms[wall.base]
   platforms[wall.base]=solid({...base,join:wall.dir})
 }
-export const terrain=[...platforms,...outside]
+// The second low passage faces into the wind. Its roof can catch a fall.
+const windVault=solid({id:-45,x:369,y:START-2360,w:95,type:'vault',dir:-1})
+export const terrain=[...platforms,...outside,windVault]
 export const RADIUS=6, HEIGHT=30
 const EPS=1e-6
 const nearby=new Map(terrain.map(s=>[s,terrain.filter(o=>o!==s&&o.y<s.y&&o.y+o.depth>s.y-HEIGHT)]))
