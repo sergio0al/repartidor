@@ -11,71 +11,72 @@ export function standUp(p,key){
 }
 // Left edge, altitude, width, material and optional horizontal travel.
 const terraces = [
-  [0,0,145,'gate'], [196,37,65,'tower'], [311,82,58,'isle'],
-  [405,114,52,'bridge'], [484,164,49,'pillar'], [568,225,44,'tower'],
-  [424,279,78,'isle'], [335,333,45,'ferry',23], [228,379,60,'tower'],
-  [153,420,39,'crack'], [89,467,44,'pillar'], [27,534,40,'tower'],
-  [85,606,46,'bridge'], [218,649,42,'isle'],
+  // Kitchen: step in from the road, cross the furniture and leave by the balcony.
+  [0,0,145,'gate'], [196,37,85,'tower'], [310,80,68,'table'],
+  [407,122,50,'shelf'], [486,166,51,'cupboard'], [565,221,58,'balcony'],
+  [436,275,79,'tiles'], [341,326,42,'ferry',20], [228,379,60,'tower'],
+  [153,420,39,'crack'], [89,467,44,'chimney'], [27,534,40,'tower'],
+  [91,600,66,'shelf'], [210,649,50,'shelf'],
 
   // Cross under the aqueduct, then bounce back onto its roof.
-  [309,659,37,'isle'], [359,709,42,'tower'],
+  [309,659,37,'shelf'], [359,709,42,'tower'],
   [209,781,134,'vault'], [401,833,32,'buttress'],
-  [478,862,25,'isle'], [557,917,63,'tower'],
-  [456,974,37,'ferry',22], [351,1033,35,'bridge'],
-  [285,1058,18,'isle'], [203,1104,36,'crack'], [99,1166,52,'tower'],
+  [469,871,44,'balcony'], [557,917,63,'tower'],
+  [456,974,37,'ferry',22], [346,1027,52,'table'],
+  [272,1069,33,'shelf'], [203,1104,36,'crack'], [99,1166,52,'tower'],
 
   // Falcons cross the gaps and the low bridge.
-  [34,1222,37,'isle'], [137,1280,48,'bridge'], [243,1337,35,'isle'],
-  [321,1362,20,'isle'], [426,1428,48,'bridge'], [537,1480,39,'ferry',20],
-  [442,1541,40,'isle'], [337,1602,40,'tower'],
+  [25,1222,46,'chimney'], [137,1280,54,'tiles'], [232,1337,46,'tiles'],
+  [321,1372,30,'chimney'], [413,1428,61,'tiles'], [537,1480,39,'ferry',20],
+  [434,1541,48,'shelf'], [337,1602,40,'tower'],
   [413,1716,34,'pier'], [307,1726,30,'buttress'],
-  [196,1792,34,'bridge'], [123,1823,18,'isle'], [21,1884,62,'tower'],
+  [187,1786,53,'balcony'], [114,1823,27,'tiles'], [21,1884,62,'tower'],
 
   // Crosswind. A long jump with the wind, short steps against it.
-  [164,1948,44,'isle'], [288,2005,39,'bridge'], [369,2032,22,'isle'],
+  [164,1948,55,'table'], [282,2005,45,'shelf'], [373,2044,34,'shelf'],
   [489,2091,38,'ferry',20], [583,2154,42,'tower'],
-  [496,2215,40,'bridge'], [422,2252,27,'isle'], [354,2278,23,'isle'],
-  [259,2337,36,'pillar'], [166,2394,40,'bridge'], [63,2458,57,'tower'],
+  [489,2215,47,'tiles'], [422,2252,27,'isle'], [354,2278,23,'isle'],
+  [259,2337,36,'pillar'], [154,2394,52,'tiles'], [63,2458,57,'tower'],
 
   // Narrow footholds and another change of direction through the middle.
-  [176,2522,30,'ferry',21], [266,2579,16,'isle'], [321,2600,14,'isle'],
+  [176,2522,30,'ferry',21], [252,2579,30,'shelf'], [321,2600,25,'shelf'],
   [396,2647,40,'tower'], [329,2761,31,'pier'], [436,2771,29,'buttress'],
-  [547,2833,43,'tower'], [457,2892,28,'bridge'], [345,2957,58,'tower'],
+  [536,2833,59,'balcony'], [451,2892,40,'tiles'], [345,2957,58,'tower'],
 
   // Glacial ledges, separated by a few dry places to stop.
-  [222,3014,55,'ice'], [110,3074,47,'ice'], [23,3122,38,'isle'],
-  [120,3185,42,'ice'], [223,3245,38,'ice'], [300,3274,16,'isle'],
+  [222,3014,55,'ice'], [110,3074,47,'ice'], [23,3122,60,'balcony'],
+  [120,3185,42,'ice'], [223,3245,38,'ice'], [297,3278,24,'shelf'],
   [392,3337,42,'ice'], [509,3404,39,'ice'], [579,3458,34,'tower'],
-  [514,3531,38,'bridge'], [403,3595,18,'isle'], [346,3618,13,'isle'],
+  [505,3531,47,'tiles'], [396,3595,25,'chimney'], [337,3624,25,'tiles'],
   [218,3684,64,'tower'],
 
   // The hanging gardens. Winged stones launch the knight across deep gaps.
-  [118,3746,38,'bridge'], [29,3803,43,'spring'],
-  [174,3930,57,'tower'], [272,3960,18,'isle'], [355,4013,42,'ferry',18],
+  [107,3746,49,'tiles'], [29,3803,43,'spring'],
+  [174,3930,57,'tower'], [267,3969,33,'shelf'], [355,4013,42,'ferry',18],
   [460,4076,35,'crack'], [559,4134,47,'spring'],
-  [398,4266,52,'tower'], [299,4325,34,'bridge'], [206,4382,36,'crack'],
-  [96,4441,42,'ferry',15], [21,4500,48,'isle'],
-  [123,4560,36,'pillar'], [222,4621,41,'spring'],
+  [398,4266,52,'tower'], [291,4325,48,'tiles'], [206,4382,36,'crack'],
+  [96,4441,42,'ferry',15], [21,4500,61,'balcony'],
+  [126,4573,43,'shelf'], [222,4621,41,'spring'],
   [374,4756,40,'tower'], [307,4870,31,'pier'], [414,4880,29,'buttress'],
-  [310,4943,45,'bridge'], [205,5003,32,'isle'], [95,5065,61,'tower'],
+  [303,4943,52,'balcony'], [193,5003,44,'tiles'], [95,5065,61,'tower'],
 
   // The crystal gallery. Stop the slide before charging on a moving crossing.
   [203,5128,48,'ice'], [295,5191,44,'ice'], [376,5250,36,'ferry',16],
   [481,5314,31,'crack'], [555,5366,50,'spring'],
-  [396,5499,48,'ice'], [285,5564,45,'ice'], [191,5623,29,'bridge'],
-  [132,5648,16,'isle'], [34,5712,51,'tower'],
+  [396,5499,48,'ice'], [285,5564,45,'ice'], [181,5623,39,'tiles'],
+  [116,5653,32,'chimney'], [34,5712,51,'tower'],
   [146,5773,35,'ferry',19], [252,5837,35,'spring'],
-  [402,5968,42,'isle'], [505,6027,34,'crack'], [571,6076,40,'tower'],
-  [470,6139,38,'bridge'], [360,6203,45,'ice'], [243,6265,52,'tower'],
+  [397,5968,52,'shelf'], [505,6027,34,'crack'], [568,6080,55,'balcony'],
+  [463,6139,45,'tiles'], [360,6203,45,'ice'], [243,6265,52,'tower'],
 
   // Night watch. Falcons and crumbling steps between the spires.
   [138,6330,35,'crack'], [41,6394,42,'spring'],
-  [192,6528,49,'isle'], [293,6588,33,'bridge'], [395,6651,41,'ferry',18],
+  [188,6528,57,'balcony'], [287,6588,41,'shelf'], [395,6651,41,'ferry',18],
   [504,6713,40,'tower'], [437,6827,31,'pier'], [544,6837,29,'buttress'],
-  [432,6902,34,'bridge'], [325,6966,31,'crack'], [220,7030,40,'spring'],
+  [422,6902,44,'tiles'], [325,6966,31,'crack'], [220,7030,40,'spring'],
   [67,7161,53,'tower'], [178,7224,35,'ferry',18],
-  [285,7287,27,'crack'], [392,7352,32,'bridge'], [491,7412,18,'isle'],
-  [548,7436,38,'spring'], [387,7567,44,'isle'], [326,7614,16,'isle'],
+  [285,7287,27,'crack'], [386,7352,46,'shelf'], [479,7405,28,'shelf'],
+  [548,7436,38,'spring'], [384,7567,50,'tiles'], [314,7614,28,'chimney'],
   [218,7684,64,'tower'],
 
   // Final traverse: every foothold before the crown gives way.

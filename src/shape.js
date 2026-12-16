@@ -9,7 +9,20 @@ export function courses(s){
   function center(y,width,h){
     band(Math.floor((w-width)/2),y,width,h)
   }
-  if(type==='vault'){
+  if(type==='table'){
+    center(0,w,9)
+    for(const x of [6,w-13])band(x,9,7,34)
+  }else if(type==='cupboard'){
+    center(0,w,9)
+    center(9,w-6,120)
+  }else if(type==='shelf'){
+    center(0,w,8)
+    center(8,w-8,5)
+  }else if(type==='tiles'||type==='balcony'||type==='chimney'){
+    center(0,w,10)
+    center(10,w-6,type==='chimney'?45:9)
+    if(type==='balcony')center(19,w-17,7)
+  }else if(type==='vault'){
     // Preserve a high opening on the landing side so the next jump clears it.
     const reverse=s.dir<0
     const ledge=(y,h,start,end)=>band(reverse?end:start,y,w-start-end,h)

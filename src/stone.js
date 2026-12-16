@@ -58,6 +58,63 @@ function ruin(s){
       x+=size
     }
   }
+  // Furniture, corbels and roof caps follow the same courses as the
+  // collision solver, including the open space between the table legs.
+  if(['table','shelf','cupboard'].includes(type)){
+    for(const {left,right,top,bottom} of s.hull){
+      const n=right-left,h=bottom-top
+      b('#170f21',left,top,n,h)
+      b('#663237',left+1,top+1,n-2,h-2)
+      b('#b86437',left+1,top+1,n-3,2)
+      b('#c57941',left+1,top+2,1,h-4)
+      b('#32172b',right-3,top+3,2,h-4)
+      if(!top){
+        for(let x=3;x<w-5;x+=9){
+          b('#8c4135',x,5,6)
+          b('#ffcc70',x,4)
+        }
+      }else if(type==='cupboard'){
+        for(let j=top+4;j<bottom-5;j+=23){
+          b('#311a2c',left+5,j,n-10,18)
+          for(let k=left+7;k<right-9;k+=7){
+            const size=5+rand(8)
+            b(rand(2)?'#906047':'#885343',k,j+17-size,5,size)
+            b('#e29d65',k+1,j+16-size,3)
+            b('#764143',k+1,j+14-size,3,2)
+          }
+          b('#d48947',left+4,j+18,n-8,2)
+        }
+      }else if(type==='table'){
+        b('#c3814a',left+1,bottom-5,n-2,3)
+      }
+    }
+    b('#ffda79',0,0,w,2)
+    b('#fff5b0',1,0,w-2)
+    return c.canvas
+  }
+  if(['balcony','tiles','chimney'].includes(type)){
+    for(const row of s.hull){
+      const {top,left,right,bottom}=row
+      for(let y=top;y<bottom;y+=9)masonry(left,y,right-left,Math.min(9,bottom-y),top?2:4)
+    }
+    if(type==='tiles'){
+      for(let k=1;k<w-2;k+=8){
+        const n=Math.min(7,w-k-1)
+        b('#893e43',k,2,n,6)
+        b('#d17248',k,2,n,3)
+        b('#ffad63',k,2,2,5)
+        b('#4f2836',k,8,n)
+      }
+    }
+    if(type==='chimney')for(let k=6;k<w-6;k+=8){
+      b('#1c182f',k,14,5,22)
+      b('#cc573a',k+1,18,3,16)
+      b('#ffb344',k+1,26,2,7)
+    }
+    b('#ffe7a2',0,0,w,2)
+    b('#ffb248',1,2,w-2)
+    return c.canvas
+  }
   function leaf(x,y,t){
     const d=rand(2)?1:-1
     b(vine[Math.max(0,t-1)],x-1,y,3,3)

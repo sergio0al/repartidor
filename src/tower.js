@@ -1,6 +1,7 @@
-import {START,W,H,terrain,leftAt,missing} from './climb.js'
+import {START,W,H,terrain,leftAt,missing,summit} from './climb.js'
 import {box,seed} from './stone.js'
-import {rooms,roomAt} from './rooms.js'
+import {rooms} from './rooms.js'
+import {roomAt,roofAt} from './architecture.js'
 
 // At each setback a vaulted transfer beam carries the next group of piers.
 const plans=[
@@ -34,10 +35,10 @@ const nearest=(list,x)=>list.reduce((a,b)=>Math.abs(a.x-x)<Math.abs(b.x-x)?a:b)
 const balconies=terrain.map(s=>{
   const mid=Math.round(s.x+s.w/2)
   const bay=bays.find(b=>s.y+6>=b.top)
-  const room=roomAt(s,mid)
-  const pier=nearest(room?.posts??bay.piers,mid)
+  const room=roomAt(s),roof=roofAt(s)
+  const pier=nearest(bay.piers,mid)
   pier.top=Math.min(pier.top,s.y+5)
-  return {s,mid,pier,room}
+  return {s,mid,pier,room,roof}
 })
 const sections=[
   // First altitude, gallery spacing, granite shades and woven silk
@@ -336,41 +337,45 @@ function masonry(c,top,bottom){
       b(p[3],x,v+3,1,4)
     }
   }
-  function balcony({s,mid,pier,room}){
+  function balcony({s,mid,pier}){
     const y=s.y+6,x=pier.x,p=palette(y)
     if(y>bottom+25||y<top-350)return
     const half=s.travel+Math.floor(s.w*.4)
     const l=Math.min(x,mid-half),right=Math.max(x,mid+half)
-    const entrance=room?.id===s.id
-    if(!entrance){
-      if(!room)trim(x,y,pier.r+5,p)
-      b(p[2],l,y,right-l,8)
-      b(p[4],l,y+2,right-l,2)
-      brace(mid,y+6,pier)
-    }
-    if(!room&&s.depth>50){
+    trim(x,y,pier.r+5,p)
+    b(p[2],l,y,right-l,8)
+    b(p[4],l,y+2,right-l,2)
+    brace(mid,y+6,pier)
+    if(s.depth>50){
       const foot=s.hull.at(-1)
       brace(s.x+Math.round((foot.left+foot.right)/2),s.y+s.depth-7)
     }
     if(s.travel){
       b('#ae7959',l,y+5,right-l,2)
       for(let u=l;u<right;u+=6)b('#282238',u,y+4,2,4)
-    }else if(!room&&s.w>=42&&s.type!=='vault'){
-      const a=s.x+4,w=s.w-8
-      b(p[2],a,y-18,w,2)
-      for(let k=0;k<w;k+=6){
-        b(p[2],a+k,y-18,2,13)
-        b(p[5],a+k,y-19,2,2)
-        b(p[3],a+k-1,y-13,4,3)
-      }
     }
   }
-  for(const a of balconies)if(!a.room)balcony(a)
+  for(const a of balconies){
+    if(a.room)continue
+    const {roof,mid,s}=a
+    if(roof&&((mid>=roof.l&&mid<=roof.r)||s.y+6>=roof.top-14))continue
+    balcony(a)
+  }
   rooms(c,top,bottom,palette,brace)
-  for(const a of balconies)if(a.room)balcony(a)
 }
 
 const cache=new Map()
+let pending
+// Prepare the next stretch while the player is still in the current one.
+// The synchronous path also handles teleports and browsers without idle time.
+function preload(next){
+  if(!globalThis.requestIdleCallback||pending!==undefined||cache.has(next))return
+  if(next>0||next<Math.floor((summit.y-START)/H)*H)return
+  pending=requestIdleCallback(()=>{
+    gallery(next)
+    pending=undefined
+  })
+}
 function gallery(y){
   if(!cache.has(y)){
     const c=document.createElement('canvas').getContext('2d')
@@ -387,6 +392,7 @@ export function drawTower(c,cam,p){
   const y=Math.floor(cam/H)*H
   c.drawImage(gallery(y),0,y)
   c.drawImage(gallery(y+H),0,y+H)
+  preload(p.vy>240?y+2*H:y-H)
   for(const {s} of balconies){
     if(s.y<cam-60||s.y>cam+H||(!s.travel&&s.type!=='crack')||missing(p,s))continue
     const x=Math.round(leftAt(s,p.elapsed)+s.w/2)

@@ -1,43 +1,36 @@
 import {platforms,H} from './climb.js'
 import {box,seed} from './stone.js'
-
-// The first landing is the entrance. The next one or two steps climb
-// through the cutaway; gaps and projecting balconies use the real ledges.
-const interiors=[
-  // landing, left wall, right wall, interior height, furnishing
-  [3,365,555,126,'library'],
-  [12,53,291,127,'organ'],
-  [24,14,203,148,'bells'],
-  [38,134,417,132,'loggia'],
-  [50,227,478,148,'clock'],
-  [60,7,277,172,'chapel'],
-  [73,126,339,124,'garden'],
-  [78,179,476,162,'cloister'],
-  [90,64,352,182,'archive'],
-  [96,244,490,138,'orrery'],
-  [105,420,627,146,'belfry'],
-  [111,155,375,148,'stars'],
-  [120,32,260,134,'shrine']
-].map(([id,l,r,h,kind])=>{
-  const floor=platforms[id].y
-  const count=kind==='garden'?2:['cloister','loggia'].includes(kind)?3:1
-  const posts=Array.from({length:count+1},(_,i)=>({
-    x:i===0?l+6:i===count?r-6:l+Math.round(i*(r-l)/count),
-    r:7,top:floor-h,base:floor
-  }))
-  return {id,l,r,h,kind,floor,posts}
-})
-
-export function roomAt(s,x){
-  return interiors.find(a=>x>=a.l&&x<=a.r&&s.y<=a.floor&&s.y>=a.floor-a.h)
-}
+import {wings,roofY} from './architecture.js'
 
 const dark='#121028',ink='#1c1730',brass='#a56546',gold='#e4ab64',wax='#ffdf95'
 const books=['#8c3842','#58334b','#386067','#514170','#904935','#2a4357']
 
+// Keep the stonework in the strip cache. The firelight and embers
+// change with the game clock.
+export function hearthLight(c,cam,t){
+  for(const a of wings){
+    if(a.fire===null||a.floor<cam||a.floor>cam+H+110)continue
+    const x=a.fire,y=a.floor-21
+    const flicker=.54+.13*Math.sin(t*7)+.09*Math.sin(t*13)
+    const g=c.createRadialGradient(x,y,0,x,y,78)
+    g.addColorStop(0,'rgba(255,111,19,'+flicker+')')
+    g.addColorStop(1,'#ff440000')
+    box(c,g,x-78,y-78,156,156)
+    for(let i=0;i<23;i++){
+      const height=Math.round(7+5*Math.sin(i*3+t*11)+4*Math.cos(i+t*7))
+      box(c,'#ffb42c',x-22+2*i,y-height,2,height+1)
+      box(c,'#ffeb8c',x-22+2*i,y-height/2,1,Math.ceil(height/2)+1)
+    }
+    for(let i=0;i<9;i++){
+      const k=(i*.37+t*.73)%1
+      box(c,k>.5?'#ff8b38':'#ffe489',x+Math.sin(i*7+k*4)*17,y-5-k*30,1,2)
+    }
+  }
+}
+
 // Put only the side rails in front of the knight. The middle of the
 // balcony and the silhouettes of all special surfaces stay readable.
-const rails=platforms.filter(s=>s.w>=32&&['isle','bridge','tower','pillar'].includes(s.type)&&roomAt(s,s.x+s.w/2))
+const rails=platforms.filter(s=>s.type==='balcony'||(s.type==='tower'&&s.w>=48&&!s.join&&s.id!==1))
 export function balconyRails(c,cam){
   for(const s of rails){
     if(s.y<cam-4||s.y>cam+H+24)continue
@@ -59,7 +52,7 @@ export function balconyRails(c,cam){
   }
 }
 function chamber(c,room,p){
-  const {id,l,r,h,kind,floor}=room
+  const {first:id,l,r,h,kind,floor}=room
   const w=r-l,m=Math.floor(w/2),rand=seed(57*id)
   const b=(...args)=>box(c,...args)
   c.save()
@@ -156,41 +149,6 @@ function chamber(c,room,p){
     b(ink,0,h-14,w,16)
     for(let j=0;j<4;j++)b(p[2],0,h-13+4*j,w)
   }
-  function gable(rise){
-    for(let x=-7;x<=w+7;x++){
-      const v=-Math.round(rise*(1-Math.abs(x-m)/(m+7)))
-      b(ink,x,v,1,8-v)
-      b(p[2],x,v+3,1,4-v)
-      b(p[4],x,v,1,3)
-      b(p[5],x,v)
-      b(dark,x,v+6,1,2)
-      if(x%12===0)b(p[3],x,v+7,2,Math.max(1,-v))
-    }
-    b(brass,m-1,-rise-17,3,18)
-    b(gold,m-6,-rise-12,13,2)
-    b(wax,m,-rise-19,1,4)
-  }
-  function dome(rx,rise,glass){
-    for(let i=-rx;i<=rx;i++){
-      const n=Math.round(Math.sqrt(1-(i/rx)**2)*rise)
-      if(glass)c.clearRect(m+i,-n,1,n)
-      b(glass?'#3e857c59':p[2],m+i,-n,1,n)
-      b(glass?'#98c9ad':gold,m+i,-n-2,1,3)
-      if(!glass)b(p[4],m+i,-n+2,1,3)
-    }
-    for(let j=0;j<=rise;j++){
-      const radius=Math.round(rx*Math.sqrt(1-(j/rise)**2))
-      if(j%14===0)b(p[3],m-radius,-j,radius*2,2)
-      for(let i=-3;i<=3;i++){
-        const u=m+Math.round(radius*i/3)
-        b(ink,u-1,-j,4,2)
-        b(glass?p[5]:brass,u,-j,1,2)
-      }
-    }
-    cornice(m-11,-rise-4,23)
-    b(gold,m-1,-rise-21,3,18)
-    b(wax,m-2,-rise-22,5,4)
-  }
   function drapes(){
     for(const side of [-1,1]){
       const x=side===1?10:w-10
@@ -273,67 +231,352 @@ function chamber(c,room,p){
     circle(x,y,5,5,gold,2)
     light(x,y,r,'#ec81462e')
   }
-  const open=['loggia','garden','cloister','bells','belfry'].includes(kind)
-  if(!open)wall()
-  if(kind==='library'||kind==='archive'){
-    const tall=kind==='archive'
-    if(!tall)gable(38)
-    const x=tall?m:60
-    window(x,19,tall?50:34,h-22,true)
-    shelves(w-81,24,61,h-27)
-    if(tall)shelves(18,24,61,h-27)
-    chandelier(tall?m+58:99,38)
-    for(let k=0;k<3;k++)candle(x-22+7*k,h-22,5+rand(9))
-    if(!tall)drapes()
-  }else if(kind==='organ'||kind==='chapel'||kind==='shrine'){
-    const ice=kind==='chapel'
-    if(kind!=='shrine')gable(ice?54:34)
-    for(const x of [44,w-44])window(x,32,26,h-22,true)
-    if(kind==='organ'){
-      for(let i=-6;i<=6;i++){
-        const x=m+i*6,y=24+Math.round(40*Math.abs(Math.sin(i*.55)))
-        b(dark,x-3,y,7,h-y-21)
-        b(brass,x-2,y+1,5,h-y-24)
-        b(gold,x-1,y+1,2,h-y-26)
-        b(ink,x-1,y+3,3,5)
-      }
-      b('#71373a',m-44,h-36,88,24)
-      for(let i=-13;i<=13;i++)b('#e1b580',m+i*3,h-32,2,6)
-    }else{
-      window(m,12,35,h-28,true)
-      b('#3b235683',m-30,58,60,h-86)
-      b(brass,m-2,25,5,56)
-      b(gold,m-14,43,29,4)
-      cornice(m-36,h-32,72)
-      b(p[3],m-29,h-24,58,19)
-      b(p[2],m-23,h-23,46,16)
+  // Lamps and furnishings are recessed a little behind the jumping plane.
+  function niche(x,y,width,height){
+    const r=Math.floor(width/2)
+    for(let i=-r;i<=r;i++){
+      const v=Math.floor(r-Math.sqrt(r*r-i*i))
+      b(dark,x+i,y+v,1,height-v)
+      b(i%11?p[3]:p[2],x+i,y+v,1,7)
+      b('#0c0b1c',x+i,y+v+8,1,height-v-8)
+      if(Math.abs(i)<r-8)b('#19172b',x+i,y+v+14,1,height-v-14)
     }
-    for(const x of [m-30,m+30])for(let i=-1;i<=1;i++)candle(x+i*7,h-35,9+rand(12))
-    if(ice)for(let k=0;k<w;k+=3+rand(7)){
-      const n=rand(22)+2
+    for(const u of [x-r,x+r-6])b(p[2],u,y+r,7,height-r)
+    b('#09081866',x-r,y+r,width,height-r)
+    if(width>74){
+      for(let j=0;j<height-17;j+=9){
+        const dy=Math.max(0,r-j)
+        const dx=Math.floor(Math.sqrt(r*r-dy*dy))-11
+        for(let i=-dx;i<dx;){
+          const n=Math.min(dx-i,14+rand(12))
+          b(rand(3)?'#29233a':'#322637',x+i,y+j+12,n-1,8)
+          if(n>4)b('#56405377',x+i+1,y+j+12,n-3)
+          i+=n
+        }
+      }
+      const shade=c.createLinearGradient(0,y+r*.3,0,y+height)
+      shade.addColorStop(0,'#0c0b2200')
+      shade.addColorStop(.4,'#0c0b22a0')
+      shade.addColorStop(1,'#0c0b2200')
+      b(shade,x-r+8,y+r,width-16,height-r)
+    }
+  }
+  function doorway(s,exit){
+    const x=Math.max(39,Math.min(w-39,Math.round(s.x+s.w/2)-l)),y=s.y-room.top
+    niche(x,y-62,53,62)
+    b('#0b0a15',x-17,y-39,35,39)
+    for(let i=-20;i<=20;i++){
+      const n=8+Math.round(Math.abs(i)*1.3)
+      b('#58182a',x+i,y-43,1,n)
+      b(i%4?'#892436':'#c44c37',x+i,y-43,1,n-3)
+      b('#d6904d',x+i,y-43+n-2)
+    }
+    for(const d of [-1,1]){
+      const u=x+d*19
+      b('#742139',u-4,y-42,9,42)
+      b('#a93739',u-2,y-42,2,42)
+      b(gold,u-5,y-16,11,2)
+    }
+    if(exit){
+      light(x,y-29,30,'#ffb34e52')
+      for(let j=0;j<7;j++){
+        b(gold,x-j,y-55+j,2)
+        b(gold,x+j,y-55+j,2)
+      }
+    }
+  }
+  function beam(x,y,n){
+    b('#110e1c',x,y,n,10)
+    b('#533035',x+1,y+1,n-2,7)
+    b('#874735',x+1,y+1,n-2)
+    for(let i=3;i<n-6;i+=16){
+      b('#331e2c',x+i,y+4,10,2)
+      b('#b0714b',x+i,y+3,2,2)
+    }
+  }
+  function keg(x,y,n=26){
+    for(let j=0;j<n;j++){
+      const r=Math.round(n*.34+2*Math.sin(j*Math.PI/n))
+      b(dark,x-r-1,y-n+j,2*r+2)
+      b('#67352c',x-r,y-n+j,2*r)
+      for(let i=-r;i<r;i+=5)b('#a25735',x+i,y-n+j)
+      if(j===4||j===n-6){
+        b('#262033',x-r-2,y-n+j,2*r+4,3)
+        b('#90817b',x-r-1,y-n+j,2*r+2)
+      }
+    }
+  }
+  function desk(x,y){
+    for(const u of [x+6,x+61]){
+      b(dark,u-2,y-31,11,31)
+      b('#7b4232',u,y-26,6,26)
+      b(brass,u,y-25,2,23)
+    }
+    beam(x,y-34,76)
+    for(let i=0;i<5;i++){
+      const u=x+6+rand(5),v=y-38-4*i
+      b(books[rand(books.length)],u,v,21,5)
+      b('#c29371',u+4,v+1,17,2)
+    }
+    for(let i=0;i<28;i++){
+      const v=y-37-Math.round(Math.sin(Math.PI*(i%14)/14)*3)
+      b('#eabd82',x+34+i,v,1,3)
+      b('#875143',x+34+i,v+3,1,2)
+    }
+    candle(x+68,y-34,15)
+  }
+  function torch(x,y){
+    b(ink,x-5,y+5,10,19)
+    b(brass,x-2,y+2,4,19)
+    b('#b3683d',x-6,y,12,6)
+    for(let i=-5;i<=5;i++){
+      const len=13-Math.abs(i)*2+rand(5)
+      b('#ff7d20',x+i,y-len,1,len)
+      b('#ffdc71',x+i,y-Math.round(len*.55),1,Math.ceil(len*.55))
+    }
+    light(x,y-5,58,'#ff912a69')
+  }
+  function bottles(x,y,n){
+    for(let i=0;i<n;i++){
+      const u=x+i*10,height=6+rand(9)
+      const tint=['#337067','#9d512d','#6d8392','#8a3836'][rand(4)]
+      b(dark,u-1,y-height,9,height)
+      b(tint,u,y-height+1,7,height-1)
+      b(tint,u+2,y-height-4,3,7)
+      b('#d49458',u+1,y-height-5,5,2)
+      b('#ffdfa488',u+1,y-height+2,1,4)
+    }
+  }
+  function hearth(x,y,size){
+    const r=Math.floor(size/2)
+    b('#241b29',x-20,0,40,y-64)
+    for(let j=0;j<y-64;j+=9){
+      b('#41303a',x-18,j,36,8)
+      b('#221927',x+rand(23)-12,j,2,8)
+    }
+    for(let i=-r;i<=r;i++){
+      const v=y-98+Math.floor(Math.abs(i)*.78)
+      b('#211825',x+i,v,1,y-v)
+      b('#68423a',x+i,v,1,4)
+    }
+    for(let j=0;j<6;j++){
+      for(let i=0;i<size-11;i+=12){
+        b('#4f3030',x-r+i,y-62+j*10,11,9)
+        b('#90543c',x-r+i+1,y-62+j*10,9)
+      }
+    }
+    beam(x-r-5,y-66,size+10)
+    niche(x,y-55,size-16,55)
+    for(let i=-r+18;i<=r-18;i++){
+      const flame=10+rand(9)+Math.round(9*Math.cos(i*.38))
+      b('#a62820',x+i,y-flame-9,1,flame+4)
+      b('#ff721c',x+i,y-flame-3,1,flame)
+      b('#ffd568',x+i,y-7-rand(6),1,9)
+    }
+    b('#1c1622',x-r+9,y-7,size-18,7)
+    for(let k=0;k<size-23;k+=6)b('#311e27',x-r+13+k,y-15,2,13)
+    light(x,y-24,111,'#fb65176b')
+    light(x,y-22,53,'#ffac375c')
+    candle(x-r+4,y-66)
+  }
+  function rack(x,y,n){
+    beam(x,y,n)
+    for(let i=10;i<n-8;i+=21){
+      const v=y+17+rand(14)
+      b('#a46a42',x+i,y+4,2,v-y-2)
+      if(i%2){
+        for(let j=0;j<16;j++)b(j%3?'#ac512c':'#d78344',x+i-4+Math.floor(j/4),v+j,8-Math.floor(j/2))
+        b('#608048',x+i-4,v-4,9,5)
+      }else{
+        circle(x+i,v+2,7,8,'#0e111e',2)
+        circle(x+i,v+2,6,7,'#ad6847')
+        b('#a24d31',x+i-4,v-2,9,10)
+        b('#d9844c',x+i-3,v-2,2,8)
+      }
+    }
+  }
+  function wheel(x,y,r){
+    for(let j=0;j<16;j++){
+      const a=j*Math.PI/8,u=Math.cos(a),v=Math.sin(a)
+      if(j%2===0)line('#583537',x,y,x+u*r,y+v*r,5)
+      b('#895241',x+u*r-4,y+v*r-4,9,9)
+    }
+    circle(x,y,r-5,r-5,'#60363b',6)
+    circle(x,y,r,r,brass,2)
+    circle(x,y,9,9,brass,4)
+    b(gold,x-4,y-4,10,10)
+  }
+  function conduit(x,y,u,v){
+    for(const [color,n] of [['#131321',12],['#476875',8],['#a57764',3]]){
+      line(color,x,y,x,v,n)
+      line(color,x,v,u,v,n)
+    }
+    for(let i=y;i<v;i+=29)b('#75534c',x-2,i,16,5)
+  }
+  function pipeOrgan(x,y){
+    for(let i=-10;i<=10;i++){
+      const u=x+i*7,v=y-165+Math.round(70*Math.abs(Math.sin(i*.31)))
+      b(dark,u-3,v,7,y-v)
+      b(brass,u-2,v+1,5,y-v-1)
+      b(gold,u-1,v+1,2,y-v-2)
+      b(ink,u-1,v+3,3,7)
+    }
+    beam(x-82,y-43,165)
+    b('#663336',x-75,y-34,151,34)
+    for(let j=-15;j<=15;j++){
+      b('#d9b78c',x+j*4,y-28,3,10)
+      if(j%3)b(dark,x+j*4-1,y-28,2,5)
+    }
+  }
+  wall()
+  const ground=h-9
+  // Recesses in a solid wall give the closed rooms depth without exposing sky.
+  const bays=Math.floor(w/125)
+  for(let k=0;k<bays;k++){
+    const span=Math.floor((w-32)/bays)
+    niche(16+Math.floor((k+.5)*span),22,span-13,h-32)
+  }
+  if(kind==='kitchen'||kind==='foundry'){
+    const kitchen=kind==='kitchen'
+    const fire=room.fire-l
+    hearth(fire,ground,kitchen?78:94)
+    if(kitchen){
+      beam(31,56,123)
+      bottles(40,56,10)
+      rack(33,83,91)
+      rack(159,29,89)
+      beam(74,h-33,79)
+      bottles(78,h-33,6)
+      keg(95,ground,32)
+      keg(191,ground,27)
+      keg(214,ground,21)
+      chandelier(147,50)
+    }else{
+      conduit(w-174,1,w-62,59)
+      wheel(w-111,h-104,55)
+      wheel(w-192,h-72,29)
+      for(let i=0;i<5;i++)keg(185+23*i,ground,25+rand(8))
+      conduit(37,7,82,42)
+      beam(163,64,102)
+      for(let k=0;k<4;k++){
+        const u=177+k*22
+        b('#a9623b',u,67,3,33)
+        b('#685667',u-5,91,14,9)
+        b('#bda18b',u-4,92,12,2)
+      }
+      light(w-125,h-65,110,'#ff601e40')
+    }
+  }else if(kind==='library'||kind==='archive'){
+    // Book galleries with a service ladder and upper catwalk.
+    const frost=kind==='archive'
+    for(let i=0;i<bays;i++){
+      const span=Math.floor((w-30)/bays),x=21+i*span
+      if(frost&&i===1){
+        // A faded star chart above the archivist's writing desk.
+        b('#744842',x+4,36,span-21,h-124)
+        b('#bb8357',x+9,41,span-31,h-134)
+        const u=x+Math.floor(span/2)-6,v=Math.floor(h/2)-24
+        for(const n of [12,26,38])circle(u,v,n,n,'#692f37',2)
+        for(let j=0;j<12;j++){
+          const a=j*Math.PI/6
+          line('#71363c',u,v,u+Math.cos(a)*43,v+Math.sin(a)*43)
+        }
+        for(const t of [40,h-87])beam(x,t,span-13)
+        continue
+      }
+      shelves(x,32,span-13,h-46)
+      for(let j=0;j<3;j++)candle(x+j*8+9,27,5+rand(8))
+    }
+    b('#160f2277',13,22,w-26,h-31)
+    for(const u of frost?[w-89]:[m-64,w-86]){
+      for(let j=0;j<12;j++)beam(u+j*2,h-15-j*12,27)
+      for(const q of [0,24])line(brass,u+q,h-10,u+q+26,h-164,3)
+    }
+    chandelier(m,60)
+    desk(m-32,ground)
+    if(frost)for(let k=13;k<w-12;k+=3+rand(7)){
+      const n=rand(28)+2
       b('#5a85bb',k,5,3,n)
       b('#a2dde3',k,6,1,n+3)
     }
-    if(kind==='shrine')for(let k=0;k<15;k++)candle(14+rand(w-28),h-6,3+rand(13))
-    if(!ice)drapes()
-  }else if(kind==='bells'||kind==='belfry'){
-    const twin=kind==='belfry'
-    if(twin)dome(m-5,47,false)
-    else gable(58)
-    for(const x of [13,w-13]){
-      const dir=x<m?1:-1
-      line(dark,x,62,x+dir*56,3,8)
-      line(brass,x,62,x+dir*56,3,2)
+  }else if(kind==='bells'||kind==='loggia'||kind==='garden'){
+    const n=kind==='loggia'?4:3
+    for(let i=0;i<n;i++){
+      const a=12+Math.round(i*(w-24)/n),z=12+Math.round((i+1)*(w-24)/n)
+      const x=Math.floor((a+z)/2)
+      window(x,30,x-a-4,h-35,kind==='garden')
+      if(i)post(a,8,h-12,7)
+      if(kind==='loggia'){
+        for(let k=0;k<z-a;k++){
+          const d=Math.round(32*Math.sin(Math.PI*k/(z-a)))
+          b(k%7<3?'#812942':'#ae4143',a+k,6+d,1,19)
+          b(gold,a+k,24+d)
+        }
+        chandelier(x,56+i%2*37)
+        for(let k=a+4;k<z;k+=7){
+          b(ink,k,h-51,3,20)
+          b(p[4],k+1,h-50,1,17)
+        }
+        b(ink,a,h-53,z-a,4)
+        b(p[4],a,h-52,z-a)
+      }else if(kind==='garden'){
+        for(let k=a;k<z;k+=3+rand(6))ivy(k,-4,12+rand(78))
+        for(let k=a+4;k<z;k+=6+rand(6))ivy(k,h+7,8+rand(40))
+        for(let k=a;k<z;k+=10){
+          const y=h-35-rand(34)
+          b('#124539',k,y,3,h-y-35)
+          b('#46734a',k-7,y,16,9)
+          b('#87ac53',k-4,y-3,10,6)
+          b('#e18c8b',k-1,y-6,5,5)
+        }
+      }else bell(x,38+i%2*50,Math.round((z-a)*.31))
     }
-    if(twin){bell(52,10,26);bell(w-57,10,32)}
-    else bell(m,11,39)
+    if(kind==='loggia')drapes()
   }else if(kind==='clock'){
-    for(const x of [42,w-42])window(x,26,24,h-22)
-    dial(m,63,53)
-    for(let i=0;i<2;i++)chandelier(i?w-72:73,50+i*15)
+    for(const [x,y,r] of [[98,99,51],[m-23,173,68],[m+69,202,26],[88,245,65],[m+62,298,58]])wheel(x,y,r)
+    dial(m+7,88,74)
+    for(const x of [44,w-68]){
+      for(let i=0;i<h-82;i+=6)circle(x,i,2,4,brass)
+      b('#8c5440',x-10,h-82,21,54)
+      b(gold,x-8,h-82,3,52)
+      light(x,h-50,60,'#ff874342')
+    }
+    torch(34,h-79)
+    torch(w-35,h-79)
+    chandelier(144,51)
+  }else if(kind==='chapel'||kind==='shrine'){
+    if(kind==='chapel'){
+      for(const x of [m-113,m,m+113])window(x,32,39,h-61,true)
+      for(let k=0;k<w;k+=5+rand(7)){
+        const n=rand(28)+2
+        b('#5a85bb',k,5,3,n)
+        b('#a2dde3',k,6,1,n+3)
+      }
+    }else{
+      pipeOrgan(m,ground)
+      drapes()
+      for(const x of [90,w-90])chandelier(x,62)
+    }
+    b(brass,m-3,29,7,88)
+    b(gold,m-24,59,49,6)
+    light(m,74,70,'#ffbb6149')
+    for(let k=0;k<34;k++)candle(17+rand(w-34),ground,4+rand(17))
+  }else if(kind==='cistern'){
+    for(let i=0;i<4;i++){
+      const x=34+i*93
+      conduit(x,0,x+59,i%2?124:274)
+      wheel(x+6,195+i%2*85,33)
+      for(let j=0;j<6;j++){
+        const u=x+54+rand(11)
+        b('#59e8fd42',u,i%2?133:283,2,i%2?h-143:h-293)
+      }
+    }
+    for(let k=0;k<38;k++)b('#65ccd478',rand(w-30),ground-rand(10),12+rand(20))
+    for(const x of [56,269])torch(x,h-101)
+    for(const x of [100,270])light(x,h-42,97,'#56eefa56')
+    chandelier(m,76)
   }else if(kind==='stars'){
-    // High chapel with a pierced rose window and a star of eight points.
-    const cy=66,r=55
+    const cy=146,r=112
     for(let i=-r;i<=r;i++){
       const v=Math.floor(Math.sqrt(r*r-i*i))
       c.clearRect(m+i,cy-v,1,2*v)
@@ -341,75 +584,256 @@ function chamber(c,room,p){
     }
     for(let i=0;i<8;i++){
       const a=i*Math.PI/4,x=m+Math.cos(a)*r,y=cy+Math.sin(a)*r
-      line(dark,m,cy,x,y,3)
+      line(dark,m,cy,x,y,4)
       for(const s of [-1,1]){
-        const u=m+Math.cos(a+s*Math.PI/8)*21,v=cy+Math.sin(a+s*Math.PI/8)*21
-        line(brass,u,v,x,y,2)
+        const u=m+Math.cos(a+s*Math.PI/8)*43,v=cy+Math.sin(a+s*Math.PI/8)*43
+        line(brass,u,v,x,y,3)
         line(gold,u,v,x,y)
       }
-      circle(m+Math.cos(a+Math.PI/8)*40,cy+Math.sin(a+Math.PI/8)*40,9,9,brass,2)
+      circle(m+Math.cos(a+Math.PI/8)*79,cy+Math.sin(a+Math.PI/8)*79,21,21,brass,3)
     }
-    for(const j of [9,21,r,r+5])circle(m,cy,j,j,gold,2)
-    light(m,cy,34,'#ffa634ab')
-    for(const x of [25,w-25])chandelier(x,62)
-    gable(48)
+    for(const j of [16,43,r,r+6])circle(m,cy,j,j,gold,2)
+    light(m,cy,60,'#ffa634ab')
+    for(const x of [60,w-60])chandelier(x,105)
+    for(let i=0;i<18;i++)candle(m-96+rand(185),ground,4+rand(14))
   }else if(kind==='orrery'){
-    dome(m-6,57,false)
-    for(let k=-1;k<=1;k++)window(m+k*64,18+16*Math.abs(k),28,h-18)
-    for(let j=0;j<36;j++)b('#ffce8f',18+rand(w-36),9+rand(h-34))
-    const y=68
-    b(brass,m-2,y+22,5,h-y-28)
-    for(const a of [12,28,40]){
-      circle(m,y,a,34,brass,2)
-      circle(m,y,40,a/2,gold)
+    for(let j=0;j<110;j++)b('#ffce8fa3',18+rand(w-36),9+rand(h-34))
+    const y=151
+    b(brass,m-4,y+22,9,h-y-28)
+    for(const a of [23,65,112]){
+      circle(m,y,a,104,brass,3)
+      circle(m,y,116,a/2,gold,2)
     }
-    line(gold,m-16,y+42,m+16,y-42,2)
-    light(m,y,40,'#ffb43091')
-    b(wax,m-5,y-5,11,11)
+    line(gold,m-37,y+114,m+37,y-114,3)
+    light(m,y,117,'#ffb43091')
+    for(let j=-12;j<=12;j++){
+      const n=Math.floor(Math.sqrt(144-j*j))
+      b(wax,m-n,y+j,n*2+1)
+    }
     for(const k of [-1,1]){
-      const u=m+k*52,v=43+16*k
-      b(brass,u,0,1,v)
-      circle(u,v,8,8,gold,2)
-      b('#905a48',u-4,v-4,9,9)
+      const u=m+k*154,v=98+43*k
+      b(brass,u,0,2,v)
+      circle(u,v,17,17,gold,2)
+      b('#905a48',u-10,v-10,21,21)
+      shelves(u-41,h-105,82,86)
     }
-  }else{
-    if(kind==='garden')dome(m-4,46,true)
-    const n=room.posts.length-1
-    for(let i=0;i<n;i++){
-      const a=Math.round(i*w/n),z=Math.round((i+1)*w/n),x=Math.floor((a+z)/2)
-      b(p[2],a,0,z-a,62)
-      window(x,12,x-a-6,h-15)
-      if(i)post(a,0,h,6)
-      if(kind==='loggia'){
-        for(let k=0;k<z-a;k++){
-          const d=Math.round(24*Math.sin(Math.PI*k/(z-a)))
-          b(k%7<3?'#812942':'#ae4143',a+k,5+d,1,13)
-          b(gold,a+k,17+d)
-        }
-      }else{
-        for(let k=a;k<z;k+=3+rand(6))ivy(k,-4,10+rand(52))
-        for(let k=a+4;k<z;k+=6+rand(6))ivy(k,h+7,8+rand(40))
-      }
-    }
-    if(kind==='cloister')chandelier(m,53)
+    desk(m+43,ground)
+    torch(42,h-146)
+    torch(w-42,h-146)
   }
-  // Deep, shaded floor recedes behind the bright playable balcony lips.
+  b('#100d221c',4,0,w-8,h)
+  beam(0,4,w)
+  for(const d of [-1,1]){
+    const x=d===1?10:w-15
+    line(dark,x,92,x+84*d,6,10)
+    line('#654038',x,92,x+84*d,6,5)
+  }
+  // The door sill and the upper exit coincide with actual landings.
+  if(!room.entrance.travel)doorway(room.entrance,false)
+  if(!room.exit.travel)doorway(room.exit,true)
   b(ink,-6,h-6,w+12,16)
   for(let i=0;i<w;i+=12)b(p[2],i,h-5,10,4)
   cornice(-9,h+5,w+18)
   for(const x of [6,w-6])post(x,-4,h+10,9)
   cornice(-9,-5,w+18)
-  if(kind==='clock'||kind==='shrine'||kind==='archive'){
-    for(let i=-6;i<w;i+=19)cornice(i,-12,11)
-  }
   c.restore()
 }
 
+const slates={
+  clay:['#251929','#512536','#70303a','#904330','#bc6747'],
+  slate:['#15142b','#242039','#333051','#504263','#776083'],
+  copper:['#13182c','#1c3240','#245055','#336565','#67a08a'],
+  snow:['#142241','#1b3056','#29456e','#356294','#649ccd'],
+  glass:['#112538','#143747','#246356','#368977','#86b48c']
+}
+function rooftop(c,a){
+  const {l,r,ridge,top,rise,roof}=a
+  const p=slates[roof],b=(...args)=>box(c,...args),rand=seed(129+a.first)
+  // Stagger the courses, keeping both slopes darker than the playable caps.
+  c.save()
+  c.translate(ridge,top-rise)
+  const glass=roof==='glass'
+  const step=glass?22:9
+  for(let y=0;y<rise;y+=step){
+    const t=y/rise,x=Math.round((l-ridge)*t),end=Math.round((r-ridge)*t)
+    const n=Math.min(rise-y,step)
+    b(p[0],x,y,end-x,n)
+    for(let i=x;i<end;){
+      const size=Math.min(end-i,glass?26:11+rand(8))
+      if(size>4&&n>3){
+        if(glass){
+          c.clearRect(i+1,y+1,size-2,n-2)
+          b('#236d7e88',i+1,y+1,size-2,n-2)
+        }else{
+          b(p[1+rand(2)],i+1,y,size-1,n-1)
+          b(p[1],i+3,y+n-2,size-4,2)
+          b(p[3],i+2,y+n-3,size-3)
+          b(p[3],i+1,y+1,2,n-3)
+          if(rand(4)===0)b(p[4],i+2,y+n-4,3)
+          if(roof==='snow'&&!rand(5))b('#8bbada',i+1,y,size-2,2)
+        }
+        if(glass)b('#6ecbcd99',i+2,y+2,2,n-3)
+      }
+      i+=size
+    }
+  }
+  for(const end of [l-ridge,r-ridge]){
+    for(let i=0;i<rise;i++){
+      const n=Math.round(end*i/rise)
+      const u=Math.round(end*Math.floor(i/step)*step/rise)
+      const x=Math.min(u,n)
+      b(p[2],x-1,i,Math.abs(n-u)+3)
+      b(p[0],n-4,i,9)
+      b(p[3],n-2,i,5)
+      b(roof==='snow'?'#9bcaed':p[4],n-2,i,2)
+      if(i%11===0)b(p[1],n-3,i,7)
+    }
+  }
+  b(p[0],-6,-6,13,rise+6)
+  b(p[3],-4,-6,8,rise+6)
+  b(p[4],-3,-5,2,rise)
+  b(brass,-1,-27,3,23)
+  b(gold,-6,-19,13,2)
+  b(wax,-1,-28,3,4)
+  // Recessed dormers face the player, below the traversable ridge.
+  if(!glass&&rise>96){
+    for(let x=l+48;x<r-35;x+=76+rand(17)){
+      const clearance=top-Math.max(roofY(a,x-21),roofY(a,x+21))
+      if(clearance<76||Math.abs(x-ridge)<26)continue
+      const u=x-ridge,v=rise-16-rand(Math.min(37,clearance-74))
+      b(dark,u-20,v-43,41,43)
+      b(p[2],u-17,v-42,35,39)
+      for(let j=-22;j<=22;j++){
+        const dy=Math.abs(j)
+        b(dark,u+j,v-66+dy,1,29-dy)
+        b(p[3],u+j,v-64+dy,1,24-dy)
+        b(p[4],u+j,v-65+dy,1,3)
+        if(dy<=10){
+          const d=Math.floor(11-Math.sqrt(121-j*j))
+          b(ink,u+j,v-44+d,1,39-d)
+          if(dy<=7)b(dy%4?'#b46a4b':ink,u+j,v-39+d,1,30-d)
+        }
+      }
+      b('#fbb86b',u-6,v-33,2,22)
+      b(ink,u-9,v-24,20,3)
+      b(p[4],u-20,v-3,41,2)
+      b(dark,u-22,v,45,4)
+    }
+  }
+  c.restore()
+}
+function mount(c,s,a,p,inside){
+  const mid=Math.round(s.x+s.w/2),y=s.y+6
+  const b=(...args)=>box(c,...args)
+  const half=Math.floor(s.w*.42)+s.travel
+  if(s.travel){
+    for(const k of [y,y+5]){
+      b(dark,mid-half,k,half*2,4)
+      b(brass,mid-half,k,half*2)
+    }
+    for(let x=mid-half;x<mid+half;x+=6)b(brass,x,y+1,2,6)
+  }
+  if(inside){
+    if(s.type==='table'||s.type==='cupboard'){
+      const feet=s.y+s.depth
+      if(feet<a.floor){
+        b(ink,s.x+3,feet,s.w-6,a.floor-feet)
+        for(let x=s.x+5;x<s.x+s.w-8;x+=10)b('#633238',x,feet+1,8,a.floor-feet-1)
+        b('#93523d',s.x+1,feet,s.w-2,3)
+      }
+      return
+    }
+    if(s===a.entrance&&!s.travel)return
+    if(s.type==='tower'){
+      const start=s.y+s.depth-12
+      const foot=s.hull.at(-1),u=s.x+Math.round((foot.left+foot.right)/2)
+      if(start<a.floor){
+        b(dark,u-13,start,26,a.floor-start)
+        for(let v=start;v<a.floor;v+=13){
+          const n=Math.min(12,a.floor-v)
+          b(p[2],u-12,v,24,n)
+          b(p[3],u-10,v,6,n)
+          b(p[4],u-9,v,2,n)
+        }
+        for(const v of [start,a.floor-7]){
+          b(dark,u-18,v,36,7)
+          b(p[4],u-17,v+1,34,2)
+        }
+      }
+      return
+    }
+    const suspended=['bells','garden','loggia','stars','chapel'].includes(a.kind)&&!s.join
+    if(s.travel||s.type==='crack'||s.type==='spring'||(suspended&&s!==a.exit)){
+      for(const side of [-1,1]){
+        const u=mid+side*(half-4)
+        b(dark,u-1,a.top+8,4,y-a.top)
+        for(let v=a.top+10;v<y;v+=5)b(brass,u,v,2,3)
+      }
+      if(!s.travel&&s.type!=='crack')b('#422836',mid-half,y+2,2*half,5)
+    }else if(s.type==='shelf'||s.type==='ice'){
+      // Wall brackets sit behind the playable edge, never across a jump.
+      for(const d of [-1,1]){
+        const x=mid+d*(half-3)
+        b(ink,x-3,y,7,26)
+        b('#804636',x-2,y+2,3,22)
+        b(gold,x-1,y+20,2,2)
+        for(let j=0;j<13;j++)b(brass,x-d*j,y+18-j,2,2)
+      }
+    }
+    return
+  }
+  const bank=mid<a.l?a.l+7:a.r-7
+  // The turning balcony projects out of the side wall on a pair of ribs.
+  if(mid<a.l||mid>a.r){
+    const d=Math.abs(bank-mid),dir=Math.sign(bank-mid)
+    if(y>=a.top-14){
+      b(dark,Math.min(mid,bank),y,d+1,10)
+      b(p[4],Math.min(mid,bank),y+2,d+1,2)
+      for(let i=0;i<=d;i++){
+        const v=y+8+Math.round(.7*i*i/d)
+        b(p[2],mid+i*dir,v,1,7)
+        b(p[4],mid+i*dir,v+1,1,2)
+      }
+    }
+    return
+  }
+  // Chimney stacks bridge the vertical gap between each solid cap and
+  // the roof. Their lower courses are intentionally dimmer than the lip.
+  const r=Math.min(half,18)
+  const base=roofY(a,mid)+4
+  if(y>=base)return
+  b(dark,mid-r,y,2*r,base-y+8)
+  for(let j=y;j<=base;j+=8){
+    for(let i=-r+1;i<r-1;i+=11){
+      const w=Math.min(r-i-1,10)
+      b(p[2],mid+i,j,w,7)
+      b(p[3],mid+i,j,w)
+    }
+  }
+  b(p[3],mid-r+2,y,2,base-y+6)
+  b(p[3],mid-r-3,y,2*r+6,5)
+  if(base-y>65){
+    for(let j=y+25;j<base-9;j+=36){
+      b(dark,mid-r-2,j,2*r+4,6)
+      b(p[4],mid-r-1,j+1,2*r+2,2)
+    }
+    b(ink,mid-4,y+29,9,24)
+    b('#b95839',mid-2,y+31,5,20)
+    b('#ffa858',mid-1,y+34,2,15)
+    b(dark,mid-4,y+40,9,2)
+  }
+}
 export function rooms(c,top,bottom,palette,brace){
-  for(const room of interiors){
-    if(room.floor+170<top||room.floor-room.h-90>bottom)continue
-    brace(room.l+6,room.floor+7)
-    brace(room.r-6,room.floor+7)
-    chamber(c,room,palette(room.floor))
+  for(const room of wings){
+    if(room.floor+170<top||room.top-room.rise-355>bottom)continue
+    const p=palette(room.floor)
+    if(room.floor+170>=top&&room.top-15<=bottom){
+      brace(room.l+6,room.floor+7)
+      brace(room.r-6,room.floor+7)
+      chamber(c,room,p)
+    }
+    if(room.top>=top&&room.top-room.rise-32<=bottom)rooftop(c,room)
+    for(let i=room.first;i<=room.last;i++)mount(c,platforms[i],room,p,true)
+    for(const s of room.terraces)mount(c,s,room,p,false)
   }
 }

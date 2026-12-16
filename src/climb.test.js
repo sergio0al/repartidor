@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {flags,teleport,RESPAWN_TIME} from './climb.js'
 import {command} from './admin.js'
+import {wings,roomAt,roofAt,roofY} from './architecture.js'
 import {newRun,discover,step,platforms,summit,meters,DT,CHARGE,leftAt,missing,BREAK_TIME,W,H,HEIGHT,RADIUS,terrain,walls,birds,birdAt,START,overlaps,toggleFlight,standUp,RISE_TIME,FALL_TIME} from './climb.js'
 
 const max=Math.round(CHARGE/DT)
@@ -82,6 +83,37 @@ test('Se puede subir todo el recorrido incluyendo los cuatro dobles rebotes',()=
     assert.equal(p.peak,meters(summit.y))
     assert.equal(p.jumps,route.length)
   }
+})
+test('Cada sala contiene una ruta de saltos y enlaza con la siguiente por el exterior',()=>{
+  for(const [i,room] of wings.entries()){
+    const indoor=platforms.slice(room.first,room.last+1)
+    assert.ok(indoor.filter(s=>s.type!=='pier').length>=4,room.kind)
+    for(const s of indoor){
+      assert.equal(roomAt(s),room)
+      assert.ok(s.x-s.travel>=room.l && s.x+s.w+s.travel<=room.r,'Ancho '+s.id)
+      assert.ok(s.y-HEIGHT>=room.top && s.y<=room.floor,'Altura '+s.id)
+    }
+    assert.ok(room.terraces.length>=2)
+    assert.equal(room.terraces[0].id,room.last+1)
+    if(wings[i+1])assert.equal(room.terraces.at(-1).id+1,wings[i+1].first)
+    for(const s of room.terraces)assert.equal(roofAt(s),room)
+    assert.equal(roofY(room,room.l),room.top)
+    assert.equal(roofY(room,room.r),room.top)
+    assert.equal(roofY(room,room.ridge),room.top-room.rise)
+  }
+})
+test('La mesa y la alacena se apoyan en el suelo de la cocina y se sale por el balcón',()=>{
+  const [kitchen]=wings
+  for(const type of ['table','cupboard']){
+    const prop=platforms.find(s=>s.type===type)
+    assert.equal(roomAt(prop),kitchen)
+    assert.equal(prop.y+prop.depth,kitchen.floor)
+  }
+  const [balcony,roof]=kitchen.terraces
+  assert.equal(balcony.type,'balcony')
+  assert.ok(balcony.x>=kitchen.r)
+  assert.equal(roof.type,'tiles')
+  assert.ok(Math.abs(roofY(kitchen,roof.x+roof.w/2)-roof.y)<10)
 })
 test('La coronación se dispara una sola vez y conserva las cifras del aterrizaje',()=>{
   for(const x of [summit.x-2,summit.x+summit.w/2,summit.x+summit.w+2]){
