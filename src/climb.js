@@ -49,12 +49,41 @@ const terraces = [
   [514,3531,38,'bridge'], [403,3595,18,'isle'], [346,3618,13,'isle'],
   [218,3684,64,'tower'],
 
+  // The hanging gardens. Winged stones launch the knight across deep gaps.
+  [118,3746,38,'bridge'], [29,3803,43,'spring'],
+  [174,3930,57,'tower'], [272,3960,18,'isle'], [355,4013,42,'ferry',18],
+  [460,4076,35,'crack'], [559,4134,47,'spring'],
+  [398,4266,52,'tower'], [299,4325,34,'bridge'], [206,4382,36,'crack'],
+  [96,4441,42,'ferry',15], [21,4500,48,'isle'],
+  [123,4560,36,'pillar'], [222,4621,41,'spring'],
+  [374,4756,40,'tower'], [307,4870,31,'pier'], [414,4880,29,'buttress'],
+  [310,4943,45,'bridge'], [205,5003,32,'isle'], [95,5065,61,'tower'],
+
+  // The crystal gallery. Stop the slide before charging on a moving crossing.
+  [203,5128,48,'ice'], [295,5191,44,'ice'], [376,5250,36,'ferry',16],
+  [481,5314,31,'crack'], [555,5366,50,'spring'],
+  [396,5499,48,'ice'], [285,5564,45,'ice'], [191,5623,29,'bridge'],
+  [132,5648,16,'isle'], [34,5712,51,'tower'],
+  [146,5773,35,'ferry',19], [252,5837,35,'spring'],
+  [402,5968,42,'isle'], [505,6027,34,'crack'], [571,6076,40,'tower'],
+  [470,6139,38,'bridge'], [360,6203,45,'ice'], [243,6265,52,'tower'],
+
+  // Night watch. Falcons and crumbling steps between the spires.
+  [138,6330,35,'crack'], [41,6394,42,'spring'],
+  [192,6528,49,'isle'], [293,6588,33,'bridge'], [395,6651,41,'ferry',18],
+  [504,6713,40,'tower'], [437,6827,31,'pier'], [544,6837,29,'buttress'],
+  [432,6902,34,'bridge'], [325,6966,31,'crack'], [220,7030,40,'spring'],
+  [67,7161,53,'tower'], [178,7224,35,'ferry',18],
+  [285,7287,27,'crack'], [392,7352,32,'bridge'], [491,7412,18,'isle'],
+  [548,7436,38,'spring'], [387,7567,44,'isle'], [326,7614,16,'isle'],
+  [218,7684,64,'tower'],
+
   // Final traverse: every foothold before the crown gives way.
-  [114,3745,34,'crack'], [36,3799,27,'crack'], [144,3865,29,'crack'],
-  [218,3895,18,'crack'], [321,3957,26,'crack'], [432,4020,24,'crack'],
-  [492,4045,15,'crack'], [568,4090,22,'crack'], [466,4155,23,'crack'],
-  [351,4224,20,'crack'], [291,4248,14,'crack'], [185,4316,21,'crack'],
-  [60,4380,84,'crown']
+  [114,7745,34,'crack'], [36,7799,27,'crack'], [144,7865,29,'crack'],
+  [218,7895,18,'crack'], [321,7957,26,'crack'], [432,8020,24,'crack'],
+  [492,8045,15,'crack'], [568,8090,22,'crack'], [466,8155,23,'crack'],
+  [351,8224,20,'crack'], [291,8248,14,'crack'], [185,8316,21,'crack'],
+  [60,8380,84,'crown']
 ]
 export const platforms=terraces.map(([x,h,w,type,travel=0],id)=>{
   const dir=type==='buttress'?Math.sign(x-terraces[id-2][0]):
@@ -186,7 +215,10 @@ export const birds=[
   {height:1406,under:29,speed:152,phase:0},
   {height:1523,under:31,speed:-156,phase:238},
   {height:2566,under:50,speed:-158,phase:50},
-  {height:2876,under:56,speed:168,phase:472}
+  {height:2876,under:56,speed:168,phase:472},
+  {height:4350,under:80,speed:138,phase:235},
+  {height:6560,under:112,speed:-142,phase:130},
+  {height:7257,under:122,speed:154,phase:300}
 ]
 export function birdAt(b,t){
   const u=(b.phase+t*Math.abs(b.speed))%(W+80)
@@ -239,7 +271,9 @@ function launch(p,dir,emit){
   // Use a continuous height curve, a faster descent and a brief float at the apex.
   p.fromY=p.y
   p.power=p.charge
-  p.vy=-Math.sqrt(2*920*(10+70*p.power**1.25))
+  const boost=p.on.type==='spring'
+  p.vy=-Math.sqrt(2*920*(10+(boost?140:70)*p.power**1.25))
+  if(boost)emit('boost')
   p.vx=(dir||(p.aimTime>0?p.face:0))*(117+79*p.power)
   p.vx+=p.slide*.25
   p.slide=0
@@ -415,5 +449,20 @@ export function step(p,dir,hold,emit=()=>{},vertical=0){
     p.won=s===summit
     emit(p.won?'victory':p.down?'crash':higher?'higher':'land')
     break
+  }
+}
+
+// These discoveries belong to a single climb and never affect collisions.
+export function discover(p,dt,ring){
+  if(p.on?.id===0&&p.x<48&&!p.cat){
+    p.cat=true
+    ring('secret')
+  }
+  if(p.moth)return
+  const resting=p.on?.type==='spring'&&!p.charging&&!p.down&&!p.walk
+  p.rest=resting?(p.rest||0)+dt:0
+  if(p.rest>=3){
+    p.moth=true
+    ring('secret')
   }
 }

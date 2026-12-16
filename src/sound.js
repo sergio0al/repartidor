@@ -45,6 +45,8 @@ export function effect(id){
     note(180,.13,.06,0,'triangle',240)
     note(430,.17,.036,.14,'triangle',580)
   }
+  if(id==='boost')note(340,.44,.085,.02,'triangle',1380)
+  if(id==='secret')[784,1175,1568].forEach((f,i)=>note(f,.6,.055,i*.092))
   if(id==='jump'){
     note(118,.11,.14,0,'triangle',58)
     note(245,.18,.065,.016,'triangle',770)

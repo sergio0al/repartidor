@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {flags,teleport,RESPAWN_TIME} from './climb.js'
 import {command} from './admin.js'
-import {newRun,step,platforms,summit,meters,DT,CHARGE,leftAt,missing,BREAK_TIME,W,H,HEIGHT,RADIUS,terrain,walls,birds,birdAt,START,overlaps,toggleFlight,standUp,RISE_TIME,FALL_TIME} from './climb.js'
+import {newRun,discover,step,platforms,summit,meters,DT,CHARGE,leftAt,missing,BREAK_TIME,W,H,HEIGHT,RADIUS,terrain,walls,birds,birdAt,START,overlaps,toggleFlight,standUp,RISE_TIME,FALL_TIME} from './climb.js'
 
 const max=Math.round(CHARGE/DT)
 function tick(p,n,dir=0,hold=false){
@@ -63,9 +63,9 @@ function reach(p,target){
   }
 }
 
-test('Se puede subir todo el recorrido incluyendo ambos dobles rebotes',()=>{
-  assert.equal(platforms.length,84)
-  assert.equal(meters(summit.y),876)
+test('Se puede subir todo el recorrido incluyendo los cuatro dobles rebotes',()=>{
+  assert.equal(platforms.length,142)
+  assert.equal(meters(summit.y),1676)
   const route=platforms.slice(1).filter(s=>s.type!=='pier')
   for(const delay of [0,.65,1.95,3.9]){
     let p=newRun()
@@ -99,10 +99,10 @@ test('Los dos pasos bajos admiten saltos cortos y frenan el salto completo',()=>
     assert.notEqual(p.on,target)
   }
 })
-test('Solo dos ruinas encadenan dos rebotes en un salto, en sentidos opuestos',()=>{
+test('Cuatro ruinas encadenan dos rebotes en un salto, en sentidos opuestos',()=>{
   const paired=walls.filter(w=>w.pair)
-  assert.deepEqual(paired.map(w=>w.dir),[-1,1])
-  assert.equal(terrain.filter(s=>s.type==='pier').length,2)
+  assert.deepEqual(paired.map(w=>w.dir),[-1,1,1,1])
+  assert.equal(terrain.filter(s=>s.type==='pier').length,4)
   for(const s of paired){
     const on=platforms[s.base]
     for(const distance of [6,12,20,32,40]){
@@ -258,9 +258,9 @@ test('El lateral de una torre desvía el salto y conserva el ascenso',()=>{
   assert.ok(events.includes('ricochet'))
   assert.ok(p.vx<0&&p.vy<0&&!overlaps(p,s))
 })
-test('Los tres muros centrales y los dos laterales permiten rebotar hasta el saliente',()=>{
-  assert.equal(walls.filter(w=>w.x>120&&w.x+w.w<520).length,3)
-  assert.equal(walls.length,5)
+test('Los muros centrales y los dos laterales permiten rebotar hasta el saliente',()=>{
+  assert.equal(walls.filter(w=>w.x>120&&w.x+w.w<520).length,4)
+  assert.equal(walls.length,7)
   for(const w of walls){
     assert.ok(w.base>5)
     const on=platforms[w.base]
@@ -384,4 +384,37 @@ test('Los doce últimos apoyos se rompen y la corona está sobre suelo firme',()
   assert.ok(finish.every(s=>s.type==='crack'))
   assert.ok(finish.some(s=>s.w<=14))
   assert.equal(summit.type,'crown')
+})
+
+test('Cada plataforma alada permite llegar al siguiente apoyo desde el centro a plena carga',()=>{
+  const springs=platforms.filter(s=>s.type==='spring')
+  assert.equal(springs.length,8)
+  for(const on of springs){
+    const target=platforms[on.id+1]
+    const p={...newRun(),on,x:on.x+on.w/2,y:on.y}
+    assert.ok(on.y-target.y>120)
+    assert.equal(attempt(p,target,max)?.on,target)
+    assert.equal(attempt(p,target,Math.floor(max/2)),undefined)
+  }
+})
+
+test('Los secretos suenan una vez y el reposo se interrumpe al cargar',()=>{
+  const p=newRun(),events=[]
+  const wait=n=>{for(let i=0;i<n;i++)discover(p,DT,id=>events.push(id))}
+  wait(1)
+  assert.deepEqual(events,[])
+  p.x=20
+  wait(10)
+  assert.ok(p.cat)
+  p.on=platforms.find(s=>s.type==='spring')
+  wait(240)
+  p.charging=true
+  wait(1)
+  p.charging=false
+  wait(240)
+  assert.ok(!p.moth)
+  wait(180)
+  assert.ok(p.moth)
+  assert.deepEqual(events,['secret','secret'])
+  assert.ok(!newRun().moth&&!newRun().cat)
 })

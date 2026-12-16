@@ -1,6 +1,6 @@
 # Cima Eterna
 
-Un caballero atraviesa las ruinas de una fortaleza para recuperar la corona que flota sobre las nubes. El recorrido tiene 84 plataformas y la cima está a 876 metros. Si caes puedes aterrizar en salientes inferiores. Si caes al vacío, reapareces junto a la bandera sin perder el tiempo acumulado, los saltos ni la altura máxima.
+Un caballero atraviesa las ruinas de una fortaleza para recuperar la corona que flota sobre las nubes. El recorrido tiene 142 plataformas y la cima está a 1.676 metros. Si caes puedes aterrizar en salientes inferiores. Si caes al vacío, reapareces junto a la bandera sin perder el tiempo acumulado, los saltos ni la altura máxima.
 
 ## Jugar
 
@@ -22,21 +22,22 @@ Para el primer salto, mantén D y espacio para llegar a la torre de la derecha. 
 
 Las plataformas con una gema turquesa se desplazan horizontalmente y te transportan mientras cargas. Las losas con grietas anaranjadas se rompen 1,15 segundos después de pisarlas y reaparecen tres segundos más tarde.
 
-Las bases de piedra detienen el ascenso al chocar con el casco. Los laterales devuelven el impulso horizontal. Hay dos torres de rebote en los extremos y tres en el centro. Busca la cadena que une el saliente con la torre y salta hacia el canto metálico. La cadena es decorativa.
+Las bases de piedra detienen el ascenso al chocar con el casco. Los laterales devuelven el impulso horizontal. Hay dos torres de rebote en los extremos y cinco interiores. Busca la cadena que une el saliente con la torre y salta hacia el canto metálico. La cadena es decorativa.
 
 - Los apoyos pequeños de borde dorado requieren saltos cortos. Suelta espacio pronto.
 - A los 130 metros, acércate al borde derecho y da un salto corto bajo los arcos. Después de cruzar, usa el rebote de la torre para subir al mismo techo. A los 450 metros cruza hacia la izquierda con el viento en contra.
 - Los halcones de pico dorado pueden interrumpir la carga y desviarte en el aire. Espera a que pasen o salta por encima.
-- A los 320 y 529 metros hay dos ruinas de doble rebote. Carga un salto completo hacia el rombo dorado, a la izquierda en la primera ruina y a la derecha en la segunda. Los dos rombos azules del pilar opuesto se encenderán y el segundo rebote te llevará a la azotea.
+- A los 320, 529, 951 y 1.343 metros hay ruinas de doble rebote. Carga un salto completo hacia el rombo dorado, a la izquierda en la primera ruina y a la derecha en las demás. Los dos rombos azules del pilar opuesto se encenderán y el segundo rebote te llevará a la azotea.
 - Entre los 377 y los 492 metros las hojas y los banderines señalan el viento. Te desplaza a la derecha incluso al cargar.
-- Las seis plataformas con carámbanos conservan parte de tu impulso. Para frenar, camina en sentido contrario antes de cargar.
+- Las once plataformas con carámbanos conservan parte de tu impulso. Para frenar, camina en sentido contrario antes de cargar.
+- A partir de los 761 metros, busca las ocho piedras con alas y partículas rosas. Salta desde el centro a plena carga hacia el siguiente apoyo. El impulso te permite superar desniveles de más de 24 metros.
 - Tras la última bandera, encadena doce losas rompibles. La plataforma de la corona es estable.
 
 El récord de altura cuenta los aterrizajes y se guarda en el navegador junto a la preferencia de sonido. Se puede reiniciar la partida desde la pausa.
 
 ## Consola local
 
-Pulsa **F2** y escribe la contraseña. La partida se detiene mientras escribes. Usa **Intro** para ejecutar y **Esc** o **F2** para volver al juego. La sesión se mantiene hasta recargar la página o ejecutar `bloquear`.
+Pulsa **F2** y escribe la contraseña. La partida se detiene mientras escribes. Usa **Intro** para ejecutar y **Esc** o **F2** para volver al juego. La consola recuerda el acceso en este navegador mediante `cima-admin-local` en `localStorage`. Solo se guarda la preferencia de acceso. Cualquiera que use el mismo perfil podrá abrir la consola. Ejecuta `bloquear` para cerrar la sesión en todas las pestañas. Si el navegador impide guardar datos, la sesión solo dura hasta la recarga.
 
 - `ayuda` muestra los comandos y `banderas` enumera las banderas de abajo arriba.
 - Usa ↑ y ↓ para recuperar comandos y `cls` para limpiar la terminal.

@@ -111,7 +111,7 @@ export function panel(c,x,y,w,h,fill='#1d1934',rim='#ffe29a'){
 }
 // Keep the menu at its own pixel resolution so smaller lettering isn't
 // resampled twice. Its screen area and the pointer targets share a scale.
-const pauseScale=.8
+const pauseScale=matchMedia('(pointer:coarse)').matches ? .68 : .58
 const pauseLayer=document.createElement('canvas').getContext('2d')
 pauseLayer.canvas.width=480
 pauseLayer.canvas.height=270

@@ -1,5 +1,6 @@
+import {companions,nightLights} from './secrets.js'
 import {drawBirds,gusts,pennant} from './weather.js'
-import {newRun,step,DT,terrain,summit,START,W,H,standUp,toggleFlight,teleport,flags,pennants,RESPAWN_TIME} from './climb.js'
+import {newRun,discover,step,DT,terrain,summit,START,W,H,standUp,toggleFlight,teleport,flags,pennants,RESPAWN_TIME} from './climb.js'
 import {setupAdmin} from './admin.js'
 import {box,drawPlatform,seed,banner} from './stone.js'
 import {knight,openingKnight} from './knight.js'
@@ -10,6 +11,14 @@ const canvas=document.querySelector('canvas'), screen=canvas.getContext('2d',{al
 const opening=document.createElement('canvas').getContext('2d')
 opening.canvas.width=W
 opening.canvas.height=H
+// Keep the last title frame across the change of canvas resolution.
+const cover=document.createElement('canvas').getContext('2d')
+cover.canvas.width=480
+cover.canvas.height=270
+function smooth(t){
+  const u=Math.max(0,Math.min(1,t))
+  return u*u*(3-2*u)
+}
 const actions=document.querySelector('#actions'), pad=document.querySelector('#touch')
 const layers=[...terrain].reverse()
 const sky=['alba','ocaso','luna'].map(name=>{
@@ -43,6 +52,10 @@ function sync(keepKeys=false){
   if(canvas.width!==width){
     canvas.width=width
     canvas.height=game.mode==='title'?270:H
+    if(game.mode==='intro'){
+      screen.imageSmoothingEnabled=false
+      screen.drawImage(cover.canvas,0,0,W,H)
+    }
   }
   buttons=[]
   actions.replaceChildren()
@@ -105,7 +118,11 @@ function action(id){
     game.p=newRun()
     game.showTutorial=false
     game.mode=id==='menu'?'title':id==='play'?'intro':'play'
-    if(game.mode==='intro')game.opened=time
+    game.hudStart=null
+    if(game.mode==='intro'){
+      cover.drawImage(canvas,0,0)
+      game.opened=time
+    }
     if(game.mode!=='title')effect('play')
   }
   sync()
@@ -236,6 +253,7 @@ function update(){
   if(game.mode==='intro'){
     if(time-game.opened>=INTRO_TIME){
       game.mode='play'
+      game.hudStart=time
       // Remember the first display even if the player reloads before jumping.
       // The in-memory flag also covers browsers that block local storage.
       game.showTutorial=!tutorialSeen&&!read('tutorial-seen')
@@ -262,6 +280,7 @@ function update(){
   const p=game.p
   const vertical=held('KeyS','ArrowDown')-held('KeyW','ArrowUp')
   step(p,dir,keys.has('Space'),event,vertical)
+  discover(p,DT,effect)
   // Hold the view during takeoff, then follow without jerking at the apex.
   const target=p.flying?p.y-H*.58:p.on?p.y-START:Math.min(p.y-205,Math.max(cam,p.y-266))
   cam+=(target-cam)*DT*(p.vy>330?12:8)
@@ -313,7 +332,10 @@ function draw(){
   const shock=game.p.down?Math.max(0,game.p.impact-.10):0
   const shake=Math.round(shock*16*Math.sin(shock*113))
   c.translate(0,title?208-START:shake-Math.round(cam))
-  if(!title)gusts(c,cam,game.p.elapsed)
+  if(!title){
+    gusts(c,cam,game.p.elapsed)
+    nightLights(c,cam,game.p.elapsed)
+  }
   for(const s of layers){
     if(s.y-cam>450||s.y+s.depth<cam-44)continue
     if(title&&s.id>2)continue
@@ -341,6 +363,7 @@ function draw(){
     c.drawImage(opening.canvas,0,0,96,80,x,y,96,80)
     c.globalAlpha=1
   }else knight(c,game.p,time)
+  companions(c,game.p)
   if(game.p.won){
     const age=time-game.arrival
     const {x,y}=game.p
@@ -374,7 +397,22 @@ function draw(){
     if(k>8)box(c,'#fff6b8',x,y-1,1,3)
   }
   c.globalAlpha=1
-  renderUI(c,game,time,buttons,hover)
+  if(intro){
+    const fade=smooth(progress/.32)
+    screen.globalAlpha=1-fade
+    screen.drawImage(cover.canvas,0,0,W,H)
+    screen.globalAlpha=1
+  }
+  const opacity=game.mode==='play'&&game.hudStart!=null?smooth((time-game.hudStart)/.32):1
+  if(game.touch)pad.style.opacity=opacity
+  if(opacity<1){
+    // Fade as a group so the borders don't show through the panels.
+    opening.clearRect(0,0,W,H)
+    renderUI(opening,game,time,buttons,hover)
+    screen.globalAlpha=opacity
+    screen.drawImage(opening.canvas,0,0)
+    screen.globalAlpha=1
+  }else renderUI(c,game,time,buttons,hover)
 }
 function frame(now){
   acc+=Math.min(.1,(now-last)/1000)

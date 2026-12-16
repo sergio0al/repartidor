@@ -15,6 +15,8 @@ export function sprite(c,x,y,rows,colors){
 const stone=['#17172e','#252640','#363654','#4d4965','#695f77','#937b86','#d4a08b','#ffcf90']
 const grass=['#112438','#123f43','#24604e','#468445','#82ad3e','#bbd64d','#ffe68a']
 const frost=['#202646','#293e72','#4370ab','#70b8ce','#b1eef0','#d3fffb','#fffde8']
+const jade=['#15213c','#153c51','#166463','#29a879','#66dfaa','#c0ffbc','#ffe693']
+const orchid=['#1b1638','#472965','#753a8f','#ac5bbb','#e893e3','#ffcced','#ffe8ae']
 const autumn=['#28203a','#542646','#923049','#c14941','#ea7939','#ffb33f','#ffe379']
 
 function ruin(s){
@@ -22,7 +24,8 @@ function ruin(s){
   const {w,id,type}=s
   const rand=seed(id*937)
   const altitude=START-s.y
-  const vine=altitude>=2458?frost:altitude>=974?autumn:grass
+  const vine=altitude>=6300?orchid:altitude>=5065?frost:altitude>=3746?jade:
+    altitude>=2458?frost:altitude>=974?autumn:grass
   const b=(...args)=>box(c,...args)
   c.canvas.width=w+40
   c.canvas.height=Math.max(260,s.depth+88)
@@ -329,6 +332,37 @@ function ruin(s){
       b('#c79365',mid+7+j*2,12-j,2,2)
     }
   }
+  if(type==='spring'){
+    // Enamel wings flank a gold arrow inlaid in the stone.
+    b('#231635',0,0,w,5)
+    for(let i=1;i<w-1;i+=4){
+      b('#963481',i,1,3,3)
+      b('#ff92df',i,1,3)
+    }
+    for(const dir of [-1,1]){
+      c.save()
+      c.translate(mid,14)
+      c.scale(dir,1)
+      for(let j=0;j<3;j++){
+        for(let i=0;i<12-j*3;i++){
+          const y=j*4-Math.floor(i*.55)-2
+          b('#271535',4+i,y-1,2,6)
+          b('#af5bb0',4+i,y,1,4)
+          b('#ffd2e7',4+i,y,1,2)
+          b('#fff8d3',4+i,y)
+        }
+      }
+      c.restore()
+    }
+    jewel(mid,16,'#fff6bb')
+    for(let i=-5;i<=5;i++){
+      const y=4+Math.abs(i)
+      b('#341633',mid+i,y-1,1,6)
+      b('#ff9a37',mid+i,y,1,4)
+      b('#fffcb8',mid+i,y,1,2)
+    }
+    return c.canvas
+  }
   if(type==='ice'){
     // A continuous polished lip distinguishes slippery shelves from snowy stone.
     b('#15284d',0,0,w,10)
@@ -410,7 +444,9 @@ function suspension(c,s,t){
   const anchor=s.dir>0?bridge.x+bridge.w-8:bridge.x+8
   const span=Math.abs(s.face-anchor)
   const cold=START-s.y>=2458
-  const autumn=s.id===34
+  const jade=['#15213c','#153c51','#166463','#29a879','#66dfaa','#c0ffbc','#ffe693']
+const orchid=['#1b1638','#472965','#753a8f','#ac5bbb','#e893e3','#ffcced','#ffe8ae']
+const autumn=s.id===34
   const light=cold?'#c2ffff':'#ffdf85'
   const b=(...args)=>box(c,...args)
   c.save()
@@ -492,6 +528,16 @@ function reboundGems(c,s,p){
 
 export function drawPlatform(c,s,p){
   const x=Math.round(leftAt(s,p.elapsed)),y=s.y
+  if(s.type==='spring'){
+    const charge=p.on===s?p.charge:0
+    for(let i=0;i<8;i++){
+      const t=(p.elapsed*1.35+i*.375)%1
+      const u=x+3+(i*13)%(s.w-6)
+      const v=y-t*(19+charge*17)
+      box(c,'#f68ce4',u,v,1,3)
+      if(t<.65)box(c,'#fff9c8',u-1,v+1,3)
+    }
+  }
   if(s.type==='ice'){
     const u=(p.elapsed*.68+s.id*.31)%1
     if(u<.5){

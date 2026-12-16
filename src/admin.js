@@ -1,6 +1,10 @@
 import {flags,meters,summit} from './climb.js'
 
-// Local single-player console. Retain the unlock only in this page.
+// Convenience flag for the local game only. Never store the password.
+const sessionKey='cima-admin-local'
+function remembered(){
+  try{return localStorage.getItem(sessionKey)==='1'}catch{return false}
+}
 const salt=Uint8Array.from(atob('W/aYbgdXBA2nNYbfh6nsjA=='),ch=>ch.charCodeAt(0))
 export async function verify(value){
   const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(value),'PBKDF2',false,['deriveBits'])
@@ -43,7 +47,7 @@ export function setupAdmin(onAction,onToggle){
   const form=panel.querySelector('form')
   const field=form.querySelector('input')
   const history=[]
-  let unlocked=false,session=0,cursor=0,draft=''
+  let unlocked=remembered(),session=0,cursor=0,draft=''
   function print(text){
     const block=document.createElement('div')
     for(const row of text.split('\n')){
@@ -111,7 +115,11 @@ export function setupAdmin(onAction,onToggle){
       try{
         const valid=await verify(value)
         if(session!==current)return
-        if(valid){unlocked=true;prompt(true)}
+        if(valid){
+          unlocked=true
+          try{localStorage.setItem(sessionKey,'1')}catch{}
+          prompt(true)
+        }
         else print('Contraseña incorrecta.')
       }catch{
         if(session===current)print('Abre el juego en localhost o mediante HTTPS para comprobar la clave.')
@@ -138,20 +146,30 @@ export function setupAdmin(onAction,onToggle){
       return
     }
     if(result.lock){
-      unlocked=false
-      history.length=0
-      log.replaceChildren()
+      try{localStorage.removeItem(sessionKey)}catch{}
+      lock()
     }
     close()
     if(!result.close)onAction(result)
   }
+  function lock(){
+    unlocked=false
+    history.length=0
+    log.replaceChildren()
+  }
+  window.addEventListener('storage',e=>{
+    if((e.key===sessionKey||e.key===null)&&!remembered()){
+      lock()
+      if(panel.open)close()
+    }
+  })
   return {
     get open(){return panel.open},
     toggle(){
       if(panel.open)return close()
       onToggle(true)
       panel.showModal()
-      prompt()
+      prompt(unlocked&&!log.childElementCount)
     }
   }
 }
