@@ -61,9 +61,27 @@ export function effect(id){
   }
   if(id==='splash')note(400,.25,.12,0,'sine',76)
   if(id==='break')note(85,.24,.055,0,'sawtooth',32)
+  if(id==='eagle'){
+    note(1190,.32,.045,0,'sine',1780)
+    note(1780,.68,.045,.15,'sine',760)
+  }
+  if(id==='wing')note(120,.23,.095,0,'triangle',34)
+  if(id==='burrow')note(86,.65,.16,0,'triangle',44)
+  if(id==='dig'){
+    note(103,.18,.12,0,'triangle',45)
+    note(320,.12,.045,.06,'triangle',110)
+  }
+  if(id==='returnLand'){
+    note(150,.3,.16,0,'triangle',38)
+    note(784,.43,.045,.09)
+  }
   if(id==='respawn')[392,587,784].forEach((f,i)=>note(f,.26,.055,i*.045,'sine'))
   if(id==='land'||id==='higher'||id==='bump')note(150,.14,.12,0,'triangle',48)
   if(id==='higher')note(880,.45,.042,.03)
+  if(id==='crest'){
+    note(196,1.4,.085)
+    for(const f of [784,1175,1568])note(f,1.55,.045,.27)
+  }
   if(id==='vista')[294,440,587,740,880,1175].forEach((f,i)=>note(f,2.1,.07,i*.29))
   if(id==='play'||id==='victory'){
     const tones=id==='play'?[392,587,784]:[392,494,587,784,988,1175,1568]

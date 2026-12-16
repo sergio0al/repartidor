@@ -1,8 +1,9 @@
 import {dungeon,advance,progress,lines} from './prologue.js'
+import {homecoming,returnCamera} from './homecoming.js'
 import {dungeonView} from './dungeon.js'
 import {companions,nightLights} from './secrets.js'
 import {drawBirds,gusts,pennant} from './weather.js'
-import {newRun,discover,step,DT,terrain,summit,START,W,H,standUp,toggleFlight,teleport,flags,pennants,RESPAWN_TIME} from './climb.js'
+import {newRun,discover,step,DT,terrain,summit,START,W,H,standUp,toggleFlight,teleport,flags,pennants} from './climb.js'
 import {setupAdmin} from './admin.js'
 import {box,drawPlatform,seed,banner} from './stone.js'
 import {knight,openingKnight} from './knight.js'
@@ -30,7 +31,7 @@ function read(key){
 function save(key,value){
   try{localStorage.setItem('cima-'+key,value)}catch{}
 }
-const game={mode:'cell',story:dungeon(),p:newRun(),muted:!!read('mute'),record:read('peak-v2'),touch:matchMedia('(pointer:coarse)').matches}
+const game={mode:'cell',waiting:0,story:dungeon(),p:newRun(),muted:!!read('mute'),record:read('peak-v2'),touch:matchMedia('(pointer:coarse)').matches}
 
 const INTRO_TIME=2.3
 const keys=new Set(), particles=[]
@@ -135,6 +136,7 @@ function action(id){
     game.hudStart=null
     if(id==='menu'){
       game.mode=game.story?'cell':'title'
+      game.waiting=0
       game.titleAge=titleDelay+1
     }else{
       game.mode='play'
@@ -230,16 +232,13 @@ document.addEventListener('visibilitychange',()=>{
 })
 function event(id){
   const {p}=game
-  effect(id)
+  if(id==='wing'||id==='dig'||id==='returnLand')return effect(id)
+  effect(id==='respawn'?(p.deaths%2?'eagle':'burrow'):id)
   if(!p.assisted&&p.peak>game.record){game.record=p.peak;save('peak-v2',p.peak)}
   if(id==='respawn'){
     clearKeys()
     cam=0
     particles.length=0
-    for(let i=0;i<18;i++){
-      particles.push({x:p.x+Math.random()*26-13,y:p.y-Math.random()*26,
-        vx:Math.random()*32-16,vy:-30-Math.random()*46,life:.15+Math.random()*.23})
-    }
     return
   }
   if(p.won){
@@ -276,8 +275,11 @@ function event(id){
 function update(){
   if(game.mode==='pause'||admin.open)return
   time+=DT
+  if(game.mode==='cell'){game.waiting+=DT;return}
   if(game.mode==='vista'||game.mode==='title'){
+    const before=game.titleAge
     game.titleAge+=DT
+    if(before<2.86&&game.titleAge>=2.86)effect('crest')
     if(game.mode==='vista'&&game.titleAge>=titleDelay){
       game.mode='title'
       sync()
@@ -373,8 +375,9 @@ function draw(){
   const progress=leaving?(time-game.opened)/INTRO_TIME:0
   // Compose opaque pixel art at integer coordinates. Fractionally scaled
   // fillRects otherwise leave translucent seams between adjacent pixels.
-  let c=intro?opening:screen
-  if(intro)c.clearRect(0,0,W,H)
+  const returning=game.p.respawning>0
+  let c=intro||returning?opening:screen
+  if(c===opening)c.clearRect(0,0,W,H)
   c.save()
   const shock=game.p.down?Math.max(0,game.p.impact-.10):0
   const shake=Math.round(shock*16*Math.sin(shock*113))
@@ -394,19 +397,8 @@ function draw(){
   drawBirds(c,cam,game.p.elapsed)
   c.globalAlpha=1
   if(intro)openingKnight(c,game.p,time,smooth((progress-.16)/.84))
-  else if(game.p.respawning>0){
-    const remaining=game.p.respawning/RESPAWN_TIME
-    // Pulse the whole silhouette, including overlapping armour plates.
-    const x=Math.round(game.p.x)-48,y=Math.round(game.p.y)-60
-    opening.clearRect(0,0,96,80)
-    opening.save()
-    opening.translate(-x,-y)
-    knight(opening,game.p,time)
-    opening.restore()
-    c.globalAlpha=1-.76*Math.sin(remaining*3*Math.PI)**2
-    c.drawImage(opening.canvas,0,0,96,80,x,y,96,80)
-    c.globalAlpha=1
-  }else knight(c,game.p,time)
+  else if(returning)homecoming(c,game.p,time)
+  else knight(c,game.p,time)
   companions(c,game.p)
   if(game.p.won){
     const age=time-game.arrival
@@ -428,9 +420,14 @@ function draw(){
   c.restore()
   if(intro){
     const pullback=smooth(progress)
-    const zoom=1+(W/480-1)*(1-pullback)
+    const extra=game.mode==='vista' ? .16*(1-smooth((game.titleAge-.7)/2.26)):0
+    const zoom=1+(W/480-1)*(1-pullback)+extra
     const y=Math.round((208*H/270-START)*(1-pullback)+START*(1-zoom))
-    screen.drawImage(c.canvas,0,y,Math.round(W*zoom),Math.round(H*zoom))
+    screen.drawImage(c.canvas,-Math.round(extra*game.p.x),y,Math.round(W*zoom),Math.round(H*zoom))
+    c=screen
+  }else if(returning){
+    const {zoom,pivot}=returnCamera(game.p)
+    screen.drawImage(c.canvas,0,Math.round(pivot*(1-zoom)),Math.round(W*zoom),Math.round(H*zoom))
     c=screen
   }
   for(const [u,v,k] of dust){

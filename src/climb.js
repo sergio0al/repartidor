@@ -2,7 +2,7 @@ import {solid} from './shape.js'
 export const W=640, H=360, START=271, DT=1/120, CHARGE=0.625
 export const BREAK_TIME=1.15
 export const FALL_TIME=.28, RISE_TIME=.38
-export const RESPAWN_TIME=1.05
+export const RESPAWN_TIME=2.35
 const standKeys=new Set(['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'])
 export function standUp(p,key){
   if(!p.down||p.rising||!standKeys.has(key))return false
@@ -259,14 +259,14 @@ export function newRun(){
   return {x:105,y:START,vx:0,vy:0,face:1,on:platforms[0],charge:0,charging:false,
     flying:false,assisted:false,slide:0,protectedTime:0,jumps:0,elapsed:0,impact:0,walk:0,won:false,peak:0,aimTime:0,
     locked:false,air:0,power:0,cracks:{},hard:false,recoil:0,fromY:START,down:false,rising:0,wake:false,
-    groundedTime:0,respawning:0,strike:0,struckAt:-1}
+    groundedTime:0,deaths:0,fallX:0,respawning:0,strike:0,struckAt:-1}
 }
 export function teleport(p,s){
   if(s!==summit&&!flags.includes(s))return false
-  const {elapsed,peak,jumps}=p
+  const {elapsed,peak,jumps,deaths}=p
   const x=s.id===0?105:s.x+Math.floor(s.w/2)
   const next=platforms[s.id+1]
-  Object.assign(p,newRun(),{x,y:s.y,on:s,fromY:s.y,elapsed,jumps,assisted:true,
+  Object.assign(p,newRun(),{x,y:s.y,on:s,fromY:s.y,elapsed,jumps,deaths,assisted:true,
     face:next&&next.x<x?-1:1,peak:Math.max(peak,meters(s.y)),won:s===summit,protectedTime:1})
   return true
 }
@@ -317,6 +317,7 @@ function drop(p,speed){
 }
 export function toggleFlight(p){
   if(p.won)return
+  p.respawning=0
   p.flying=!p.flying
   p.assisted=true
   drop(p,0)
@@ -342,7 +343,19 @@ export function step(p,dir,hold,emit=()=>{},vertical=0){
   if(p.won)return
   const prevTime=p.elapsed
   p.elapsed+=DT
-  p.respawning=Math.max(0,p.respawning-DT)
+  if(p.respawning>0){
+    // Physics stays at the flag while the rescue plays. A held key must
+    // be released before a fresh jump can begin.
+    p.locked=hold
+    const before=p.respawning
+    p.respawning=before<=DT+EPS?0:before-DT
+    const at=seconds=>before>RESPAWN_TIME-seconds&&p.respawning<=RESPAWN_TIME-seconds
+    if(p.deaths%2){
+      if(at(.36)||at(.75)||at(1.14)||at(1.53)||at(1.92))emit('wing')
+    }else if(at(.29)||at(.64)||at(1.07))emit('dig')
+    if(at(1.93))emit('returnLand')
+    return
+  }
   if(p.flying)return fly(p,dir,vertical)
   p.protectedTime=Math.max(0,p.protectedTime-DT)
   p.recoil=Math.max(0,p.recoil-DT)
@@ -430,8 +443,9 @@ export function step(p,dir,hold,emit=()=>{},vertical=0){
   }
   if(p.y>H+37){
     // Return to the flag in the same attempt, retaining time and progress.
-    const {elapsed,peak,jumps,assisted,cracks}=p
-    Object.assign(p,newRun(),{elapsed,peak,jumps,assisted,cracks,locked:hold,respawning:RESPAWN_TIME})
+    const {elapsed,peak,jumps,assisted,cracks,deaths,x}=p
+    Object.assign(p,newRun(),{elapsed,peak,jumps,assisted,cracks,locked:hold,
+      deaths:deaths+1,fallX:x,respawning:RESPAWN_TIME})
     emit('respawn')
     return
   }

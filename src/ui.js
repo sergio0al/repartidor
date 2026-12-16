@@ -186,30 +186,47 @@ function pauseMenu(screen,selection){
   }
 }
 
-// Hold the view for a moment, then bring in the lettering and drop the crown.
-export const titleDelay=2.65
+// Position the lens in the clear centre of the O, including its inner shadow.
+// CROWN starts at column 113 in the 360 px logo, with C and R 27 px each.
+const eyeX=113+2*27+12,eyeY=23.5
+// Chamfer the inner rim so the opening reads as a cut gem in close-up.
+const rim=second.getContext('2d')
+for(let j=0;j<15;j++){
+  const w=Math.min(5,2+j,16-j),y=16+j
+  rim.clearRect(eyeX-w,y,2*w,1)
+  for(const d of [-1,1]){
+    const x=eyeX+(d<0?-w-1:w)
+    box(rim,j<4?'#211530':j>10?'#f4af53':'#793439',x,y)
+    box(rim,j<4?'#824032':j>10?'#ffde87':'#cf7832',x+d,y)
+  }
+}
+export const titleDelay=3.48
 export const playButton=[186,103,108,27]
 const lettering=document.createElement('canvas').getContext('2d')
 lettering.canvas.width=360
 lettering.canvas.height=112
 lettering.imageSmoothingEnabled=false
 function revealTitle(c,age,t,button){
-  if(age<1.1)return
+  if(age<1.04)return
   const b=(...args)=>box(c,...args)
   function fade(start,duration){
     const u=Math.max(0,Math.min(1,(age-start)/duration))
     return u*u*(3-2*u)
   }
-  const first=fade(1.1,.64),last=fade(1.39,.65),crest=fade(1.72,.59)
+  const pull=fade(1.04,1.92),crest=fade(2.62,.66)
+  // Draw at native pixel density all the way through the aperture. Exponential
+  // magnification keeps the last few letters in motion as the title settles.
+  const scale=1.25*68**(1-pull)
+  const centre=fade(1.48,1.43)
+  const x=240+(15+1.25*eyeX-240)*centre
+  const y=135+(35+1.25*eyeY-135)*centre
   const ink=lettering
   ink.clearRect(0,0,360,112)
-  ink.globalAlpha=first
-  ink.drawImage(title,0,Math.round(13*(1-first)))
-  ink.globalAlpha=last
-  ink.drawImage(second,-45,37+Math.round(13*(1-last)),450,65)
+  ink.drawImage(title,0,0)
+  ink.drawImage(second,-45,37,450,65)
   ink.globalAlpha=1
   // Confine the travelling glint to the opaque pixels of the letters.
-  const shine=(age-2.1)%6
+  const shine=(age-3)%6
   if(shine>=0&&shine<.86){
     ink.save()
     ink.globalCompositeOperation='source-atop'
@@ -221,7 +238,11 @@ function revealTitle(c,age,t,button){
     }
     ink.restore()
   }
-  c.drawImage(ink.canvas,60,-2)
+  if(pull<1){
+    const zoom=scale/1.25
+    c.drawImage(second,x-eyeX*scale,y-eyeY*scale,360*scale,52*scale)
+    c.drawImage(title,x-(1.25*eyeX-45)*zoom,y-(37+1.25*eyeY)*zoom,360*zoom,52*zoom)
+  }else c.drawImage(ink.canvas,60,-2)
   if(crest>0){
     c.globalAlpha=crest
     const y=-11-Math.round(19*(1-crest))
@@ -229,6 +250,14 @@ function revealTitle(c,age,t,button){
       c.save()
       c.translate(240,y)
       c.scale(dir,1)
+      const trail=fade(2.61,.71)
+      for(let j=0;j<12;j++){
+        const f=(trail+j*.033)%1
+        const u=Math.round(16+137*(1-f)),v=Math.round(-4+Math.sin(j*13+2*f)*12*(1-f))
+        c.globalAlpha=4*trail*(1-trail)
+        b(j%2?'#ffdf76':'#fffee6',u,v,1+j%4,1+j%2)
+      }
+      c.globalAlpha=crest
       for(let i=0;i<3;i++){
         const width=34-i*9
         b('#34203b',14,i*4-3,width,4)
@@ -262,11 +291,34 @@ function revealTitle(c,age,t,button){
   c.globalAlpha=1
 }
 
+function wakeHint(c,{touch,waiting}){
+  const age=waiting-6
+  c.save()
+  c.globalAlpha=Math.min(1,age*1.6)
+  c.translate(320,329+Math.round(5*Math.max(0,1-age*1.6)))
+  const w=touch?152:240
+  panel(c,-w/2,-15,w,31,'#151329ec','#ad805e')
+  if(!touch){
+    for(const [i,key] of [...'WASD'].entries()){
+      const x=-114+i*26,active=Math.floor(age*3)%10===i
+      const y=active?-9:-11
+      panel(c,x,y,23,23,active?'#90412f':'#16142fe8',active?'#fff5b5':'#c6af8e')
+      label(c,key,x+12,y+4,'#ffecb4',2)
+    }
+  }
+  label(c,touch?'TOCA PARA LEVANTARTE':'PARA LEVANTARTE',touch?0:55,-4,'#fff0c1',1)
+  c.restore()
+}
+
 export function renderUI(c,game,t,buttons,hover){
   const {p,mode,muted,record}=game
   const {width,height}=c.canvas
   pauseLayer.canvas.hidden=mode!=='pause'
-  if(mode==='celebrate'||mode==='cell')return
+  if(mode==='cell'){
+    if(game.waiting>6)wakeHint(c,game)
+    return
+  }
+  if(mode==='celebrate')return
   const b=(...args)=>box(c,...args)
   const button=(id,x,y,w,h,txt)=>{
     const hot=hover===id

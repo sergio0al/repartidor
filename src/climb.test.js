@@ -165,11 +165,37 @@ test('Caer al vacío devuelve al caballero a la bandera sin interrumpir la parti
   assert.equal(p.vx,0)
   assert.equal(p.vy,0)
   assert.ok(p.assisted&&p.elapsed>0&&p.jumps===7&&p.peak===68)
+  tick(p,Math.ceil(RESPAWN_TIME/DT))
+  assert.equal(p.respawning,0)
   tick(p,max,1,true)
   while(!p.on)step(p,0,false)
   assert.equal(p.on,platforms[1])
-  tick(p,Math.ceil(RESPAWN_TIME/DT))
-  assert.equal(p.respawning,0)
+})
+test('El águila y la salida de la tierra se alternan solo al caer al vacío',()=>{
+  const p={...newRun(),jumps:11,peak:127}
+  for(const [index,x] of [180,380,612].entries()){
+    const events=[],old=p.elapsed
+    Object.assign(p,{x,y:H+40,on:null,vy:350})
+    const update=()=>step(p,-1,true,id=>events.push(id))
+    update()
+    assert.equal(p.deaths,index+1)
+    assert.equal(p.fallX,x)
+    assert.equal(p.respawning,RESPAWN_TIME)
+    for(let i=0;i<Math.round(RESPAWN_TIME/DT);i++)update()
+    assert.equal(p.respawning,0)
+    assert.equal(p.x,newRun().x)
+    assert.equal(p.on,platforms[0])
+    assert.equal(p.jumps,11)
+    assert.equal(p.peak,127)
+    assert.ok(p.elapsed>old+RESPAWN_TIME)
+    assert.equal(events.filter(id=>id==='wing').length,index===1?0:5)
+    assert.equal(events.filter(id=>id==='dig').length,index===1?3:0)
+    assert.equal(events.at(-1),'returnLand')
+    tick(p,max,0,true)
+    assert.ok(!p.charging&&p.locked&&p.jumps===11)
+    tick(p,1)
+  }
+  assert.equal(newRun().deaths,0)
 })
 test('Un salto de vuelta a la plataforma anterior no derriba al caballero',()=>{
   for(const n of [20,40,60,max]){

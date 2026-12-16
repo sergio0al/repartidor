@@ -1,10 +1,10 @@
 # The Impossible Crown
 
-Un caballero atraviesa las ruinas de una fortaleza para recuperar la corona que flota sobre las nubes. El recorrido tiene 142 plataformas y la cima está a 1.676 metros. Si caes puedes aterrizar en salientes inferiores. Si caes al vacío, reapareces junto a la bandera sin perder el tiempo acumulado, los saltos ni la altura máxima.
+Un caballero atraviesa las ruinas de una fortaleza para recuperar la corona que flota sobre las nubes. El recorrido tiene 142 plataformas y la cima está a 1.676 metros. Si caes puedes aterrizar en salientes inferiores. Si caes al vacío, reapareces junto a la bandera sin perder el tiempo acumulado, los saltos ni la altura máxima. En la primera caída, un águila te lleva de vuelta. En la siguiente, sales de la tierra. Las dos animaciones se alternan durante la partida. Al aterrizar, suelta espacio antes de cargar el siguiente salto.
 
 ## Jugar
 
-Ejecuta `npm ci` y después `npm run dev`. Abre la dirección de Vite en el navegador. Pulsa una tecla, haz clic o toca la pantalla para despertar al caballero.
+Ejecuta `npm ci` y después `npm run dev`. Abre la dirección de Vite en el navegador. Pulsa una tecla, haz clic o toca la pantalla para despertar al caballero. Tras seis segundos de espera aparece una pista de movimiento.
 
 | Acción | Control |
 | --- | --- |

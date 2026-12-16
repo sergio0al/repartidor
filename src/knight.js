@@ -64,6 +64,11 @@ const run=[
 ]
 const mix=(a,b,q)=>a.map((v,i)=>v+(b[i]-v)*Math.max(0,Math.min(1,q)))
 function pose(p,t){
+  if(p.carried){
+    const kick=2*Math.sin(t*8)
+    return [0,0,0,1,-5,-2+kick,4,-2-kick,-10,-20,10,-20]
+  }
+  if(p.climbingOut)return [-2,3,4,0,-6,0,6,-3,-9,-6,12,-7]
   if(p.flying)return mix(apex,rising,.35-p.vy/640+.1*Math.sin(t*5))
   if(p.down){
     if(p.rising>0)return mix(land,idle,(p.rising/RISE_TIME-.62)/.38)
@@ -209,6 +214,10 @@ function fallen(c,p,t){
     }
   }
   return true
+}
+export function grasp(c,x,y){
+  limb(c,x,y+11,x,y+1)
+  sprite(c,x-2,y-2,fist,palette)
 }
 export function knight(c,p,t){
   const b=(...args)=>box(c,...args)

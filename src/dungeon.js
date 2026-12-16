@@ -77,16 +77,140 @@ function windowArch(x,y){
   }
   cache.globalAlpha=1
 }
+function ivy(x,y,length){
+  let u=x
+  for(let i=0;i<length;i++){
+    if(i%3===0)u+=rand(3)-1
+    b('#17243c',u,y+i,2,2)
+    if(i%4!==0)continue
+    const d=i%8?1:-1
+    const k=rand(2)
+    b('#112039',u+2*d-2,y+i,5,4)
+    b('#1e4345',u+2*d-2,y+i,5,3)
+    b(k?'#45805b':'#31635b',u+2*d-1,y+i,3,2)
+    b(k?'#8fbd5c':'#55936b',u+3*d,y+i)
+    b('#183544',u+3*d,y+i+3,1,2)
+  }
+}
+// Set a tiny view of the ridge deep in the embrasure.
+function lancet(x,y){
+  const r=16
+  for(let j=0;j<4;j++)for(const d of [-1,1]){
+    const u=d<0?x-r-9:x+r+1
+    brick(u,y+15+8*j,9,8,d<0?3:4)
+    b(d<0?'#ab7776':'#f6b079',u+(d<0?8:0),y+16+8*j,1,6)
+  }
+  for(let i=-25;i<=25;i++){
+    const v=Math.round(25-Math.sqrt(625-i*i))
+    b(stone[0],x+i,y-9+v,1,26-v)
+    for(let j=0;j<10;j++){
+      const a=i/25,h=y-9+v+j
+      const u=x+Math.round(i-a*j*.4)
+      b(stone[j===0?5:j>7?2:3],u,h,1,2)
+    }
+  }
+  for(let i=-4;i<=4;i++){
+    const a=i*Math.PI/9
+    for(let k=17;k<=25;k++){
+      const u=x+Math.round(Math.sin(a)*k),v=y+16-Math.round(Math.cos(a)*k)
+      b(stone[1],u,v,1,2)
+      b(stone[4],u+1,v)
+    }
+  }
+  brick(x-4,y-10,9,11,5)
+  b('#472d43',x-2,y-8,5,6)
+  for(let i=-2;i<=2;i++)b('#ecab67',x-2+Math.abs(i),y-5+i,5-2*Math.abs(i))
+  for(let i=-r;i<=r;i++){
+    const h=r-Math.round(Math.sqrt(r*r-i*i))
+    b(stone[0],x+i,y+h,1,47-h)
+    if(Math.abs(i)>14)continue
+    for(let j=h+3;j<46;j++){
+      const cols=['#5559ad','#817fd8','#c48ac8','#fd9596','#ffb276','#ffdc8d','#fff3bd']
+      b(cols[Math.min(6,Math.floor(j/5))],x+i,y+j)
+    }
+    const ridge=38+Math.floor(Math.sin(i*.4)*2+Math.abs(i+3)*.35)
+    b('#d8808b',x+i,y+ridge-4,1,50-ridge)
+    b('#7a537b',x+i,y+ridge-1,1,47-ridge)
+    if(i<-5)b('#483b67',x+i,y+43+Math.round(i*.4),1,3-Math.round(i*.4))
+  }
+  for(const [u,v,w] of [[-8,13,10],[4,20,11],[-12,23,11],[8,16,5],[-10,15,5]]){
+    b('#ffd2af',x+u,y+v,w)
+    b('#ffb1a1',x+u+1,y+v-1,Math.floor(w*.5))
+  }
+  for(const [u,v] of [[5,25],[10,30],[2,34]]){
+    b('#65517b',x+u-1,y+v,4,43-v)
+    b('#ba6d7f',x+u-1,y+v,1,42-v)
+    for(let k=0;k<6;k++)b('#473b6b',x+u-Math.floor(k/2),y+v-6+k,1+2*Math.floor(k/2))
+    b('#ffbb78',x+u,y+v+1,1,3)
+  }
+  for(const i of [-10,-3,4,11]){
+    const h=r-Math.round(Math.sqrt(r*r-i*i))
+    b('#221d3c',x+i-1,y+h,3,46-h)
+    b('#865466',x+i-1,y+13,1,32)
+    b('#f2916b',x+i+1,y+27,1,16)
+  }
+  for(const v of [17,39]){
+    b('#211a31',x-16,y+v,33,3)
+    b('#b57166',x-14,y+v,29)
+    for(const i of [-10,-3,4,11])b('#ffc678',x+i,y+v)
+  }
+  brick(x-28,y+46,57,6,4)
+  b('#ffae70',x-16,y+46,33)
+  b('#ffdfa3',x-12,y+46,16)
+  for(const u of [-21,20])brick(x+u-3,y+52,7,5,3)
+  ivy(x+22,y+3,23)
+  ivy(x+26,y+12,24)
+  ivy(x-23,y+46,10)
+}
+function sunbeams(c,t){
+  glow(c,146,363,54,'#ffb56650')
+  // Each shaft starts in a gap between bars and ends on the floor.
+  for(const i of [-9,-2,5,12]){
+    for(let j=0;j<53;j++){
+      const u=146+i-j*1.17
+      const v=367+j
+      const w=4+Math.floor(j*.1)
+      c.globalAlpha=(.16+.022*Math.sin(t*1.6+i))*(1-j/85)
+      box(c,'#ffda88',u,v,w)
+      box(c,'#ffe7b0',u,v,1)
+    }
+    for(let j=0;j<7;j++){
+      const a=(t*.15+j/7+i+15)%1
+      const x=146+i-59*a+Math.sin(j*13+t)*3
+      c.globalAlpha=Math.sin(Math.PI*a)**2
+      box(c,'#fff6b8',x,368+a*51,1+(j%5===0))
+    }
+  }
+  c.globalAlpha=1
+  glow(c,88,413,31,'#ffb65c39')
+}
+function tapestry(x,y){
+  for(let i=-14;i<=14;i++){
+    const n=Math.abs(i)
+    const h=57-Math.round(n*.61)-rand(5)-(i===-6||i===8?6:0)
+    b('#160f25',x+i,y,1,h+1)
+    b(n===14?'#32172a':n===12?'#ad6746':i<-9||i>4&&i<9?'#521632':'#7d2137',x+i,y,1,h)
+    b('#bd6b47',x+i,y+48-Math.round(n*.62))
+  }
+  for(let i=-9;i<=9;i++){
+    const n=9-Math.abs(i)
+    for(const sign of [-1,1])b('#db884e',x+i,y+31+sign*n,1,2)
+  }
+  sprite(cache,x-5,y+29,['g....y....g','gg..gyg..gg','.yggyyyggy.','.yyyyyyyyy.','..ggggggg..','..yyyyyyy..'],{g:'#ae613d',y:'#ffb95f'})
+  b('#160f25',x-18,y,37,4)
+  b('#cf8b5a',x-18,y+1,37)
+}
+
 // The same tally marks are mentioned when the old man recognises the cell.
 function cellDetails(){
   for(let group=0;group<3;group++){
-    const x=89+group*15
+    const x=60+group*15
     for(let i=0;i<4;i++){
       const u=x+i*3
-      b('#16152b',u,381,2,9)
-      b('#918394',u,382+rand(2),1,6)
+      b('#16152b',u,376,2,9)
+      b('#918394',u,377+rand(2),1,6)
     }
-    for(let i=0;i<13;i++)b('#ada0a4',x-1+i,388-Math.floor(i/2))
+    for(let i=0;i<13;i++)b('#ada0a4',x-1+i,383-Math.floor(i/2))
   }
   // Old straw pallet, a chipped jug and iron shackles.
   for(let i=0;i<72;i++){
@@ -98,7 +222,7 @@ function cellDetails(){
     '.#laabb#..#.','#laaabbb#.#.','#laaabbdb##.','#aaabbbdd#..',
     '#ababdbdd#..','#abbdbddd#..','.#bbdbdd#...','..#dddd#....','..######....'
   ],{'#':stone[0],l:'#bd8562',a:'#86524a',b:'#593949',d:'#372637'})
-  for(const [x,y] of [[43,354],[121,354],[523,216]]){
+  for(const [x,y] of [[112,333],[523,216]]){
     for(let i=0;i<36;i++){
       const a=i*Math.PI/18
       b('#100f22',x+Math.cos(a)*6-1,y+10+Math.sin(a)*6-1,4,4)
@@ -198,7 +322,7 @@ function walls(){
   for(let row=0;row<32;row++){
     for(let x=-rand(29);x<630;x+=33)brick(x,row*17,33,17,rand(3)?2:3)
   }
-  for(const x of [9,224,381,550,619]){
+  for(const x of [35,224,381,550,619]){
     b('#100d22aa',x-22,0,43,470)
     for(let y=0;y<460;y+=20){
       brick(x-14,y,29,20,3)
@@ -207,10 +331,9 @@ function walls(){
       if(y%100===0)brick(x-19,y,39,9,4)
     }
   }
-  windowArch(175,281)
-  chain(121,311,42)
+  chain(112,278,54)
   windowArch(461,168)
-  for(const [x,y,len] of [[43,275,78],[57,245,80],[205,230,92],[314,189,94],[329,198,62],[523,103,112]])chain(x,y,len)
+  for(const [x,y,len] of [[20,259,92],[195,244,117],[205,230,92],[314,189,94],[329,198,62],[523,103,112]])chain(x,y,len)
   for(let i=0;i<44;i++){
     const x=rand(605),y=rand(410)
     for(let j=0;j<7+rand(14);j++){
@@ -221,6 +344,8 @@ function walls(){
   }
   machinery()
   b('#08091d45',0,0,638,540)
+  tapestry(74,310)
+  lancet(146,331)
   for(const [i,s] of stairs.entries()){
     const end=s.end
     for(let y=s.y;y<540;y+=16){
@@ -233,10 +358,28 @@ function walls(){
       b('#d5b39a',x+1,s.y,w-2)
       b('#fff0be',x+2,s.y,rand(8)+2)
     }
-    for(let j=0;j<23;j++){
+    // Copper ties and stepped coping repeat the trim of the mountain ruins.
+    for(let x=s.x;x<end;x+=12){
+      const size=Math.min(12,end-x)
+      b('#29243f',x,s.y+14,size,4)
+      b('#72627b',x,s.y+14,size-1)
+      b('#433c5b',x+1,s.y+15,size-2,2)
+      if((x-s.x)%60!==12)continue
+      b('#1c152f',x-1,s.y+5,9,14)
+      b('#925044',x,s.y+6,7,12)
+      b('#de8c55',x,s.y+6,7,2)
+      for(const v of [9,15])b('#ffc774',x+2,s.y+v,2,2)
+    }
+    for(let j=0;j<14;j++){
       const x=s.x+rand(Math.min(140,end-s.x-4))
       b('#15142b',x,s.y-1,2+rand(4),2)
       b('#786477',x,s.y-2,3)
+    }
+  }
+  for(const {x,y,end} of stairs){
+    for(let j=x+26;j<Math.min(end-8,x+168);j+=53){
+      ivy(j,y+5,12+rand(12))
+      ivy(j+5,y+5,7+rand(6))
     }
   }
   cellDetails()
@@ -267,117 +410,146 @@ function walls(){
 }
 walls()
 
-function torch(c,x,y,t){
-  const flame=t*13+x
-  glow(c,x,y-6,79+Math.round(4*Math.sin(flame)),'#ff8536a6')
-  box(c,'#100d24',x-7,y+8,15,12)
-  box(c,'#583340',x-6,y+9,13,9)
-  box(c,'#a06448',x-5,y+9,11)
-  for(const d of [-5,5])box(c,'#ffb759',x+d,y+12,1,2)
-  box(c,'#100d24',x-3,y,6,23)
-  box(c,'#a45232',x-1,y,2,20)
-  for(let j=6;j<19;j+=5){
-    box(c,'#27172b',x-3,y+j,7,3)
-    box(c,'#fa9840',x-2,y+j,5)
-  }
-  for(let i=0;i<5;i++){
-    box(c,i===0?'#ffe383':i<3?'#a5643b':'#241625',x-7+i,y+i,15-2*i)
-  }
-  for(let i=1;i<=17;i++){
-    const w=Math.round((17-i)/3)
-    const u=x+Math.sin(flame+i*.39)*i*.18
-    box(c,'#fc5321',u-w,y-i,2*w+1)
-    if(i<14)box(c,'#ffbb36',u-w+1,y-i,2*w-1)
-    if(i<9)box(c,'#fffac4',u-2,y-i,5)
-  }
-  for(let i=0;i<5;i++){
-    const u=(t*27+i*8)%39
-    box(c,'#ffbd50',x+Math.sin(u*.32+i)*4,y-8-u,1,2)
-  }
+// Four offset tongues share a coal bed. Their silhouettes change independently.
+const fire={
+  '#':'#15132c',d:'#372039',r:'#803139',c:'#cb5534',o:'#ff822c',
+  b:'#565176',g:'#dda453',y:'#ffcf47',w:'#fff8b6',h:'#fffdec'
 }
-// An old traveller leaning on a knotted stick. His head hangs below the
-// hump of the mantle. The hands, the staff and the boots stay planted.
+const iron=[
+  '...rrr...rr...rrr...',
+  '..#cyy###oo###yyc#..',
+  '.#ggggyyyyyyyygggg#.',
+  '.#rcccrcrccrcrcccr#.',
+  '..#dr#dd#dd#dd#rd#..',
+  '..#gb#co#yc#oc#bg#..',
+  '...#r#rc#or#cr#r#...',
+  '...#db#c#cc#c#bd#...',
+  '....#d########d#....',
+  '....#gggggggggg#....',
+  '.....#rrrccrrr#.....',
+  '......##dddd##......',
+  '.......#gbbr#.......',
+  '.......#drrd#.......',
+  '........#gd#........',
+  '........#rd#........',
+  '.........##.........'
+]
+function torch(c,x,y,t){
+  const frame=Math.floor(12*t)+x
+  const f=.5+.3*Math.sin(frame*.93)+.2*Math.sin(frame*.47)
+  glow(c,x,y-7,57+6*f,'#ff59258c')
+  glow(c,x,y-5,24+3*f,'#ff9b245c')
+  for(const [u,h,w,lean] of [[-4,12,4,-1],[4,14,4,1],[0,20,5,0],[1,11,3,-1]]){
+    const phi=frame*.56+u*5
+    const height=h+Math.round(3*Math.sin(phi*.66))
+    for(let j=0;j<height;j++){
+      const a=j/height
+      const k=Math.round(w*(1-a)**.78)
+      const dx=x+u+Math.round(a*(lean*3+2.6*Math.sin(phi-a*5)))
+      box(c,fire.c,dx-k,y-j,2*k+1)
+      if(k>0)box(c,fire.o,dx-k+1,y-j,2*k-1)
+      if(k>1)box(c,fire.y,dx-k+2,y-j,2*k-3)
+      if(k>2)box(c,fire.w,dx-k+3,y-j,2*k-5)
+    }
+  }
+  for(let j=0;j<10;j++){
+    const n=Math.floor((10-j)/2),u=x+Math.sin(frame+j*.5)
+    box(c,fire.w,u-n,y-j,2*n+1)
+    if(n>1)box(c,fire.h,u-n+1,y-j,2*n-1)
+  }
+  for(let i=0;i<8;i++){
+    const u=(t*(21+i)+i*13)%31
+    box(c,u>23?fire.c:i%2?fire.y:fire.o,x+Math.sin(i*9+u*.14)*8,y-6-u,1,1+(i%3===0))
+  }
+  sprite(c,x-10,y-2,iron,fire)
+}
+// The same ink and three cold highlights as the knight's armour, with warmer
+// half-tones for skin, the torn hood and the leather pack.
 const sageColors={
-  '#':'#231e30',d:'#372e39',b:'#50403f',m:'#725746',l:'#997552',
-  h:'#b89871',r:'#754338',k:'#99644e',f:'#c48f6c',a:'#e0b18a',
-  s:'#827880',w:'#b7afa2',y:'#ece0bd',v:'#45403e',o:'#646047',u:'#888461'
+  '#':'#15132c',s:'#393755',b:'#586089',l:'#93aaca',a:'#cde3ed',w:'#ffffeb',
+  p:'#ffdeb0',f:'#f4ac74',r:'#bd6650',d:'#572e41',m:'#92513d',h:'#cf8050',
+  g:'#ec983c',y:'#ffdb65',v:'#203149',o:'#365269',u:'#5e8885',e:'#96b49c'
 }
 const mantle=[
-  '...........######..........',
-  '.........##hhhlll##........',
-  '........#hlmlmmmlll#.......',
-  '.......#lmmmbbbmmmlm#......',
-  '......#lmmbdddbbmmlmm#.....',
-  '.....#lmmbddbbbmmbbblm#....',
-  '....#lmmbbmbbmmmddbbbm#....',
-  '...#llmbmmmlmlmbbmmmmm#....',
-  '...#lmmmlhlmmbbmbmmmmmb#...',
-  '..#lmlllmmmbbmmbbmlmbbb#...',
-  '..#lmmmbbbdbbmbbmlmmmbb#...',
-  '..#bbdddddmmlmbblmmmbbb#...',
-  '..#ddvvvoobmmbdmlmbbmmmb#..',
-  '..#dvvouuobbbdbmmmbbdmbb#..',
-  '.#dmvuoovvbdvdbmbbbmmdbb#..',
-  '.#dbvvovvbdvovdbdbmmbdbb#..',
-  '.#ddbbvbddvooovddbbbdbdd#..',
-  '.#bbbdbddvouovvbbddbdvvd#..',
-  '.#mmmdbdvooovvvomdbdvoov#..',
-  '.#bllmmlmmbbbbbmlmlmmmlb#..',
-  '.#vdbbblhlmlmlmbbmbbdbbv#..'
+  '.......########......',
+  '.....##hhhhhmmm##....',
+  '....#hhmmmddmmmhm#...',
+  '...#hmmd####ddmmhm#..',
+  '..#hmm##eeuu##ddmm#..',
+  '..#md#eeuuuooo##dm#..',
+  '.#md#euuooooovu#dd#..',
+  '.#dd#uoovvvvvvuo###..',
+  '.#d#ooovv#vvovvoo#...',
+  '..##oovv##vvoovvu#...',
+  '...##vv##vvoouvvoo#..',
+  '...#v##uvvoouuvvoo#..',
+  '..#ovvooovoouoovvo#..',
+  '..#uovuoovoooodddv#..',
+  '..#oovuoovooodhhmd#..',
+  '.#uovvoovvoovdmmhdv#.',
+  '.#oovvoovvovvddmdvv#.',
+  '.#ovvvoovvvovvvdvvv#.',
+  '#vv#vvovv#vovv#v#vvv#',
+  '###.##vv#.####.#.##v#',
+  '......##...........##'
 ]
-const rags=[
-  '...#vvvmvdbddvvvooobddvv#...',
-  '...#vovbvdbddvvoovvbddov#...',
-  '...#oovmvvbdbovvvvdbddov#...',
-  '..#uovvmvdbdoovvkrrkddvvd#..',
-  '..#oovbmddbdoovvrbrkddovv#..',
-  '..#ovvbmdvbdoovvkrkkdvovd#..',
-  '.#vovdbmdvdvoovvvvbddvovd#..',
-  '.#ovvdbddvdovvddvobddvovv#..',
-  '.#ovvdb#dvvoov#dvobddvvovd#.',
-  '#vv#vd##dvovvd#dvvd#dvvo#d#.',
-  '.##.##..#vvvd#.###..#vvv##..',
-  '.........#vd#........#v#....'
+const oldFace=[
+  '.....#######.....',
+  '...##wwwwwaa##...',
+  '..#wwaaallwaaw#..',
+  '.#waappppfflaaw#.',
+  '.#apppfffffrlaa#.',
+  '.#pffrrffrrrall#.',
+  '.#wwwwaaf#ffraw#.',
+  '#waaaaall#rf#al#.',
+  '.###s###frff#ll#.',
+  '.#f##fffr#rr#lb#.',
+  '#pffrrr#wwaall#..',
+  '#fffr#wwwaallb#..',
+  '.###wwwwaallb#...',
+  '..#aaal##llb#....',
+  '.#awwwaalllb#....',
+  '.#wwwaaalbb#.....',
+  '#awwallaalb#.....',
+  '#aallllbb#.......',
+  '.#llb#lb#........',
+  '.#lb#.##.........',
+  '..##.............'
 ]
-const face=[
-  '......#####.....',
-  '....##yyyww##...',
-  '...#yyaaffyww#..',
-  '..#waafffkkwws#.',
-  '..#afkkffffwsw#.',
-  '..#ayyyyfkfwsw#.',
-  '.#fywwsffkakww#.',
-  '.#ak##fkffkfws#.',
-  '#aafffkffkkws#..',
-  '.#kkwwwwffsw#...',
-  '..#yyywwwwsw#...',
-  '..#dssywwss#....',
-  '.#wwwwywssw#....',
-  '.#wyywwswss#....',
-  '#swwywwsw##.....',
-  '.#ywwssw#.......',
-  '.#wwssw#........',
-  '#ws#ws#.........',
-  '.#..##..........'
+const oldBoot=['..#######','..#mdssb#','..#hmmdd#','.##rddmd#','#hmmdddd#','#########']
+const sleeve=[
+  '..........####...',
+  '...####.##eeuu#..',
+  '.##yay###uuuuoo#.',
+  '#ppfry#huoouoov#.',
+  '#fffrg#mooooovv#.',
+  '.#rr#d#mvvvvvv#..',
+  '..#####d#vvv##...',
+  '.......#####.....'
 ]
-function sage(c,t){
-  const x=764,y=260
-  const bob=Math.round(.65*Math.sin(t*2))
-  box(c,'#17102499',x-15,y,32,2)
-  for(const u of [-8,6]){
-    sprite(c,x+u-5,y-7,['...#bbbd#','...#mmbb#','...#bbbd#','..#mlmbd#','..#mbbmb#','.#mmmbbd#','#########'],sageColors)
+function sage(c,t,talking){
+  const x=762,y=260
+  const bob=Math.round(.63*Math.sin(t*2.7))
+  const nod=talking?Math.round(.7*Math.sin(t*5)):0
+  const draw=(u,v,rows)=>sprite(c,x+u,y+v,rows,sageColors)
+  box(c,'#17102499',x-17,y,31,2)
+  for(const u of [-12,2])draw(u,-6,oldBoot)
+  draw(-10,-25+bob,mantle)
+  draw(2,-26+bob,[
+    '.######..','#hhhhmm#.', '#mdddmhm#','#hmmmmdd#','#hhgygmm#','#dmgggmd#','#dmmdmmd#','#dmmmmmd#','.#######.'
+  ])
+  draw(-13,-21+bob,['.##.........##..','#hm#########hm#.','#ghhhmmmmmmhmd#.','.##hhhghhhmmd#..','...###yyg###....','.....#mg#.......','......##........'])
+  for(let i=0;i<24;i++){
+    const u=x-17-Math.floor(i/7)+(i>12&&i<17?1:0)
+    box(c,'#15132c',u-1,y-24+i,3)
+    box(c,i%5?'#92513d':'#cf8050',u,y-24+i)
   }
-  sprite(c,x-13,y-17,rags,sageColors)
-  sprite(c,x-12,y-35+bob,mantle,sageColors)
-  sprite(c,x-19,y-31+bob,face,sageColors)
-  if(t%4<.16)box(c,sageColors.k,x-15,y-24+bob,2)
-  for(let i=0;i<25;i++){
-    const u=x-20-Math.floor(i/6)+(i>12&&i<17?1:0)
-    box(c,'#302334',u-1,y-25+i,3)
-    box(c,i%5?'#865b3f':'#bd9062',u,y-25+i)
-  }
-  sprite(c,x-24,y-26,['..#####','.#hmlmb#','#lmbbb#','.#bd##'],sageColors)
-  sprite(c,x-23,y-17,['..#####.....##..','.#aafff####oll#.', '#fkkfkkmommuoov#','.#ffkkbvvvoovvv#','..#######vvvvv#.','.........#####..'],sageColors)
+  draw(-21,-25,['..#####','.#hghhm#', '#hmddmd#','#md###d#','.##..##.'])
+  draw(-20,-17,sleeve)
+  const head=-35+bob+nod
+  draw(-16,head,oldFace)
+  if(t%3.8<.16)box(c,sageColors.f,x-13,y+head+9,3)
+  if(talking&&Math.sin(t*19)>.12)box(c,sageColors['#'],x-9,y+head+14,2)
 }
 const world=document.createElement('canvas').getContext('2d')
 world.canvas.width=cache.canvas.width
@@ -387,11 +559,11 @@ export function dungeonView(c,state,t,sky){
   const {p,age,phase,index}=state
   const stand=phase==='rise'?smooth((age-.56)/(riseTime-.56)):1
   const near=phase==='talk'?1:phase==='leave'?1-smooth(age/.8):phase==='meet'?smooth(age/.62):0
-  const width=Math.round(192+stand*248-near*188)
+  const width=Math.round(220+stand*220-near*188)
   const height=Math.round(width*9/16)
-  const x=Math.round(17*(1-stand)+stand*Math.max(0,p.x-132)+near*36)
+  const x=Math.round(4*(1-stand)+stand*Math.max(0,p.x-132)+near*36)
   const foot=state.ground
-  const y=Math.round(foot-height*(.82-.10*stand-.13*near))
+  const y=Math.round(foot-height*(.81-.09*stand-.13*near))
   world.clearRect(0,0,world.canvas.width,world.canvas.height)
   if(sky.naturalWidth)world.drawImage(sky,547,9,710,399)
   world.drawImage(cache.canvas,0,0)
@@ -406,7 +578,8 @@ export function dungeonView(c,state,t,sky){
       box(world,'#ffeaa0',stairs[2].x+burst*(10+i*2),p.y-17+(i-5)*burst*6,2,2)
     }
   }
-  for(const u of [[31,381],[257,322],[417,238],[596,213]])torch(world,...u,t)
+  if(x<205)sunbeams(world,t)
+  for(const u of [[35,374],[224,320],[415,235],[619,204]])torch(world,...u,t)
   for(let i=0;i<97;i++){
     const u=(i*41+t*3)%680,v=128+(i*79+t*6)%296
     world.globalAlpha=.5+.4*Math.sin(t*2+i)
@@ -414,7 +587,7 @@ export function dungeonView(c,state,t,sky){
   }
   world.globalAlpha=1
   if(x+width>630)glow(world,660,212,105,'#ffecada3')
-  if(x+width>720)sage(world,t)
+  if(x+width>720)sage(world,t,phase==='talk')
   if(phase==='rise')wakeKnight(world,p,t,age/riseTime)
   else knight(world,p,t)
   if(phase==='climb'&&p.on){
@@ -432,5 +605,14 @@ export function dungeonView(c,state,t,sky){
   }
   c.imageSmoothingEnabled=false
   c.drawImage(world.canvas,x,y,width,height,0,0,c.canvas.width,c.canvas.height)
+  if(stand<1){
+    const shade=c.createRadialGradient(264,193,78,300,163,362)
+    shade.addColorStop(0,'#09072300')
+    shade.addColorStop(.64,'#0907233d')
+    shade.addColorStop(1,'#08071ce0')
+    c.globalAlpha=1-stand
+    box(c,shade,0,0,640,360)
+    c.globalAlpha=1
+  }
   if(phase==='leave')box(c,'rgba(255,244,208,'+smooth((p.x-890)/56)+')',0,0,640,360)
 }
