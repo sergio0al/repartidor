@@ -420,7 +420,8 @@ export function renderUI(c,game,t,buttons,hover){
     if(game.ghost){
       panel(c,135,136,210,21,'#141932eb','#7de5f4')
       ghostBadge(c,143,141)
-      label(c,'MODO FANTASMA   '+clockText(game.ghost.track.ticks*DT),248,143,'#abfbff')
+      const title=game.demo?'FANTASMA DE PRUEBA':'MODO FANTASMA'
+      label(c,title+'   '+clockText(game.ghost.track.ticks*DT),248,143,'#abfbff')
       button('menu',...backButton,'VOLVER AL MENÚ')
     }
     c.restore()
@@ -433,10 +434,11 @@ export function renderUI(c,game,t,buttons,hover){
       panel(c,88,8,90,22,'#1b1934e8')
       label(c,'VUELO',133,15,'#99f6ff')
     }else if(game.ghost){
-      panel(c,88,8,157,22,'#151931e8','#8ee9fa')
+      panel(c,88,8,game.demo?200:157,22,'#151931e8','#8ee9fa')
       ghostBadge(c,95,13)
       label(c,clockText(p.elapsed),112,15,'#fff5cc',1,false)
       label(c,'/ '+clockText(game.ghost.track.ticks*DT),176,15,'#8efaff',1,false)
+      if(game.demo)label(c,'PRUEBA',261,15,'#ffda7c')
     }
 
   }else if(mode==='play'){
@@ -449,9 +451,11 @@ export function renderUI(c,game,t,buttons,hover){
     panel(c,122,28,236,202,'#17132ef5')
     crest(c,240,29)
     label(c,'VICTORIA',240,50,'#ffda7c',2)
-    const message=game.unlocked?'MODO FANTASMA DESBLOQUEADO':game.newBest?'NUEVO RÉCORD DE TIEMPO':'LA CORONA ES TUYA.'
+    const message=game.demo?'PRUEBA COMPLETADA SIN GUARDAR':
+      game.unlocked?'MODO FANTASMA DESBLOQUEADO':game.newBest?'NUEVO RÉCORD DE TIEMPO':'LA CORONA ES TUYA.'
     label(c,message,240,77,game.newBest?'#8efaff':'#ffe7a4')
-    label(c,'CIMA  '+meters(p.y)+' M    RÉCORD  '+record+' M',240,106)
+    const reference=game.demo?'SOMBRA  '+clockText(game.ghost.track.ticks*DT):'RÉCORD  '+record+' M'
+    label(c,'CIMA  '+meters(p.y)+' M    '+reference,240,106)
     label(c,p.jumps+(p.jumps===1?' SALTO    ':' SALTOS    ')+clockText(p.elapsed),240,121)
     if(game.best&&!p.assisted){
       const text=game.best.sessionOnly?'FANTASMA SOLO EN ESTA SESIÓN':'MEJOR TIEMPO  '+clockText(game.best.ticks*DT)

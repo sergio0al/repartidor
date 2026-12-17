@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {flags,teleport,RESPAWN_TIME,RETURN_LAND} from './climb.js'
 import {gallop,dismount} from './gallop.js'
 import {newTrack,recordInput,newGhost,advanceGhost,finishRun,loadBest,clockText} from './ghost.js'
+import {demoTrack} from './ghost-demo.js'
 import {menuLayout,moveSelection,menuFrame} from './menu.js'
 import {command} from './admin.js'
 import {newRun,discover,step,platforms,summit,meters,DT,CHARGE,leftAt,missing,BREAK_TIME,W,H,HEIGHT,RADIUS,terrain,walls,birds,birdAt,START,overlaps,toggleFlight,standUp,RISE_TIME,FALL_TIME} from './climb.js'
@@ -166,10 +167,21 @@ test('Se puede subir todo el recorrido y la sombra reproduce incluso los cuatro 
     assert.ok(p.won&&!p.assisted)
     assert.equal(p.peak,meters(summit.y))
     assert.equal(p.jumps,route.length)
+    if(delay===0)assert.deepEqual(track,demoTrack)
     const ghost=newGhost(JSON.parse(JSON.stringify(track)))
     for(let i=0;i<track.ticks;i++)advanceGhost(ghost)
     assert.deepEqual(ghost.p,p)
   }
+})
+test('La consola ofrece una sombra de prueba que llega a la corona sin ayudas',()=>{
+  assert.deepEqual(command('fantasma'),{ghostDemo:true})
+  assert.deepEqual(command(' /GHOST '),{ghostDemo:true})
+  assert.match(command('ayuda').message,/fantasma/)
+  const ghost=newGhost(demoTrack)
+  for(let i=0;i<demoTrack.ticks;i++)advanceGhost(ghost)
+  assert.equal(ghost.tick,demoTrack.ticks)
+  assert.equal(ghost.p.on,summit)
+  assert.ok(ghost.p.won&&!ghost.p.assisted)
 })
 test('La sombra reproduce la cancelación de una carga y la reaparición de su propia partida',()=>{
   const p=newRun(),track=newTrack()

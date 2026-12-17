@@ -53,6 +53,7 @@ Pulsa **F2** y escribe la contraseña. La partida se detiene mientras escribes. 
 
 - `ayuda` muestra los comandos y `banderas` enumera las banderas de abajo arriba.
 - Usa ↑ y ↓ para recuperar comandos y `cls` para limpiar la terminal.
+- `fantasma` abre una carrera de prueba desde el menú o la partida actual. Pulsa **Jugar** para competir contra una sombra que recorre la torre entera. Puedes reiniciar la prueba y repetirla. Al volver al menú se conservan tus récords y el estado de desbloqueo original.
 - `volar` activa o desactiva el vuelo libre. Usa WASD o las flechas para moverte.
 - `bandera 3` te lleva a la tercera bandera. Sustituye el número por el que quieras visitar.
 - `inicio` te lleva a la salida y `final` activa la victoria en la cima.

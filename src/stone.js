@@ -19,9 +19,14 @@ const jade=['#15213c','#153c51','#166463','#29a879','#66dfaa','#c0ffbc','#ffe693
 const orchid=['#1b1638','#472965','#753a8f','#ac5bbb','#e893e3','#ffcced','#ffe8ae']
 const autumn=['#28203a','#542646','#923049','#c14941','#ea7939','#ffb33f','#ffe379']
 
+// The horse camera reveals up to 150 px west of the playable ledge.
+// Paint one continuous wall, including the grass and ivy, without extending collisions.
+const approach=s=>s===platforms[0]?192:0
+
 export function ruin(s){
   const c=document.createElement('canvas').getContext('2d')
-  const {w,id,type}=s
+  const {id,type}=s
+  const west=approach(s),w=s.w+west
   const rand=seed(id*937)
   const altitude=START-s.y
   const vine=altitude>=6300?orchid:altitude>=5065?frost:altitude>=3746?jade:
@@ -243,7 +248,7 @@ export function ruin(s){
     return c.canvas
   }
   for(const [i,row] of s.hull.entries()){
-    const x=row.left,width=row.right-x,y=row.top,h=row.bottom-y
+    const x=row.left,width=row.right+west-x,y=row.top,h=row.bottom-y
     if(i===0){
       masonry(x,y,width,h,4)
       b(stone[6],1,1,w-2)
@@ -402,7 +407,7 @@ export function ruin(s){
       if(rand(3)===0)leaf(u,y,1+rand(3))
     }
   }
-  if(type==='gate'){bush(8,-1,22);bush(26,-2,14);bush(77,0,9)}
+  if(type==='gate'){bush(west+8,-1,22);bush(west+26,-2,14);bush(west+77,0,9)}
   for(let x=2;!crack&&x<w-2;x+=16+rand(32)){
     if(rand(2))bush(x,-1,3+rand(6))
   }
@@ -448,18 +453,6 @@ export function drawRoad(c,{x,y,end}){
   }))
   const road=ruin({...gate,type:'road',w,depth,hull})
   c.drawImage(road,x-20,y-40)
-}
-
-// Extend the same solid garden wall west of the first ledge for the rider.
-let approach
-export function drawApproach(c){
-  if(!approach){
-    approach=document.createElement('canvas')
-    approach.width=192
-    approach.height=START+platforms[0].depth
-    drawRoad(approach.getContext('2d'),{x:0,y:START,end:approach.width})
-  }
-  c.drawImage(approach,-approach.width,0)
 }
 
 // Hang the return bridge from the tower, behind the path of the jump.
@@ -666,7 +659,7 @@ export function drawPlatform(c,s,p){
       return
     }
   }
-  c.drawImage(art.get(s),x-20,y-40)
+  c.drawImage(art.get(s),x-20-approach(s),y-40)
   if(s.type==='buttress')suspension(c,s,p.elapsed)
   if(s.pair){
     const lit=p.strike===s.id&&p.elapsed-p.struckAt<.22||s.type!=='buttress'&&p.strike===s.pair

@@ -14,6 +14,7 @@ export async function verify(value){
 
 const help=[
   'Comandos de administrador',
+  'fantasma\tPrueba una carrera sin guardar récords',
   'volar\tActiva o desactiva el vuelo con WASD',
   'banderas\tLista las banderas y su altura',
   'bandera <n>\tViaja a la bandera indicada',
@@ -31,6 +32,7 @@ export function command(value){
   if(text==='cls'||text==='clear')return {clear:true}
   if(text==='salir'||text==='bloquear'||text==='logout')return {close:true,lock:text!=='salir'}
   if(text==='volar'||text==='fly')return {fly:true}
+  if(text==='fantasma'||text==='ghost')return {ghostDemo:true}
   if(text==='final'||text==='cima')return {destination:summit}
   if(text==='inicio')return {destination:flags[0]}
   if(text==='banderas')return {message:flags.map((s,i)=>

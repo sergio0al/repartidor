@@ -1,12 +1,13 @@
 import {newPrologue,advance,progress,lines,vistaX} from './prologue.js'
 import {homecoming,returnCamera} from './homecoming.js'
 import {newTrack,recordInput,newGhost,advanceGhost,finishRun,loadBest} from './ghost.js'
+import {demoTrack} from './ghost-demo.js'
 import {passView} from './pass.js'
 import {companions,nightLights} from './secrets.js'
 import {drawBirds,gusts,pennant} from './weather.js'
 import {newRun,discover,step,DT,terrain,summit,START,W,H,standUp,toggleFlight,teleport,flags,pennants,BREAK_TIME,REBUILD_TIME} from './climb.js'
 import {setupAdmin} from './admin.js'
-import {box,drawPlatform,drawApproach,seed,banner} from './stone.js'
+import {box,drawPlatform,seed,banner} from './stone.js'
 import {finaleDuration,cues,summitView,floatingCrown} from './finale.js'
 import {knight,openingKnight,coronation} from './knight.js'
 import {drawGhost} from './shadow.js'
@@ -151,12 +152,14 @@ addEventListener('resize',()=>{
   sync()
   game.selection=selected
 })
-function resetRun(racing=false){
+function resetRun(opponent=null){
   cam=0
   particles.length=0
   game.p=newRun()
   game.track=newTrack()
-  game.ghost=racing?newGhost(game.best):null
+  game.ghost=opponent?newGhost(opponent):null
+  game.demo=opponent===demoTrack
+  game.p.assisted=game.demo
   game.newBest=game.unlocked=false
   game.hudStart=null
 }
@@ -192,9 +195,10 @@ function action(id){
     if(window.opener||history.length===1)window.close()
     return
   }
-  if(id==='start'||id==='menu'||id==='ghost'){
+  if(id==='start'||id==='menu'||id==='ghost'||id==='ghostDemo'){
     if(id==='ghost'&&!game.best)return
-    transition={age:0,target:id==='start'?'camp':id==='ghost'?'title':'home'}
+    const opponent=id==='ghostDemo'?demoTrack:id==='ghost'?game.best:null
+    transition={age:0,target:id==='start'?'camp':opponent?'title':'home',opponent}
     actions.inert=true
     entrySky.canvas.style.opacity=0
     // Cover the pause panel too. It has its own canvas above the world.
@@ -211,14 +215,15 @@ function action(id){
   }else if(id==='pause')game.mode='pause'
   else if(id==='resume'&&game.mode==='pause')game.mode='play'
   else if(id==='reset'||id==='resume'){
-    resetRun(!!game.ghost)
+    resetRun(game.demo?demoTrack:game.ghost?game.best:null)
     if(game.story)game.story=newPrologue()
     game.mode='play'
     effect(game.story?'rise':'play')
   }
   sync()
 }
-const admin=setupAdmin(({fly,destination})=>{
+const admin=setupAdmin(({fly,destination,ghostDemo})=>{
+  if(ghostDemo)return action('ghostDemo')
   unlock()
   if(game.mode==='title'||game.p.won||game.story)game.p=newRun()
   game.story=null
@@ -377,9 +382,10 @@ function update(){
   if(transition){
     transition.age+=DT
     const {switched,done}=menuFrame(transition.age,transition.target==='home')
-    if(switched&&game.mode!==transition.target){
+    if(switched&&!transition.applied){
+      transition.applied=true
       game.mode=transition.target
-      resetRun(game.mode==='title')
+      resetRun(transition.opponent)
       if(game.mode==='title')game.titleAge=titleDelay+1
       game.story=game.mode==='camp'?newPrologue():null
       game.waiting=0
@@ -529,7 +535,6 @@ function draw(){
   const shock=game.p.down?Math.max(0,game.p.impact-.10):0
   const shake=Math.round(shock*16*Math.sin(shock*113))
   c.translate(camera?.pan??0,shake-Math.round(cam))
-  if(camera?.pan)drawApproach(c)
   gusts(c,cam,game.p.elapsed)
   nightLights(c,cam,game.p.elapsed+finaleAge)
   for(const s of layers){
