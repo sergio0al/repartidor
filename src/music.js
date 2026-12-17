@@ -1,4 +1,4 @@
-import {crypt,farewell,dawn,ascent,coronationBeat} from './score.js'
+import {crypt,farewell,dawn,ascent,coronationBeat,coronationScore} from './score.js'
 
 // Harmonic amplitudes for the bowed, plucked and wind voices.
 const timbres={
@@ -30,18 +30,27 @@ function hall(ctx,out){
 export function orchestra(ctx,output){
   const volume=ctx.createGain(),space=hall(ctx,volume)
   volume.connect(output)
-  const waves={},seats={}
-  for(const [name,position] of Object.entries(pan)){
-    const seat=ctx.createStereoPanner()
-    seat.pan.value=position
-    seat.connect(volume)
-    seat.connect(space)
-    seats[name]=seat
-    if(timbres[name]){
-      const harmonics=new Float32Array([0,...timbres[name]])
-      waves[name]=ctx.createPeriodicWave(new Float32Array(harmonics.length),harmonics)
-    }
+  const waves={}
+  for(const [name,partials] of Object.entries(timbres)){
+    const harmonics=new Float32Array([0,...partials])
+    waves[name]=ctx.createPeriodicWave(new Float32Array(harmonics.length),harmonics)
   }
+  // The landing can interrupt any chord. Give the two parts separate
+  // faders but keep the same stereo positions and reverberation.
+  function group(){
+    const bus=ctx.createGain(),seats={}
+    bus.connect(volume)
+    bus.connect(space)
+    for(const [name,position] of Object.entries(pan)){
+      const seat=ctx.createStereoPanner()
+      seat.pan.value=position
+      seat.connect(bus)
+      seats[name]=seat
+    }
+    return {gain:bus.gain,seats}
+  }
+  const climb=group(),ending=group()
+  let active=climb
   function play({voice,key,level,length},at){
     const frequency=440*2**((key-69)/12)
     function part(ratio,strength,attack,hold,release,cents=0){
@@ -62,7 +71,7 @@ export function orchestra(ctx,output){
         }
       }
       gain.gain.exponentialRampToValueAtTime(.00001,end+release)
-      osc.connect(gain).connect(seats[voice])
+      osc.connect(gain).connect(active.seats[voice])
       osc.start(at)
       osc.stop(end+release)
     }
@@ -89,17 +98,26 @@ export function orchestra(ctx,output){
   })
   return (game,time,room)=>{
     const score=musicFor(game)
+    const next=score===coronationScore?ending:climb
+    if(active!==next){
+      active.gain.setTargetAtTime(0,ctx.currentTime,.22)
+      active=next
+      active.gain.setValueAtTime(1,ctx.currentTime)
+    }
     const reading=game.reading||game.story?.phase==='talk'
     const mix=!score||room==='shrine'?0:reading ? .24 : 1
     if(level!==mix){
       volume.gain.setTargetAtTime(mix,ctx.currentTime,.25)
       level=mix
     }
-    conduct(score,time,game.mode==='vista'||game.mode==='title'?game.titleAge:null)
+    const bridge=game.mode==='vista'||game.mode==='title'
+    const elapsed=bridge?game.titleAge:active===ending?time-game.arrival:null
+    conduct(score,time,elapsed)
   }
 }
 
 export function musicFor({mode,story}){
+  if(mode==='celebrate'||mode==='win')return coronationScore
   if(story)return story.phase==='sit'||story.phase==='leave'?farewell:crypt
   return ['vista','title','intro','play'].includes(mode)?ascent:null
 }
@@ -108,11 +126,13 @@ export function musicFor({mode,story}){
 // the climb. Starting the game midway through a phrase never cuts it off.
 export function sequencer(schedule){
   let section,origin,barStart,index,leadIn
-  return (score,time,titleAge)=>{
-    if(section!==score){
+  return (score,time,elapsed)=>{
+    // A second visit to the summit may start while the results are up.
+    const replay=score===coronationScore&&time-elapsed>origin+.001
+    if(section!==score||replay){
       section=score
-      const bridge=titleAge!=null
-      origin=time-(titleAge??0)
+      const bridge=score===ascent&&elapsed!=null
+      origin=time-(elapsed??0)
       leadIn=bridge?0:dawn.events.length
       barStart=bridge?coronationBeat:0
       index=0

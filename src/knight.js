@@ -1,4 +1,5 @@
 import {FALL_TIME,RISE_TIME,windAt} from './climb.js'
+import {ceremony} from './ceremony.js'
 import {box,sprite} from './stone.js'
 
 const palette={
@@ -526,7 +527,7 @@ export function coronation(c,p,t,age,center,crown){
     knight(c,actor,t)
     return
   }
-  const reach=ease(.86,1.28),raise=ease(2.16,2.93),place=ease(3.08,3.62)
+  const reach=ease(.86,ceremony.take),raise=ease(ceremony.lift,2.93),place=ease(3.08,ceremony.crown)
   const release=ease(3.77,4.35),settle=ease(4,4.62)
   const lean=Math.round(3*reach*(1-turn))
   const bow=Math.round(3*raise*(1-settle))

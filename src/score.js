@@ -1,3 +1,5 @@
+import {ceremony} from './ceremony.js'
+
 // Six eighth notes to a bar. The camera, gilding and downbeat all count
 // from the first view of the bridge, independently of the audio device.
 export const pulse=.27
@@ -14,9 +16,10 @@ const harmony={
   Gd:[38,43,50,55,59,62],  Ce:[40,48,52,55,60,67],
   F: [41,48,53,57,60,67],  Ds:[38,45,50,55,57,64]
 }
+// The promise. The same four notes return when the knight wears the crown.
+const promise=[[0,74,4],[5,71,2],[7,69,2],[9,67,3]]
 const phrases=[
-  // The promise. The held high D answers three descending notes.
-  ['G', [[0,74,4],[5,71,2],[7,69,2],[9,67,3]]],
+  ['G', promise],
   ['Df',[[0,66,5],[6,62,2],[8,64,1],[9,66,2]]],
   ['Em',[[0,67,4],[4,71,2],[6,76,3],[9,74,2]]],
   ['C', [[0,71,3],[3,69,2],[5,67,5]]],
@@ -84,8 +87,8 @@ export const ascent=arrange()
 
 // The farewell starts when the elder sits down. The bridge starts a new
 // measure at the cut to daylight, regardless of how long the player read.
-function cue(notes){
-  return notes.map(([voice,beat,key,length,level])=>({voice,at:beat*pulse,key,length:length*pulse,level}))
+function cue(notes,start=0,step=pulse){
+  return notes.map(([voice,beat,key,length,level])=>({voice,at:start+beat*step,key,length:length*step,level}))
     .sort((a,b)=>a.at-b.at)
 }
 export const farewell={events:cue([
@@ -107,6 +110,61 @@ const opening=cue([
   ['harp',12.2,71,8,.054],['harp',12.3,79,8,.056]
 ])
 export const dawn={events:opening}
+
+// A single ending, from touchdown through the results. Stretch the first
+// two bars to the gesture, then return to the tempo of the ascent.
+export const coronationScore={events:[
+  // An open fifth leaves room for the previous harmony to die away.
+  ...cue([
+    ['harp',0,38,10,.084],['harp',.11,57,9,.044],['glass',0,74,13,.043],
+    ['strings',0,38,12,.068],['strings',0,57,12,.042],
+    ['viola',0,62,3,.047],['viola',3,64,1,.051],['viola',4,67,4,.059],
+    ['harp',2,45,7,.044],['harp',3,50,7,.048],['harp',4,55,8,.061],
+    ['strings',4,62,8,.041],['harp',5,59,7,.045],['harp',6,62,8,.05],
+    ['flute',4,67,2,.042],['flute',6,69,2,.052],['flute',8,74,3,.063],
+    ['viola',8,66,4,.066],['strings',8,50,4,.05]
+  ],0,ceremony.crown/12),
+  ...cue([['glass',0,79,8,.027]],ceremony.take),
+  ...cue([50,57,62,66,69,74,78,81].map((key,i)=>['harp',i,key,10,.046+i*.004]),
+    ceremony.lift,(ceremony.crown-ceremony.lift)/9),
+
+  // The strings anticipate the flash. Harp and bells strike on contact.
+  ...cue([
+    ['strings',-1.6,31,11,.084],['strings',-1.25,43,11,.083],
+    ['strings',-1,59,9,.065],['strings',-.7,67,8,.057],
+    ['glass',0,67,21,.08],['glass',0,79,19,.085],['glass',.18,86,14,.039],
+    ['harp',0,43,12,.092],['harp',.07,55,11,.084],['harp',.14,62,11,.078],
+    ['harp',.21,71,10,.06],['harp',.28,79,10,.055],
+    ['viola',0,55,4,.077],['viola',4,62,3,.048],['viola',7,59,3,.033],
+    ...promise.map(([beat,key,length],i)=>['flute',beat,key,length,.088-i*.016]),
+    ['harp',3,62,7,.043],['harp',5,59,8,.036],['harp',7,55,9,.03]
+  ],ceremony.crown),
+
+  // The elder's harp figure under the key, then an ascending answer
+  // from the flute as the prisoners clear the first step.
+  ...cue([
+    ['strings',-1,36,10,.046],['strings',0,55,8,.034],
+    ['harp',0,48,9,.06],['harp',2,55,8,.045],['harp',4,64,7,.05]
+  ],ceremony.unlock),
+  ...cue([
+    ['flute',0,64,2,.046],['flute',2,67,1,.051],['flute',3,72,3,.055],
+    ['flute',6,71,2,.052],['flute',8,69,2,.047],['flute',10,66,2,.042],
+    ['viola',0,60,3,.035],['viola',3,64,3,.04],['viola',6,62,6,.037],
+    ['harp',1,60,8,.04],['harp',3,67,7,.047],['harp',5,64,6,.035],
+    ['strings',5,38,7,.052],['strings',5,57,7,.035],['strings',8,66,4,.03],
+    ['harp',6,50,9,.052],['harp',7,57,7,.034],['harp',8,62,7,.037],
+    ['harp',9,66,7,.041],['glass',9,74,8,.026]
+  ],ceremony.freedom,(ceremony.results-ceremony.freedom)/12),
+
+  // Resolve to G and let the last phrase ring out over the night sky.
+  ...cue([
+    ['strings',-.6,43,16,.049],['strings',0,59,14,.033],['strings',0,62,12,.028],
+    ['flute',0,67,7,.047],['viola',0,55,8,.042],
+    ['harp',0,43,11,.065],['harp',1,50,10,.047],['harp',2,59,9,.044],
+    ...promise.map(([beat,key],i)=>['harp',beat+3,key,12,.053-i*.006]),
+    ['glass',0,79,16,.031],['glass',12,67,17,.025]
+  ],ceremony.results)
+].sort((a,b)=>a.at-b.at)}
 
 // Short, sparse phrases under the first steps and the elder's voice.
 export const crypt={

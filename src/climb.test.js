@@ -8,17 +8,19 @@ import {surface} from './surfaces.js'
 import {encounters,nearby,openEncounter} from './encounters.js'
 import {speak,nextPage,pageComplete} from './dialogue.js'
 import {musicFor,sequencer} from './music.js'
-import {ascent,crypt,farewell,dawn,coronationBeat,titleDelay} from './score.js'
+import {ascent,crypt,farewell,dawn,coronationBeat,titleDelay,coronationScore} from './score.js'
+import {ceremony} from './ceremony.js'
 import {command} from './admin.js'
 import {hands,mesh} from './clockwork.js'
 import {wings,roomAt,roofAt,roofY} from './architecture.js'
 import {newRun,discover,step,platforms,summit,meters,DT,CHARGE,leftAt,missing,BREAK_TIME,W,H,HEIGHT,RADIUS,terrain,walls,birds,birdAt,START,overlaps,toggleFlight,standUp,RISE_TIME,FALL_TIME} from './climb.js'
 
-test('La despedida sigue al anciano y la música deja sitio al final',()=>{
+test('La despedida sigue al anciano y la partitura de la cima continúa en los resultados',()=>{
   for(const phase of ['rise','climb','talk'])assert.equal(musicFor({mode:'play',story:{phase}}),crypt)
   for(const phase of ['sit','leave'])assert.equal(musicFor({mode:'play',story:{phase}}),farewell)
-  for(const mode of ['home','celebrate','win'])assert.equal(musicFor({mode}),null)
-  for(const {events,duration} of [crypt,farewell,dawn,ascent]){
+  assert.equal(musicFor({mode:'home'}),null)
+  for(const mode of ['celebrate','win'])assert.equal(musicFor({mode}),coronationScore)
+  for(const {events,duration} of [crypt,farewell,dawn,ascent,coronationScore]){
     let previous=0
     for(const {at,key,length,level} of events){
       assert.ok(at>=previous&&at<(duration??Infinity))
@@ -27,6 +29,37 @@ test('La despedida sigue al anciano y la música deja sitio al final',()=>{
       previous=at
     }
   }
+})
+test('La coronación recupera la melodía del título y sigue el aterrizaje desde cualquier compás',()=>{
+  const {crown,unlock,freedom,results}=ceremony
+  const melody=(score,at)=>score.events.filter(n=>n.voice==='flute'&&n.at>=at).slice(0,4).map(n=>n.key)
+  assert.deepEqual(melody(coronationScore,crown),melody(ascent,0))
+  for(const arrival of [1.71,31.9,68.54,ascent.duration+3.1]){
+    const heard=[]
+    let time=0
+    const play=sequencer((note,delay)=>heard.push({note,at:time+delay-arrival}))
+    for(;time<arrival;time+=DT)play(ascent,time)
+    heard.length=0
+    for(let i=1;i<=30/DT;i++){
+      const age=i*DT
+      time=arrival+age
+      play(musicFor({mode:age<results?'celebrate':'win'}),time,age)
+    }
+    assert.deepEqual(heard.map(n=>n.note),coronationScore.events)
+    const struck=(voice,at)=>heard.some(n=>n.note.voice===voice&&Math.abs(n.at-at)<.001)
+    assert.ok(struck('glass',crown)&&struck('harp',unlock)&&struck('flute',freedom))
+    assert.ok(heard.at(-1).at>results)
+  }
+})
+test('Al reactivar el sonido a mitad del final no se repite la coronación',()=>{
+  const heard=[]
+  const play=sequencer(note=>heard.push(note))
+  const resume=5.2
+  for(let age=resume;age<22;age+=DT)play(coronationScore,45+age,age)
+  assert.deepEqual(heard,coronationScore.events.filter(n=>n.at>=resume))
+  heard.length=0
+  play(coronationScore,70,0)
+  assert.equal(heard[0],coronationScore.events[0])
 })
 test('La corona cae con la campana y el tema continúa al pulsar Jugar sin repetir la entrada',()=>{
   const notes=[]

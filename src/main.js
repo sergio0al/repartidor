@@ -12,7 +12,8 @@ import {drawBirds,gusts,pennant} from './weather.js'
 import {newRun,discover,step,DT,terrain,summit,START,W,H,standUp,toggleFlight,teleport,flags,pennants} from './climb.js'
 import {setupAdmin} from './admin.js'
 import {box,drawPlatform,seed,banner} from './stone.js'
-import {finaleDuration,cues,summitView,epilogue} from './finale.js'
+import {summitView,epilogue} from './finale.js'
+import {ceremony,cues} from './ceremony.js'
 import {knight,openingKnight,coronation} from './knight.js'
 import {renderUI,crown,pauseItems,playButton,winOffset,dialogueBox,journalBox} from './ui.js'
 import {titleDelay} from './score.js'
@@ -410,7 +411,7 @@ function update(){
     cam+=(summit.y-START-cam)*DT*6
     const age=time-game.arrival
     for(const [at,id] of cues)if(age>=at&&age-DT<at)effect(id)
-    if(age>=finaleDuration){
+    if(age>=ceremony.results){
       game.mode='win'
       sync()
     }
@@ -586,7 +587,7 @@ function draw(){
   c.globalAlpha=1
   if(game.mode==='vista')sunlight(1-smooth(game.titleAge/1.35))
   if(ending)epilogue(screen,time,finaleAge)
-  const opacity=ending?smooth((finaleAge-finaleDuration)/.42):leaving?1-smooth((time-game.opened)/.4):
+  const opacity=ending?smooth((finaleAge-ceremony.results)/.42):leaving?1-smooth((time-game.opened)/.4):
     game.mode==='play'&&game.hudStart!=null?smooth((time-game.hudStart)/.32):1
   if(game.touch)pad.style.opacity=opacity
   if(!opacity)return

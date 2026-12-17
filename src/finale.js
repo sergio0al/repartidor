@@ -3,9 +3,8 @@ import {box,sprite} from './stone.js'
 import {cellInterior} from './dungeon.js'
 import {label} from './ui.js'
 import {vow} from './prologue.js'
+import {ceremony} from './ceremony.js'
 
-export const finaleDuration=10.4
-export const cues=[[1.28,'take'],[2.2,'lift'],[3.62,'coronation'],[6.28,'unlock'],[6.53,'gate'],[7.24,'freedom'],[9.52,'victory']]
 const center=summit.x+summit.w/2
 function ease(t,a,b){
   const u=Math.max(0,Math.min(1,(t-a)/(b-a)))
@@ -53,7 +52,7 @@ export function summitView(c,layer,age){
   const scale=1+3.45*pull-.92*out
   const x=Math.round(center+(W/2-center)*pull-140*out)
   const y=Math.round(START+10*pull-17*out)
-  const contact=age-3.62
+  const contact=age-ceremony.crown
   if(contact>=0){
     const strength=1-ease(contact,.25,1.48)
     if(strength>0){
@@ -210,7 +209,7 @@ function escape(c,t,i){
 export function epilogue(c,t,age){
   if(age<4.8||age>9.96)return
   const inside=ease(age,4.8,5.47)-ease(age,9.28,9.96)
-  const dawn=ease(age,6.53,7.53)
+  const dawn=ease(age,ceremony.gate,ceremony.gate+1)
   cellInterior(cell,t)
   box(cell,'#14112b68',0,0,220,124)
   for(let i=0;i<3;i++)escape(cell,age,i)
@@ -232,7 +231,7 @@ export function epilogue(c,t,age){
   box(c,'#100e25',0,H-52,W,52)
   label(c,vow[0],W/2,H-43,'#fff2d6',2)
   // The second half of the elder's prayer arrives as the lock gives way.
-  c.globalAlpha=inside*ease(age,6.28,6.72)
+  c.globalAlpha=inside*ease(age,ceremony.unlock,ceremony.unlock+.44)
   label(c,vow[1],W/2,H-22,'#ffda82',2)
   c.globalAlpha=Math.sin(inside*Math.PI)*.74
   box(c,'#fff1c1',0,0,W,H)
