@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {flags,teleport,RESPAWN_TIME} from './climb.js'
 import {command} from './admin.js'
+import {hands,mesh} from './clockwork.js'
 import {wings,roomAt,roofAt,roofY} from './architecture.js'
 import {newRun,discover,step,platforms,summit,meters,DT,CHARGE,leftAt,missing,BREAK_TIME,W,H,HEIGHT,RADIUS,terrain,walls,birds,birdAt,START,overlaps,toggleFlight,standUp,RISE_TIME,FALL_TIME} from './climb.js'
 
@@ -602,6 +603,35 @@ test('El título encuadra el puente y la cámara entrega el control en la primer
   assert.deepEqual(p,newRun())
 })
 
+test('El reloj avanza con el tiempo de juego y mantiene las proporciones de las agujas',()=>{
+  const tau=Math.PI*2
+  for(const time of [0,23.99,119,3024,86400]){
+    const previous=hands(time)
+    assert.deepEqual(previous,hands(time))
+    for(const [i,period] of [43200,3600,60].entries()){
+      const delta=(hands(time+1)[i]-previous[i]+tau)%tau
+      assert.ok(Math.abs(delta-tau/period)<1e-10)
+      assert.ok(Math.abs(hands(time+period)[i]-previous[i])<1e-10)
+    }
+  }
+})
+
+test('Las ruedas engranadas giran en sentido contrario sin perder el paso',()=>{
+  const drive={x:0,y:0,r:70,speed:.094,phase:0}
+  const pinion=mesh(drive,95,24,28)
+  const output=mesh(pinion,88,112,60)
+  for(const [a,b] of [[drive,pinion],[pinion,output]]){
+    assert.ok(a.speed*b.speed<0)
+    assert.ok(Math.abs(a.speed*a.r+b.speed*b.r)<1e-10)
+    const direction=Math.atan2(b.y-a.y,b.x-a.x)
+    for(const t of [0,1.35,629]){
+      const left=(direction-a.phase-a.speed*t)*a.r
+      const right=(direction+Math.PI-b.phase-b.speed*t)*b.r
+      // One side is centered on a tooth when the other is in a gap.
+      assert.ok(Math.abs(Math.cos((left+right)/2)+1)<1e-10)
+    }
+  }
+})
 test('La reja exige un rebote y caer al agua permite repetir solo el último salto',async()=>{
   const {dungeon,progress,stairs}=await import('./prologue.js')
   const state=dungeon(),events=[]

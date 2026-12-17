@@ -1,12 +1,10 @@
 import {terrain,platforms,START,BREAK_TIME,breakAge,leftAt,missing} from './climb.js'
+import {box} from './pixels.js'
+export {box}
 
 export function seed(n){
   let a=1000+n
   return max=>{a=(Math.imul(a,1664525)+1013904223)>>>0;return Math.floor(max*a/4294967296)}
-}
-export function box(c,color,x,y,w=1,h=1){
-  c.fillStyle=color
-  c.fillRect(Math.round(x),Math.round(y),w,h)
 }
 export function sprite(c,x,y,rows,colors){
   rows.forEach((row,j)=>[...row].forEach((ch,i)=>{if(colors[ch])box(c,colors[ch],x+i,y+j)}))

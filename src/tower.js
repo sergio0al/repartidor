@@ -127,13 +127,21 @@ function supports(c,top,bottom){
   }
 }
 
-function masonry(c,top,bottom){
-  curtainWall(c,top,bottom,palette)
-  rooms(c,top,bottom,palette)
-  supports(c,top,bottom)
-  // Recede the whole rear plane, including sky behind the arches.
-  // The collision art, knight, birds and HUD are composited afterwards.
-  box(c,'#09091f42',0,top,W,H)
+function strip(y){
+  const c=document.createElement('canvas').getContext('2d')
+  c.canvas.width=W
+  c.canvas.height=H
+  c.translate(0,-y)
+  return c
+}
+function masonry(y){
+  const rear=strip(y),front=strip(y)
+  curtainWall(rear,y,y+H,palette)
+  const motion=rooms(rear,front,y,y+H,palette)
+  supports(front,y,y+H)
+  // The same shadow covers the moving scenery and the stationary walls.
+  box(front,'#09091f42',0,y,W,H)
+  return {rear:rear.canvas,front:front.canvas,motion}
 }
 
 const cache=new Map()
@@ -150,20 +158,22 @@ function preload(next){
 }
 function gallery(y){
   if(!cache.has(y)){
-    const c=document.createElement('canvas').getContext('2d')
-    c.canvas.width=W
-    c.canvas.height=H
-    c.translate(0,-y)
-    masonry(c,y,y+H)
     if(cache.size>=6)cache.delete(cache.keys().next().value)
-    cache.set(y,c.canvas)
+    cache.set(y,masonry(y))
   }
   return cache.get(y)
 }
 export function drawTower(c,cam,p){
   const y=Math.floor(cam/H)*H
-  c.drawImage(gallery(y),0,y)
-  c.drawImage(gallery(y+H),0,y+H)
+  const a=gallery(y),b=gallery(y+H)
+  c.drawImage(a.rear,0,y)
+  c.drawImage(b.rear,0,y+H)
+  // A chamber can span two cached strips. Animate it just once, in
+  // world coordinates, so a moving object never splits at their seam.
+  for(const [room,paint] of a.motion)if(room.floor>=cam&&room.top<cam+H)paint(c,p.elapsed)
+  for(const [room,paint] of b.motion)if(!a.motion.has(room)&&room.top<cam+H)paint(c,p.elapsed)
+  c.drawImage(a.front,0,y)
+  c.drawImage(b.front,0,y+H)
   preload(p.vy>240?y+2*H:y-H)
   for(const s of moving){
     if(s.y<cam-60||s.y>cam+H||missing(p,s))continue

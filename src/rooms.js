@@ -1,6 +1,9 @@
 import {platforms,H} from './climb.js'
 import {box,seed} from './stone.js'
 import {wings,roofY} from './architecture.js'
+import {greatClock} from './clockwork.js'
+import {belfry,forge,waterworks} from './workshop.js'
+import {flame,supper,mouse,manuscript,astrolabe,standard,snowfall,incense,garden,planets,rose,organ} from './ambience.js'
 
 const dark='#121028',ink='#1c1730',brass='#a56546',gold='#e4ab64',wax='#ffdf95'
 const books=['#8c3842','#58334b','#386067','#514170','#904935','#2a4357']
@@ -51,10 +54,11 @@ export function balconyRails(c,cam){
     }
   }
 }
-function chamber(c,room,p){
+function chamber(c,front,room,p){
   const {first:id,l,r,h,kind,floor}=room
   const w=r-l,m=Math.floor(w/2),rand=seed(57*id)
   const b=(...args)=>box(c,...args)
+  const motion=[]
   c.save()
   c.translate(l,floor-h)
   function light(x,y,r,color){
@@ -93,8 +97,7 @@ function chamber(c,room,p){
     b('#773b3a',x-2,y-n,5,n)
     b('#f3b577',x-1,y-n,2,n)
     b(brass,x-3,y-2,7,2)
-    b('#fc6e36',x-1,y-n-5,3,5)
-    b(wax,x,y-n-6,1,5)
+    motion.push(flame(x,y-n))
     light(x,y-n-2,22,'#ff912a60')
   }
   function chandelier(x,y){
@@ -224,43 +227,6 @@ function chamber(c,room,p){
       if(!rand(5))b('#ec8992',v+2,y+j+3,2,2)
     }
   }
-  function bell(x,y,s){
-    b(ink,x-5,0,10,y+2)
-    b(brass,x-3,0,2,y+2)
-    b('#412237',x-s,y,2*s,8)
-    b('#a15a3b',x-s,y,2*s,2)
-    b(brass,x-2,y+6,5,s+12)
-    b(gold,x-1,y+6,1,s+10)
-    for(let j=0;j<=s;j++){
-      const t=j/s,r=Math.round(s*(.29+.26*Math.sqrt(t)+.36*t**5))
-      const v=y+s+9+j
-      b(dark,x-r-2,v,2*r+5,1)
-      b('#7e433d',x-r,v,2*r)
-      b('#be7541',x-r+2,v,r)
-      b(gold,x-r+4,v,3)
-      if(j===4||j===s-5||j===s)b(gold,x-r,v,2*r)
-    }
-    b(ink,x-3,y+s*2+10,7,7)
-    b(gold,x-2,y+s*2+11,4,3)
-    b('#965939',x+s-2,y+1,2,s*2+47)
-    b(brass,x+s-4,y+s*2+46,6,6)
-  }
-  function dial(x,y,r){
-    for(let i=-r;i<=r;i++){
-      const n=Math.round(Math.sqrt(r*r-i*i))
-      b('#191730',x-n,y+i,n*2+1)
-    }
-    for(const j of [r,r-5,r-14])circle(x,y,j,j,j===r?brass:gold,2)
-    for(let i=0;i<60;i++){
-      const a=i*Math.PI/30
-      const tick=i%5?2:7
-      for(let j=0;j<tick;j++)b(gold,x+(r-7-j)*Math.sin(a),y+(r-7-j)*Math.cos(a),2,2)
-    }
-    line(brass,x,y,x-13,y-17,4)
-    line(gold,x,y,x+20,y-29,2)
-    circle(x,y,5,5,gold,2)
-    light(x,y,r,'#ec81462e')
-  }
   // Lamps and furnishings are recessed a little behind the jumping plane.
   function niche(x,y,width,height){
     const r=Math.floor(width/2)
@@ -354,6 +320,7 @@ function chamber(c,room,p){
       b('#875143',x+34+i,v+3,1,2)
     }
     candle(x+68,y-34,15)
+    motion.push(manuscript(c,x+48,y-37))
   }
   function torch(x,y){
     b(ink,x-5,y+5,10,19)
@@ -425,17 +392,6 @@ function chamber(c,room,p){
       }
     }
   }
-  function wheel(x,y,r){
-    for(let j=0;j<16;j++){
-      const a=j*Math.PI/8,u=Math.cos(a),v=Math.sin(a)
-      if(j%2===0)line('#583537',x,y,x+u*r,y+v*r,5)
-      b('#895241',x+u*r-4,y+v*r-4,9,9)
-    }
-    circle(x,y,r-5,r-5,'#60363b',6)
-    circle(x,y,r,r,brass,2)
-    circle(x,y,9,9,brass,4)
-    b(gold,x-4,y-4,10,10)
-  }
   function conduit(x,y,u,v){
     for(const [color,n] of [['#131321',12],['#476875',8],['#a57764',3]]){
       line(color,x,y,x,v,n)
@@ -491,20 +447,24 @@ function chamber(c,room,p){
     return h
   }
   c.save()
-  c.beginPath()
-  c.moveTo(0,ceiling(0))
+  const outline=new Path2D()
+  outline.moveTo(0,ceiling(0))
   for(let x=0;x<w;x++){
     const v=ceiling(x)
-    c.lineTo(x,v)
-    c.lineTo(x+1,v)
+    if(x&&v===ceiling(x-1))continue
+    if(x)outline.lineTo(x,ceiling(x-1))
+    outline.lineTo(x,v)
   }
+  outline.lineTo(w,ceiling(w-1))
   for(let x=w-1;x>=0;x--){
     const v=sill(x)+3
-    c.lineTo(x+1,v)
-    c.lineTo(x,v)
+    if(x<w-1&&v===sill(x+1)+3)continue
+    if(x<w-1)outline.lineTo(x+1,sill(x+1)+3)
+    outline.lineTo(x+1,v)
   }
-  c.closePath()
-  c.clip()
+  outline.lineTo(0,sill(0)+3)
+  outline.closePath()
+  c.clip(outline)
   wall()
   const ground=h-9
   // Recesses in a solid wall give the closed rooms depth without exposing sky.
@@ -518,6 +478,7 @@ function chamber(c,room,p){
     const fire=room.fire-l
     hearth(fire,ground,kitchen?78:94)
     if(kitchen){
+      motion.push(supper(c,fire,ground-43),mouse(ground))
       beam(31,56,123)
       bottles(40,56,10)
       rack(33,83,91)
@@ -530,11 +491,10 @@ function chamber(c,room,p){
       chandelier(147,50)
     }else{
       conduit(w-174,1,w-62,59)
-      wheel(w-111,h-104,55)
-      wheel(w-192,h-72,29)
+      motion.push(forge(c,w,h))
       for(let i=0;i<5;i++)keg(185+23*i,ground,25+rand(8))
       conduit(37,7,82,42)
-      beam(163,64,102)
+      beam(135,64,130)
       for(let k=0;k<4;k++){
         const u=177+k*22
         b('#a9623b',u,67,3,33)
@@ -559,11 +519,12 @@ function chamber(c,room,p){
           line('#71363c',u,v,u+Math.cos(a)*43,v+Math.sin(a)*43)
         }
         for(const t of [40,h-87])beam(x,t,span-13)
+        motion.push(astrolabe(c,u,v))
         continue
       }
       const top=ceiling(x)+32
       shelves(x,top,span-13,sill(x+span-13)-top-12)
-      for(let j=0;j<3;j++)candle(x+j*8+9,top-5,5+rand(8))
+      for(let j=0;j<3;j++)candle(x+j*8+(i?9:67),top-5,5+rand(8))
     }
     b('#160f2277',13,22,w-26,h-31)
     for(const u of frost?[w-89]:[m-64,w-86]){
@@ -572,7 +533,7 @@ function chamber(c,room,p){
       for(const q of [0,24])line(brass,u+q,y-10,u+q+26,y-164,3)
     }
     chandelier(m,60)
-    desk(m-32,sill(m)-9)
+    desk(m-(frost?32:80),sill(m)-9)
     if(frost)for(let k=13;k<w-12;k+=3+rand(7)){
       const n=rand(28)+2
       b('#5a85bb',k,5,3,n)
@@ -608,9 +569,18 @@ function chamber(c,room,p){
           b('#87ac53',k-4,y-3,10,6)
           b('#e18c8b',k-1,y-6,5,5)
         }
-      }else bell(x,38+i%2*50,Math.round((z-a)*.31))
+      }else{
+        const y=Math.max(38+i%2*50,ceiling(x+30)+10)
+        b(ink,x-5,0,10,y+2)
+        b(brass,x-3,0,2,y+2)
+        motion.push(belfry(x,y,Math.round((z-a)*.31),i))
+      }
     }
-    if(kind==='loggia')drapes()
+    if(kind==='loggia'){
+      drapes()
+      for(const x of [166,474])motion.push(standard(c,x,31))
+    }
+    if(kind==='garden')motion.push(garden(c,w,h))
   }else if(kind==='clock'){
     // Let the sky silhouette the gear train on either side of the dial.
     for(const x of [89,w-89])window(x,83,52,h-34)
@@ -619,20 +589,17 @@ function chamber(c,room,p){
       b(p[3],34,v-4,111,3)
       for(const x of [34,140])b(brass,x,v-2,4,4)
     }
-    for(const [x,y,r] of [[98,99,51],[m-23,173,68],[m+69,202,26],[88,245,65],[m+62,298,58]])wheel(x,y,r)
-    dial(m+7,88,74)
-    for(const x of [44,w-68]){
-      for(let i=0;i<h-82;i+=6)circle(x,i,2,4,brass)
-      b('#8c5440',x-10,h-82,21,54)
-      b(gold,x-8,h-82,3,52)
-      light(x,h-50,60,'#ff874342')
-    }
+    motion.push(greatClock(m,h))
     torch(34,h-79)
     torch(w-35,h-79)
     chandelier(144,51)
   }else if(kind==='chapel'||kind==='shrine'){
     if(kind==='chapel'){
-      for(const x of [m-113,m,m+113])window(x,32,39,h-61,true)
+      for(const x of [m-113,m,m+113]){
+        window(x,32,39,h-61,true)
+        motion.push(snowfall(x,76))
+      }
+      for(const x of [53,w-53])motion.push(incense(c,x,164))
       for(let k=0;k<w;k+=5+rand(7)){
         const n=rand(28)+2
         b('#5a85bb',k,5,3,n)
@@ -641,6 +608,7 @@ function chamber(c,room,p){
     }else{
       for(const x of [90,w-90])lancets(x,54,h-53)
       pipeOrgan(m,ground)
+      motion.push(organ(c,m,ground))
       drapes()
       for(const x of [156,w-156])chandelier(x,62)
     }
@@ -652,12 +620,8 @@ function chamber(c,room,p){
     for(let i=0;i<4;i++){
       const x=34+i*93
       conduit(x,0,x+59,i%2?124:274)
-      wheel(x+6,195+i%2*85,33)
-      for(let j=0;j<6;j++){
-        const u=x+54+rand(11)
-        b('#59e8fd42',u,i%2?133:283,2,i%2?h-143:h-293)
-      }
     }
+    motion.push(waterworks(c,h))
     for(let k=0;k<38;k++)b('#65ccd478',rand(w-30),ground-rand(10),12+rand(20))
     for(const x of [56,269])torch(x,h-101)
     for(const x of [100,270])light(x,h-42,97,'#56eefa56')
@@ -676,6 +640,8 @@ function chamber(c,room,p){
       circle(m+Math.cos(a+Math.PI/8)*79,cy+Math.sin(a+Math.PI/8)*79,21,21,brass,3)
     }
     for(const j of [16,43,r,r+6])circle(m,cy,j,j,gold,2)
+    motion.push(rose(c,m,cy))
+    motion.push(incense(c,60,h-105))
     light(m,cy,60,'#ffa634ab')
     for(const x of [60,w-60])chandelier(x,105)
     for(let i=0;i<18;i++)candle(m-96+rand(185),ground,4+rand(14))
@@ -691,6 +657,7 @@ function chamber(c,room,p){
       circle(m,y,116,a/2,gold,2)
     }
     line(gold,m-37,y+114,m+37,y-114,3)
+    motion.push(planets(m,y))
     light(m,y,117,'#ffb43091')
     for(let j=-12;j<=12;j++){
       const n=Math.floor(Math.sqrt(144-j*j))
@@ -745,7 +712,16 @@ function chamber(c,room,p){
   c.restore()
   // Sample the same outline used for the wall. Both chains of a carriage
   // can meet a curved or stepped roof at different heights.
-  for(let i=room.first;i<=room.last;i++)mount(c,platforms[i],room,p,ceiling,sill)
+  for(let i=room.first;i<=room.last;i++)mount(front,platforms[i],room,p,ceiling,sill)
+  // Use the very same cutaway for static furniture and moving parts.
+  return (ctx,time)=>{
+    ctx.save()
+    ctx.translate(l,room.top)
+    ctx.clip(outline)
+    ctx.imageSmoothingEnabled=false
+    for(const draw of motion)draw(ctx,time)
+    ctx.restore()
+  }
 }
 const slates={
   clay:['#251929','#512536','#70303a','#904330','#bc6747'],
@@ -892,12 +868,14 @@ function mount(c,s,a,p,ceiling,sill){
   }
 }
 
-export function rooms(c,top,bottom,palette){
+export function rooms(c,front,top,bottom,palette){
+  const motion=new Map()
   for(const room of wings){
     const p=palette(room.floor)
     if(room.floor+89>=top&&room.top-15<=bottom){
-      chamber(c,room,p)
+      motion.set(room,chamber(c,front,room,p))
     }
     if(room.roof&&room.top>=top&&room.top-room.rise-32<=bottom)rooftop(c,room)
   }
+  return motion
 }
