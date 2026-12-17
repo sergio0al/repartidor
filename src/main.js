@@ -1,4 +1,7 @@
 import {drawTower} from './tower.js'
+import {newTrack,recordInput,newGhost,advanceGhost,finishRun,loadBest} from './ghost.js'
+import {drawGhost} from './shadow.js'
+import {createLobby} from './lobby.js'
 import {balconyRails,hearthLight} from './rooms.js'
 import {dungeon,advance,progress,lines,vistaX,approach,approachTime} from './prologue.js'
 import {drawBridge} from './bridge.js'
@@ -43,10 +46,33 @@ function save(key,value){
   try{localStorage.setItem('cima-'+key,value)}catch{}
 }
 const game={mode:'home',waiting:0,story:null,p:newRun(),settings:null,levels,muted:!!read('mute'),record:read('peak-v2'),touch:matchMedia('(pointer:coarse)').matches}
+game.best=loadBest()
+game.track=newTrack()
 
 const keys=new Set(), particles=[]
 let promptButton,speakerButton,aside=0
 let buttons=[], hover='',cam=0, time=0, acc=0, last=performance.now()
+const lobby=createLobby(room=>{
+  game.room=room
+  game.goAt=room.goAt
+  game.countdown=3
+  game.mode='countdown'
+  game.reading=null
+  game.story=null
+  resetRun()
+  sync()
+},message=>{
+  game.room=null
+  game.notice={message,until:time+5}
+})
+function leaveRoom(){
+  game.room?.close()
+  game.room=null
+}
+addEventListener('pagehide',()=>{
+  if(lobby.open)lobby.exit()
+  leaveRoom()
+})
 function bounds(btn,x,y,w,h){
   Object.assign(btn.style,{left:x*100/canvas.width+'%',top:y*100/canvas.height+'%',width:w*100/canvas.width+'%',height:h*100/canvas.height+'%'})
 }
@@ -111,7 +137,7 @@ function sync(keepKeys=false,showSettings=!!game.settings){
   if(!keepKeys)clearKeys()
   if(game.mode!=='play'&&game.mode!=='pause')aside=0
   const cover=game.mode==='home'||game.mode==='exit'
-  game.menu=cover?menuLayout(innerWidth,innerHeight,game.mode==='exit'):null
+  game.menu=cover?menuLayout(innerWidth,innerHeight,game.mode==='exit',!!game.best):null
   const {width=W,height=H,portrait=false}=game.menu??{}
   game.settings=showSettings?settingsLayout(width,height,game.touch):null
   game.items=game.settings?.items??game.menu?.items??(game.mode==='pause'?pauseItems:null)
@@ -138,7 +164,7 @@ function sync(keepKeys=false,showSettings=!!game.settings){
     actions.append(wake)
     return
   }
-  if(['celebrate','intro','vista'].includes(game.mode))return
+  if(['celebrate','intro','vista','countdown'].includes(game.mode))return
   const items=game.items
   function add(id,x,y,w,h,desc,locked=false){
     if(['sound','full','pause'].includes(id))x+=canvas.width-480
@@ -208,9 +234,33 @@ addEventListener('resize',()=>{
   sync()
   game.selection=selected
 })
+function resetRun(opponent=null){
+  game.p=newRun()
+  game.track=newTrack()
+  game.ghost=opponent?newGhost(opponent):null
+  game.newBest=false
+  cam=0
+  aside=0
+  particles.length=0
+}
 function action(id){
   if(game.items?.some(item=>item.id===id&&item.locked))return
   unlock()
+  if(id==='room'){
+    lobby.openRoom()
+    return
+  }
+  if(id==='ghost'&&!game.best)return
+  if(id==='ghost'){
+    leaveRoom()
+    resetRun(game.best)
+    game.reading=null
+    game.story=null
+    game.hudStart=time
+    game.mode='play'
+    sync()
+    return
+  }
   if(id==='settings'||id==='back'){
     sync(false,id==='settings')
     if(id==='back')game.selection='settings'
@@ -261,6 +311,8 @@ function action(id){
     return
   }
   if(id==='start'){
+    leaveRoom()
+    resetRun()
     // Keep the last balcony frame for a short fade through shadow.
     // A portrait menu changes aspect ratio, so only fade in the cell there.
     if(!game.menu.portrait){
@@ -283,9 +335,8 @@ function action(id){
   else if(id==='resume'&&game.mode==='pause')game.mode='play'
   else if(id==='menu'||id==='reset'||id==='resume'){
     game.reading=null
-    cam=0
-    particles.length=0
-    game.p=newRun()
+    if(id==='menu')leaveRoom()
+    resetRun(id==='resume'&&game.ghost?game.best:null)
     game.story=id!=='menu'&&game.story?dungeon():null
     game.hudStart=null
     if(id==='menu'){
@@ -317,6 +368,7 @@ const admin=setupAdmin(({fly,destination})=>{
 })
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return
+  if(lobby.open||game.mode==='countdown')return
   if(game.settings){
     const row=game.items.find(item=>item.id===game.selection)
     const key=e.code
@@ -346,7 +398,7 @@ addEventListener('keydown',e=>{
   }
   if(e.code==='F2'){
     e.preventDefault()
-    if(!e.repeat)admin.toggle()
+    if(!e.repeat&&!game.room)admin.toggle()
     return
   }
   if(admin.open)return
@@ -437,6 +489,11 @@ function event(id){
     return
   }
   if(id==='victory'){
+    if(!game.room){
+      const previous=game.best
+      game.best=finishRun(p,game.track,previous)
+      game.newBest=game.best===game.track
+    }
     particles.length=0
     game.mode='celebrate'
     game.arrival=time
@@ -478,6 +535,15 @@ function update(){
   time+=DT
   listen(game,time)
   if(game.mode==='home'&&game.audioPending!==waitingForAudio())updateSpeaker()
+  if(game.mode==='countdown'){
+    const remaining=Math.max(0,Math.ceil((game.goAt-performance.now())/1000))
+    if(!remaining){
+      game.mode='play'
+      game.hudStart=time
+      sync()
+    }else game.countdown=remaining
+    return
+  }
   if(game.mode==='cell'){game.waiting+=DT;return}
   if(game.mode==='vista'||game.mode==='title'){
     game.titleAge+=DT
@@ -537,6 +603,8 @@ function update(){
     return
   }
   const vertical=held('KeyS','ArrowDown')-held('KeyW','ArrowUp')
+  if(!p.assisted&&!game.room)recordInput(game.track,p,dir,keys.has('Space'))
+  if(game.ghost)advanceGhost(game.ghost)
   step(p,dir,keys.has('Space'),event,vertical)
   discover(p,DT,effect)
   // Hold the view during takeoff, then follow without jerking at the apex.
@@ -602,7 +670,8 @@ function draw(){
   }
   if(game.menu){
     balcony(screen,game.p,time,sky[1])
-    renderUI(screen,game,time,buttons,hover)
+    if(lobby.open)lobby.draw(time)
+    else renderUI(screen,game,time,buttons,hover)
     return
   }
   background(screen)
@@ -639,6 +708,15 @@ function draw(){
   travellers(c,Math.round(cam),time,game.p,game.reading)
   drawBirds(c,cam,game.p.elapsed)
   c.globalAlpha=1
+  if(game.ghost&&!intro&&!ending)drawGhost(c,game.ghost.p,cam)
+  if(game.room&&!ending){
+    const rival=game.room.rival
+    if(Number.isFinite(rival.x)&&Number.isFinite(rival.y)&&rival.y>=cam-40&&rival.y<=cam+H+70){
+      if(rival.respawning>0)homecoming(c,rival,time)
+      else knight(c,rival,time)
+      for(let i=0;i<4;i++)box(c,'#79f8ff',rival.x-3+i,rival.y-49+i,7-2*i)
+    }
+  }
   if(crossing)openingKnight(c,crossing.actor,time,crossing.turn)
   else if(returning)homecoming(c,game.p,time)
   else if(ending)coronation(c,game.p,time,finaleAge,summit.x+summit.w/2,crown)
@@ -687,6 +765,14 @@ function draw(){
     game.mode==='play'&&game.hudStart!=null?smooth((time-game.hudStart)/.32):1
   if(game.touch)pad.style.opacity=opacity
   if(!opacity)return
+  if(game.mode==='countdown'){
+    box(screen,'#111329bd',0,0,W,H)
+    screen.fillStyle='#ffecb4'
+    screen.font='bold 72px monospace'
+    screen.textAlign='center'
+    screen.fillText(String(game.countdown),W/2,H/2)
+    return
+  }
   if(opacity<1){
     // Fade as a group so the borders don't show through the panels.
     opening.clearRect(0,0,W,H)
@@ -700,6 +786,7 @@ function frame(now){
   acc+=Math.min(.1,(now-last)/1000)
   last=now
   while(acc>=DT){update();acc-=DT}
+  if(game.room)game.room.frame(game.p,game.mode==='pause',now)
   draw()
   requestAnimationFrame(frame)
 }

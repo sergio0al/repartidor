@@ -7,9 +7,12 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test src/climb.test.js"
+    "test": "node --test src/climb.test.js src/room.test.js"
   },
   "devDependencies": {
     "vite": "^6.0.0"
+  },
+  "dependencies": {
+    "peerjs": "^1.5.5"
   }
 }

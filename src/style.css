@@ -53,3 +53,26 @@ button:disabled { cursor:default }
   #touch { position:fixed; bottom:10dvh }
   main { height:73vw }
 }
+
+#room {
+  width:min(94vw,101dvh,540px); max-width:none; max-height:none; padding:0;
+  border:0; color:#ffe7ab; background:transparent; overflow:visible; container-type:inline-size;
+}
+#room[open] { animation:room-in .18s ease-out }
+@keyframes room-in { from { opacity:0; transform:translateY(7px) } }
+#room::backdrop { background:#0b0b254a }
+#room canvas { height:auto }
+#room form { position:absolute; inset:0 }
+#room button:focus-visible { outline:2px solid #fff4bf; outline-offset:1px }
+#room input {
+  position:absolute; padding:0 0 0 .24em; border:0; outline:0; background:transparent;
+  color:#a0f8ff; caret-color:#ffda8b; text-shadow:0 2px #10142b;
+  text-align:center; font:bold 7.8cqw/1 Consolas,monospace; letter-spacing:.24em;
+  user-select:text; -webkit-user-select:text; touch-action:auto;
+}
+#room input::placeholder { color:#867a9c }
+#room [role=status] { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+@media (max-height:300px) {
+  #room { width:min(92vw,320px) }
+  #room[open] { max-height:98dvh; overflow-y:auto; touch-action:pan-y }
+}

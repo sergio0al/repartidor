@@ -4,7 +4,7 @@ import {tracks} from './volume.js'
 const choices=[
   {id:'start',text:'Comenzar partida'},
   {id:'ghost',text:'Modo fantasma',locked:true},
-  {id:'room',text:'Crear sala',locked:true},
+  {id:'room',text:'Crear sala'},
   {id:'ranking',text:'Clasificaciones',locked:true},
   {id:'settings',text:'Ajustes'},
   {id:'exit',text:'Salir del juego'}
@@ -13,7 +13,7 @@ const back=[{id:'menu',text:'Volver al menú'}]
 
 // Canvas artwork and native buttons use the same pixel coordinates. Taller
 // phones get a separate composition, leaving the gameplay camera unchanged.
-export function menuLayout(vw,vh,exit=false){
+export function menuLayout(vw,vh,exit=false,unlocked=false){
   const portrait=vh>vw
   const width=portrait?400:W
   const height=portrait?Math.max(500,Math.min(900,Math.round(vh*width/vw))):H
@@ -22,7 +22,7 @@ export function menuLayout(vw,vh,exit=false){
   const crestY=portrait?Math.min(78,Math.round(height*.094)):25
   const top=crestY+(exit?215:130)
   const items=(exit?back:choices).map((item,i)=>({
-    ...item,x:(width-w)/2,top:top+i*spacing,w,h
+    ...item,locked:item.id==='ghost'?!unlocked:item.locked,x:(width-w)/2,top:top+i*spacing,w,h
   }))
   return {portrait,width,height,crestY,items}
 }

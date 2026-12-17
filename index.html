@@ -19,6 +19,11 @@
       <button data-key="Space" aria-label="Cargar y saltar">SALTAR</button>
     </div>
   </main>
+  <dialog id="room" aria-label="Sala privada para dos jugadores">
+    <canvas width="320" height="300" aria-hidden="true"></canvas>
+    <form autocomplete="off"></form>
+    <div role="status" aria-live="polite"></div>
+  </dialog>
   <dialog id="admin" aria-label="Consola de administración">
     <div role="log" aria-live="polite"></div>
     <form autocomplete="off">

@@ -3,7 +3,8 @@ import {pageComplete} from './dialogue.js'
 import {lopePortrait} from './travellers.js'
 import {sagePortrait} from './dungeon.js'
 import {box,sprite,seed} from './stone.js'
-import {meters} from './climb.js'
+import {meters,DT} from './climb.js'
+import {clockText} from './ghost.js'
 import {titleDelay} from './score.js'
 import {illuminate} from './title.js'
 
@@ -144,7 +145,7 @@ export const pauseItems=[
   w:198*pauseScale,h:28*pauseScale}))
 
 // The same folded crimson ribbon marks the selection in both menus.
-function ribbon(c,x,y,w,h,compact=false){
+export function ribbon(c,x,y,w,h,compact=false){
   const b=(...args)=>box(c,...args)
   for(const sign of [-1,1]){
     c.save()
@@ -195,7 +196,7 @@ const sprig=[
   'xxxx....'
 ]
 const bud=['..xxx..','.xwryx.','xwrrrdx','xyrdrdx','.xgddx.','..xxx..']
-function crest(c,x,y,unfurl=1){
+export function crest(c,x,y,unfurl=1){
   for(const sign of [-1,1]){
     c.save()
     c.translate(x+(sign===1?1:0),y)
@@ -416,6 +417,15 @@ export function renderUI(c,game,t,buttons,hover){
     panel(c,8,8,74,22,'#1b1934e8')
     crown(c,23,18)
     label(c,meters(p.y)+' M',56,15)
+    if(game.ghost){
+      panel(c,90,8,198,22,'#1b1934e8')
+      label(c,'FANTASMA '+clockText(game.ghost.track.ticks*DT),188,15,'#99f6ff')
+    }
+    if(game.room){
+      const rival=game.room.rival
+      panel(c,90,8,198,22,'#1b1934e8')
+      label(c,'RIVAL '+(rival.won?'CIMA':rival.paused?'PAUSA':meters(rival.y)+' M'),188,15,'#99f6ff')
+    }
     if(p.flying){
       panel(c,88,8,90,22,'#1b1934e8')
       label(c,'VUELO',133,15,'#99f6ff')
@@ -437,6 +447,7 @@ export function renderUI(c,game,t,buttons,hover){
     label(c,'Y LAS CADENAS CAYERON.',240,77,'#ffe7a4')
     label(c,'CIMA  '+meters(p.y)+' M    RÉCORD  '+record+' M',240,106)
     label(c,p.jumps+(p.jumps===1?' SALTO    ':' SALTOS    ')+Math.floor(p.elapsed/60)+':'+String(Math.floor(p.elapsed%60)).padStart(2,'0'),240,121)
+    if(game.newBest)label(c,'NUEVO RÉCORD FANTASMA',240,138,'#99f6ff')
     button('resume',172,153,136,25,'REPETIR')
     button('menu',172,187,136,18,'MENÚ PRINCIPAL')
     c.restore()

@@ -4,7 +4,7 @@ export const W=640, H=360, START=271, DT=1/120, CHARGE=0.625
 export const BREAK_TIME=1.15
 export const FALL_TIME=.28, RISE_TIME=.38
 export const RESPAWN_TIME=2.35, RETURN_LAND=1.93
-const rescueTypes=['swallow','burrow','climb','horse']
+export const rescueTypes=['swallow','burrow','climb','horse']
 // Hand contacts relative to the flag. The stone courses start 16 pixels
 // below the lip, then repeat every 11 pixels. Finish with both hands on top.
 export const grips=[
@@ -350,7 +350,7 @@ function fly(p,dir,vertical){
   p.y=Math.max(summit.y-110,Math.min(H-10,p.y+p.vy*DT))
   p.air+=DT
 }
-export function step(p,dir,hold,emit=()=>{},vertical=0){
+export function step(p,dir,hold,emit=()=>{},vertical=0,recordedRescue){
   if(p.won)return
   const prevTime=p.elapsed
   p.elapsed+=DT
@@ -459,7 +459,7 @@ export function step(p,dir,hold,emit=()=>{},vertical=0){
   if(p.y>H+37){
     // Return to the flag in the same attempt, retaining time and progress.
     const {elapsed,peak,jumps,assisted,cracks,deaths,x}=p
-    const rescue=rescueTypes[Math.floor(Math.random()*rescueTypes.length)]
+    const rescue=recordedRescue??rescueTypes[Math.floor(Math.random()*rescueTypes.length)]
     Object.assign(p,newRun(),{elapsed,peak,jumps,assisted,cracks,locked:hold,
       deaths:deaths+1,fallX:x,rescue,respawning:RESPAWN_TIME})
     emit('respawn')
