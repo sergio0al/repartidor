@@ -59,7 +59,11 @@ export function effect(id){
     note(1480,.21,.062,0,'triangle',440)
     note(165,.16,.09,.03,'triangle',62)
   }
-  if(id==='splash')note(400,.25,.12,0,'sine',76)
+  if(id==='bell'){
+    note(523,1.8,.11)
+    note(1048,1.1,.046)
+    note(1573,.66,.025)
+  }
   if(id==='break')note(85,.24,.055,0,'sawtooth',32)
   if(id==='swallow'){
     note(1670,.16,.038,0,'sine',2220)
@@ -108,7 +112,7 @@ export function effect(id){
     for(let i=0;i<8;i++)note(231,.105,.04,i*.098,'triangle',85)
   }
   if(id==='freedom'){
-    // Resolve the opening cell's two rising notes into a major chord.
+    // Resolve the two rising notes from the camp into a major chord.
     note(196,3.2,.094)
     for(const [i,f] of [392,494,587,784,740,587].entries())note(f,1.48,.058,i*.3)
   }

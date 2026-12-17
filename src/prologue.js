@@ -2,24 +2,24 @@ import {newRun,DT,charging,launch,fall,RADIUS,wallSpeed} from './climb.js'
 
 export const oakX=1076,meetingX=oakX-90,vistaX=oakX+150
 export const stairs=[
-  {x:0,y:420,end:152},
-  {x:152,y:390,end:308},
-  {x:308,y:327,end:376},
-  {x:376,y:279,end:496},
+  {x:0,y:452,end:145},
+  {x:196,y:415,end:261},
+  {x:322,y:360,end:382},
+  {x:390,y:307,end:460},
   {x:532,y:260,end:vistaX+320}
 ]
 export const riseTime=1.65
 export const lines=[
-  ['¿VISTE LAS RAYAS EN TU CELDA?', 'LAS HICE YO. UNA POR INVIERNO.'],
-  ['AL SALIR, JURÉ QUE UN DÍA', 'ABRIRÍA TODAS ESAS PUERTAS.'],
-  ['LUEGO ME HICIERON REY...', 'Y SE ME OLVIDÓ.'],
-  ['DEJÉ MI CORONA EN LA CIMA.', 'SI QUIERES SER REY, VE A POR ELLA.'],
-  ['Y CUANDO TENGAS LA LLAVE...', 'ACUÉRDATE DE LOS DE ABAJO.']
+  ['HACÍA AÑOS QUE NO OÍA', 'LA CAMPANA DEL PASO.'],
+  ['DE NIÑO CRUZABA ESE PUENTE', 'PARA TRAER PAN A MI MADRE.'],
+  ['CUANDO ME HICIERON REY,', 'MANDÉ CERRAR EL PASO.'],
+  ['DEJÉ LA CORONA EN LA CIMA.', 'LA LLAVE SIGUE EN ELLA.'],
+  ['SI LLEGAS A SER REY...', 'ACUÉRDATE DE LOS DE ABAJO.']
 ]
-export function dungeon(){
+export function newPrologue(){
   const p=newRun()
   Object.assign(p,{x:83,y:stairs[0].y,on:stairs[0]})
-  return {p,ground:p.y,index:0,phase:'rise',age:0,page:0,standing:0,hit:false,gate:0,open:0}
+  return {p,ground:p.y,index:0,phase:'rise',age:0,page:0,standing:0,hit:false,tower:0,open:0}
 }
 function scene(state,phase){
   state.phase=phase
@@ -45,8 +45,7 @@ function land(state,reached,emit){
   emit(reached?'higher':'land')
 }
 
-// The portcullis closes behind the second landing. Striking its iron face
-// releases the opposite grate for the rest of the jump.
+// The bell tower rises after the second landing. A rebound lowers the bridge.
 function climb(state,dir,hold,emit){
   const {p,index}=state
   const floor=stairs[index],next=stairs[index+1]
@@ -61,6 +60,7 @@ function climb(state,dir,hold,emit){
       return
     }
     state.hit=false
+    state.takeoff=p.x
     launch(p,dir,emit)
   }
   p.air+=DT
@@ -75,20 +75,21 @@ function climb(state,dir,hold,emit){
       p.recoil=.105
       state.hit=true
       emit('ricochet')
+      emit('bell')
     }
   }
-  if(index===2&&!state.hit)p.x=Math.min(right,p.x)
-  else if(prev>next.y)p.x=Math.min(next.x-RADIUS,p.x)
-  else p.x=Math.min(next.end-RADIUS,p.x)
+  const ready=index!==2||state.hit
+  if(ready)p.x=Math.min(prev>next.y?next.x-RADIUS:next.end-RADIUS,p.x)
+  else p.x=Math.min(stairs[4].x-RADIUS,p.x)
   if(p.vy<0)return
-  if(prev<=next.y&&p.y>=next.y&&p.x>=next.x){
+  if(ready&&prev<=next.y&&p.y>=next.y&&p.x>=next.x){
     land(state,true,emit)
   }else if(p.y>=floor.y){
-    if(index===3&&p.x>floor.end){
-      // A missed canal jump returns the player to the bank.
+    if(p.x>floor.end){
+      // Retry from the exact launching point on a missed jump over the valley.
       if(p.y<floor.y+49)return
-      p.x=floor.end-35
-      emit('splash')
+      p.x=state.takeoff
+      emit('respawn')
     }
     land(state,false,emit)
   }
@@ -99,11 +100,11 @@ export function progress(state,dir,hold,emit){
   const {p,phase,age,index}=state
   p.impact=Math.max(0,p.impact-DT)
   p.recoil=Math.max(0,p.recoil-DT)
-  const ahead=stairs[index+1]
+  const ahead=index===2&&!state.hit?null:stairs[index+1]
   const focus=ahead&&!p.on&&p.x>=ahead.x&&p.y<=ahead.y?ahead:stairs[index]
   state.ground+=(focus.y-state.ground)*DT*9
-  state.open=Math.min(1,Math.max(0,state.open+(state.hit||index>2?1:-1)*DT*9))
-  if(index>=2)state.gate=Math.min(1,state.gate+DT*4)
+  state.open=Math.min(1,Math.max(0,state.open+(state.hit||index>2?1:-1)*DT*4))
+  if(index>=2)state.tower=Math.min(1,state.tower+DT*3)
   if(phase==='rise'){
     // Take two steps as the camera pulls back, then hand over control.
     if(age>=riseTime*.8){

@@ -270,7 +270,7 @@ export function teleport(p,s){
     face:next&&next.x<x?-1:1,peak:Math.max(peak,meters(s.y)),won:s===summit,protectedTime:1})
   return true
 }
-// The dungeon and the mountain use the same jump curve and timing.
+// The pass and the mountain use the same jump curve and timing.
 export function charging(p,dir,hold){
   if(dir)p.face=dir
   if(hold&&!p.locked){

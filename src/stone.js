@@ -19,7 +19,7 @@ const jade=['#15213c','#153c51','#166463','#29a879','#66dfaa','#c0ffbc','#ffe693
 const orchid=['#1b1638','#472965','#753a8f','#ac5bbb','#e893e3','#ffcced','#ffe8ae']
 const autumn=['#28203a','#542646','#923049','#c14941','#ea7939','#ffb33f','#ffe379']
 
-function ruin(s){
+export function ruin(s){
   const c=document.createElement('canvas').getContext('2d')
   const {w,id,type}=s
   const rand=seed(id*937)
@@ -450,8 +450,7 @@ export function drawRoad(c,{x,y,end}){
 
 // Hang the return bridge from the tower, behind the path of the jump.
 // The same attachment points are used on the mirrored ruins.
-function suspension(c,s,t){
-  const bridge=platforms[s.base+1]
+export function suspension(c,s,t,bridge=platforms[s.base+1],drop=0){
   const anchor=s.dir>0?bridge.x+bridge.w-8:bridge.x+8
   const span=Math.abs(s.face-anchor)
   const cold=START-s.y>=2458
@@ -465,7 +464,7 @@ const autumn=s.id===34
   c.scale(s.dir,1)
   for(let i=0;i<=span;i++){
     const u=i/span
-    const y=64+Math.round(4*u*(1-u)*(autumn?19:14)-(s.pair?14*u:0))
+    const y=64+Math.round(4*u*(1-u)*(autumn?19:14)+u*(s.pair?-14:drop))
     b('#282041',-i,y,1,3)
     b(i%4===0?'#42314e':i%4===1?'#e1ab76':'#977061',-i,y+1)
     if(i>8&&i<span-6&&i%12===0){
@@ -514,9 +513,8 @@ const autumn=s.id===34
 }
 
 // One or two inlaid diamonds mark the order of the two faces.
-function reboundGems(c,s,p){
+export function reboundGems(c,s,lit){
   const first=s.type==='buttress'
-  const lit=p.strike===s.id&&p.elapsed-p.struckAt<.22||!first&&p.strike===s.pair
   const x=s.face+s.dir*3
   const tone=first?'#ffbf57':'#7ceaff'
   const edge=first?'#bd6339':'#438bbd'
@@ -597,7 +595,10 @@ export function drawPlatform(c,s,p){
   }
   c.drawImage(art.get(s),x-20,y-40)
   if(s.type==='buttress')suspension(c,s,p.elapsed)
-  if(s.pair)reboundGems(c,s,p)
+  if(s.pair){
+    const lit=p.strike===s.id&&p.elapsed-p.struckAt<.22||s.type!=='buttress'&&p.strike===s.pair
+    reboundGems(c,s,lit)
+  }
 }
 
 export function banner(c,x,y,t){

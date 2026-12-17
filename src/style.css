@@ -39,7 +39,13 @@ canvas:not([hidden]) { display:block; image-rendering:pixelated; width:100%; hei
 button { cursor:pointer; padding:0; border:0; color:transparent; background:transparent; position:absolute }
 button:focus-visible { outline:3px solid #fff4bf; outline-offset:3px }
 #touch { position:absolute; bottom:max(10px,env(safe-area-inset-bottom)); width:100%; padding:0 4%; pointer-events:none }
-#touch button { position:static; pointer-events:auto; background:#15132ac9; color:#ffe7a4; border:2px solid #facc83; border-radius:6px; font:bold 17px monospace; box-shadow:0 4px #18152a; height:clamp(44px,11vh,68px); width:clamp(54px,15vw,94px) }
+#touch button { position:static; pointer-events:auto; background:#17152cdb; color:#ffe9b5; border:1px solid #ffe9b580; border-radius:6px; font:bold 16px monospace; height:clamp(44px,11vh,68px); width:clamp(54px,15vw,94px) }
+#touch button:not(:last-child) { font-size:0 }
+#touch button:not(:last-child)::before {
+  content:""; display:block; margin:auto; width:10px; height:10px;
+  border:solid currentColor; border-width:0 3px 3px 0; transform:rotate(135deg)
+}
+#touch button[data-key="ArrowRight"]::before { transform:rotate(-45deg) }
 #touch button:last-child { float:right; width:clamp(92px,22vw,140px) }
 #touch button.active { background:#a93146; transform:translateY(3px) }
 @media (orientation:portrait) {

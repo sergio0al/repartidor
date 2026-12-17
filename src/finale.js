@@ -1,6 +1,6 @@
 import {W,H,START,summit} from './climb.js'
 import {box,sprite} from './stone.js'
-import {cellInterior} from './dungeon.js'
+import {openPass} from './pass.js'
 import {label} from './ui.js'
 
 export const finaleDuration=10.4
@@ -90,9 +90,9 @@ export function summitView(c,layer,age){
   }
 }
 
-const cell=document.createElement('canvas').getContext('2d')
-cell.canvas.width=220
-cell.canvas.height=124
+const pass=document.createElement('canvas').getContext('2d')
+pass.canvas.width=220
+pass.canvas.height=124
 const metal={x:'#100f22',s:'#393451',l:'#74607b',b:'#7c3930',g:'#ce7330',y:'#ffcb4e',w:'#fff4a8',r:'#d52a33'}
 function portcullis(c,t){
   const unlock=ease(t,5.97,6.32)
@@ -158,7 +158,7 @@ const villagers=[
   {x:'#18132a',h:'#8e5135',l:'#f5aa46',b:'#cf6e44',s:'#ffda96',d:'#752037',a:'#c93935',f:'#ff8a40'}
 ]
 function escape(c,t,i){
-  // Each captive clears the same first step the player had to jump.
+  // Each villager takes a running jump across the first gap.
   const start=[118,82,46][i],go=Math.max(0,t-7.03-i*.22)
   const x=start+123*go*ease(go,0,.15)
   if(x>242)return
@@ -206,26 +206,26 @@ function escape(c,t,i){
   c.restore()
 }
 
-export function epilogue(c,t,age){
+export function epilogue(c,t,age,sky){
   if(age<4.8||age>9.96)return
   const inside=ease(age,4.8,5.47)-ease(age,9.28,9.96)
   const dawn=ease(age,6.53,7.53)
-  cellInterior(cell,t)
-  box(cell,'#14112b68',0,0,220,124)
-  for(let i=0;i<3;i++)escape(cell,age,i)
-  if(age<7.36)portcullis(cell,age)
-  cell.globalAlpha=dawn
-  light(cell,206,45,165,'#fff6b8eb')
+  openPass(pass,t,sky)
+  box(pass,'#14112b68',0,0,220,124)
+  for(let i=0;i<3;i++)escape(pass,age,i)
+  if(age<7.36)portcullis(pass,age)
+  pass.globalAlpha=dawn
+  light(pass,206,45,165,'#fff6b8eb')
   for(let i=0;i<44;i++){
     const x=(i*67+age*18)%220,y=105-(i*61+age*12)%95
-    box(cell,i%2?'#fff5b4':'#ffaa57',x,y,i%3?1:2)
+    box(pass,i%2?'#fff5b4':'#ffaa57',x,y,i%3?1:2)
   }
-  cell.globalAlpha=1
+  pass.globalAlpha=1
   c.save()
   const zoom=ease(age,5.57,7.71)
   const w=Math.round(156+64*zoom),h=Math.round(w*9/16)
   c.globalAlpha=inside
-  c.drawImage(cell.canvas,Math.round((220-w)/2),Math.round((124-h)/2),w,h,0,0,W,H)
+  c.drawImage(pass.canvas,Math.round((220-w)/2),Math.round((124-h)/2),w,h,0,0,W,H)
   c.globalAlpha=inside*(1-ease(age,7.1,7.55))
   box(c,'#100e25',0,0,W,36)
   box(c,'#100e25',0,H-36,W,36)

@@ -1,6 +1,6 @@
-import {dungeon,advance,progress,lines,vistaX} from './prologue.js'
+import {newPrologue,advance,progress,lines,vistaX} from './prologue.js'
 import {homecoming,returnCamera} from './homecoming.js'
-import {dungeonView} from './dungeon.js'
+import {passView} from './pass.js'
 import {companions,nightLights} from './secrets.js'
 import {drawBirds,gusts,pennant} from './weather.js'
 import {newRun,discover,step,DT,terrain,summit,START,W,H,standUp,toggleFlight,teleport,flags,pennants} from './climb.js'
@@ -32,7 +32,7 @@ function read(key){
 function save(key,value){
   try{localStorage.setItem('cima-'+key,value)}catch{}
 }
-const game={mode:'cell',waiting:0,story:dungeon(),p:newRun(),muted:!!read('mute'),record:read('peak-v2'),touch:matchMedia('(pointer:coarse)').matches}
+const game={mode:'camp',waiting:0,story:newPrologue(),p:newRun(),muted:!!read('mute'),record:read('peak-v2'),touch:matchMedia('(pointer:coarse)').matches}
 
 const INTRO_TIME=2.3
 const keys=new Set(), particles=[]
@@ -56,7 +56,7 @@ function sync(keepKeys=false){
   actions.replaceChildren()
   pad.hidden=!(game.touch&&game.mode==='play'&&(!game.story||game.story.phase==='climb'))
   audio(game)
-  if(game.mode==='cell'){
+  if(game.mode==='camp'){
     const wake=document.createElement('button')
     wake.ariaLabel='Despertar al caballero'
     wake.style.inset='0'
@@ -135,10 +135,10 @@ function action(id){
     particles.length=0
     game.p=newRun()
     // Returning to the menu stays on the current side of the prologue.
-    game.story=game.story?dungeon():null
+    game.story=game.story?newPrologue():null
     game.hudStart=null
     if(id==='menu'){
-      game.mode=game.story?'cell':'title'
+      game.mode=game.story?'camp':'title'
       game.waiting=0
       game.titleAge=titleDelay+1
     }else{
@@ -178,7 +178,7 @@ addEventListener('keydown',e=>{
     if(key==='KeyM'&&!e.repeat)action('sound')
     return
   }
-  if(game.mode==='cell'){
+  if(game.mode==='camp'){
     if(e.repeat||['Tab','Shift','CapsLock','Escape'].includes(e.key))return
     e.preventDefault()
     action('wake')
@@ -284,7 +284,7 @@ function event(id){
 function update(){
   if(game.mode==='pause'||admin.open)return
   time+=DT
-  if(game.mode==='cell'){game.waiting+=DT;return}
+  if(game.mode==='camp'){game.waiting+=DT;return}
   if(game.mode==='vista'||game.mode==='title'){
     const before=game.titleAge
     game.titleAge+=DT
@@ -361,7 +361,9 @@ function background(c){
     if(!a||!sky[i].naturalWidth)continue
     c.globalAlpha=a
     const dy=Math.round(5*Math.sin(alt/120))
-    c.drawImage(sky[i],-5,dy-5,width+10,height+10)
+    // Let the ridge drift behind the ramparts as the camera travels east.
+    const pan=game.story?Math.round(104*smooth((game.story.p.x-100)/1100)):0
+    c.drawImage(sky[i],-5-pan,dy-5-Math.round(pan*.37),width+10+pan,height+10+Math.round(pan*9/16))
   }
   c.globalAlpha=1
   c.imageSmoothingEnabled=false
@@ -380,15 +382,15 @@ function sunlight(opacity){
   screen.globalAlpha=1
 }
 function draw(){
+  background(screen)
   if(game.story){
-    dungeonView(screen,game.story,time,sky[0])
+    passView(screen,game.story,time)
     renderUI(screen,game,time,buttons,hover)
     if(game.mode==='play'&&game.story.phase==='leave'){
       sunlight(smooth(1-(vistaX-game.story.p.x)/75))
     }
     return
   }
-  background(screen)
   const leaving=game.mode==='intro'
   const intro=leaving||game.mode==='vista'||game.mode==='title'
   const progress=leaving?(time-game.opened)/INTRO_TIME:0
@@ -453,7 +455,7 @@ function draw(){
   }
   c.globalAlpha=1
   if(game.mode==='vista')sunlight(1-smooth(game.titleAge/1.35))
-  if(ending)epilogue(screen,time,finaleAge)
+  if(ending)epilogue(screen,time,finaleAge,sky[0])
   const opacity=ending?smooth((finaleAge-finaleDuration)/.42):leaving?1-smooth((time-game.opened)/.4):
     game.mode==='play'&&game.hudStart!=null?smooth((time-game.hudStart)/.32):1
   if(game.touch)pad.style.opacity=opacity

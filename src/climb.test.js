@@ -458,10 +458,10 @@ test('Los secretos suenan una vez y el reposo se interrumpe al cargar',()=>{
   assert.ok(!newRun().moth&&!newRun().cat)
 })
 
-test('Cuatro saltos en la mazmorra, conversación y salida sin afectar al récord',async()=>{
-  const {dungeon,progress,advance,stairs,lines,guide,meetingX,vistaX}=await import('./prologue.js')
+test('Cuatro saltos en el Paso del Alba, conversación y salida sin afectar al récord',async()=>{
+  const {newPrologue,progress,advance,stairs,lines,guide,meetingX,vistaX}=await import('./prologue.js')
   for(const walk of [0,30,200]){
-    const state=dungeon()
+    const state=newPrologue()
     function run(n,dir=0,hold=false){
       for(let i=0;i<n;i++)progress(state,dir,hold,()=>{})
     }
@@ -527,9 +527,30 @@ test('Cuatro saltos en la mazmorra, conversación y salida sin afectar al récor
   }
 })
 
-test('La reja exige un rebote y caer al agua permite repetir solo el último salto',async()=>{
-  const {dungeon,progress,stairs}=await import('./prologue.js')
-  const state=dungeon(),events=[]
+test('Un salto corto en cada hueco devuelve al punto de partida y conserva el progreso',async()=>{
+  const {newPrologue,progress,stairs}=await import('./prologue.js')
+  const state=newPrologue()
+  function run(ticks,dir=0,hold=false){
+    for(let i=0;i<ticks;i++)progress(state,dir,hold,()=>{})
+  }
+  run(210)
+  for(let i=0;i<4;i++){
+    run(200,1)
+    const x=state.p.x
+    run(8,1,true)
+    run(125)
+    assert.equal(state.p.on,stairs[i])
+    assert.equal(state.p.x,x)
+    assert.equal(state.index,i)
+    run(max,i===2?-1:1,true)
+    run(110)
+    assert.equal(state.index,i+1)
+  }
+})
+
+test('La campana exige un rebote y caer al vacío permite repetir solo el último salto',async()=>{
+  const {newPrologue,progress,stairs}=await import('./prologue.js')
+  const state=newPrologue(),events=[]
   function run(n,dir=0,hold=false){
     for(let i=0;i<n;i++)progress(state,dir,hold,id=>events.push(id))
   }
@@ -540,18 +561,19 @@ test('La reja exige un rebote y caer al agua permite repetir solo el último sal
   run(210)
   jump(1)
   jump(1)
+  const before=state.p.x
   jump(1)
   assert.equal(state.p.on,stairs[2])
+  assert.equal(state.p.x,before)
+  assert.ok(events.includes('respawn'))
   assert.equal(state.open,0)
   assert.ok(!events.includes('ricochet'))
   jump(-1)
   assert.equal(state.p.on,stairs[3])
   assert.equal(state.open,1)
+  assert.equal(state.tower,1)
+  assert.equal(events.filter(id=>id==='bell').length,1)
   assert.equal(events.filter(id=>id==='ricochet').length,1)
-  run(200,1)
-  jump(1,8)
-  assert.ok(events.includes('splash'))
-  assert.equal(state.p.on,stairs[3])
   jump(1)
   assert.equal(state.index,4)
 })

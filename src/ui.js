@@ -19,14 +19,16 @@ export function label(c,str,x,y,col='#fff6d5',size=1,center=true,shadow=true){
   if(center)x-=Math.floor((str.length*6-1)*size/2)
   function print(ink,shift){
     for(const [i,ch] of [...str].entries()){
-      const code=glyphs[ch]||glyphs[{Í:'I',É:'E',Á:'A',Ó:'O',Ú:'U'}[ch]]
+      const code=glyphs[ch]||glyphs[{Í:'I',É:'E',Á:'A',Ó:'O',Ú:'U',Ñ:'N'}[ch]]
       if(!code)continue
       const u=x+i*6*size
       for(let j=0;j<7;j++){
         const row=parseInt(code.slice(j*2,j*2+2),16)
         for(let k=0;k<5;k++)if(row&(16>>k))box(c,ink,u+k*size,y+j*size+shift,size,size)
       }
-      if(!glyphs[ch])box(c,ink,u+3*size,y-2*size+shift,size,size)
+      if(ch==='Ñ'){
+        for(const k of [0,1,2,3,4])box(c,ink,u+k*size,y-(k===1||k===4?3:2)*size+shift,size,size)
+      }else if(!glyphs[ch])box(c,ink,u+3*size,y-2*size+shift,size,size)
     }
   }
   if(shadow)print('#281b35',size)
@@ -282,30 +284,59 @@ function revealTitle(c,age,t,button){
   c.globalAlpha=1
 }
 
+function hintStrip(c,x,y,w,h){
+  c.fillStyle='#17152cee'
+  c.beginPath()
+  c.roundRect(x,y,w,h,4)
+  c.fill()
+}
 function wakeHint(c,{touch,waiting}){
-  const age=waiting-6
+  const text=touch?'TOCA PARA DESPERTAR':'PULSA UNA TECLA PARA DESPERTAR'
+  const w=text.length*6+18
   c.save()
-  c.globalAlpha=Math.min(1,age*1.6)
-  c.translate(320,329+Math.round(5*Math.max(0,1-age*1.6)))
-  const w=touch?152:240
-  panel(c,-w/2,-15,w,31,'#151329ec','#ad805e')
-  if(!touch){
-    for(const [i,key] of [...'WASD'].entries()){
-      const x=-114+i*26,active=Math.floor(age*3)%10===i
-      const y=active?-9:-11
-      panel(c,x,y,23,23,active?'#90412f':'#16142fe8',active?'#fff5b5':'#c6af8e')
-      label(c,key,x+12,y+4,'#ffecb4',2)
-    }
-  }
-  label(c,touch?'TOCA PARA LEVANTARTE':'PARA LEVANTARTE',touch?0:55,-4,'#fff0c1',1)
+  c.globalAlpha=Math.min(1,(waiting-6)*1.6)
+  hintStrip(c,320-w/2,320,w,19)
+  label(c,text,320,326)
   c.restore()
+}
+
+function jumpKeys(c,state,touch){
+  const {p,index}=state
+  const approach=index<2&&!guide(state).success
+  const side=index===2?(touch?'←':'A'):(touch?'→':'D')
+  const text=approach?'ACÉRCATE AL BORDE':
+    ['MANTÉN','CARGA A TOPE','REBOTA','AL CAMINO'][index]
+  const jump=touch?'SALTAR':'ESPACIO'
+  const keyWidth=key=>key.length*6+8
+  const w=44+text.length*6+6+keyWidth(side)+(approach?0:14+keyWidth(jump))+6
+  const x=320-w/2
+  hintStrip(c,x,8,w,25)
+  for(let i=0;i<4;i++){
+    const color=i<index?'#ffbf56':i===index?'#fff2b0':'#68637e'
+    for(let k=-2;k<=2;k++)box(c,color,x+9+i*8+k,18+Math.abs(k),1,5-2*Math.abs(k))
+  }
+  label(c,text,x+44,17,'#fff6d5',1,false)
+  function keycap(key,left){
+    const w=keyWidth(key)
+    box(c,'#957354',left+1,14,w-2,14)
+    box(c,'#ffe9b5',left,15,w,10)
+    box(c,'#ffe9b5',left+1,14,w-2,12)
+    label(c,key,left+w/2,17,'#211934',1,true,false)
+  }
+  const left=x+44+text.length*6+6
+  keycap(side,left)
+  if(!approach){
+    label(c,'+',left+keyWidth(side)+7,17)
+    keycap(jump,left+keyWidth(side)+14)
+  }
+  if(p.charging)box(c,'#ffce68',x+4,31,Math.round((w-8)*p.charge),2)
 }
 
 export function renderUI(c,game,t,buttons,hover){
   const {p,mode,muted,record}=game
   const {width,height}=c.canvas
   pauseLayer.canvas.hidden=mode!=='pause'
-  if(mode==='cell'){
+  if(mode==='camp'){
     if(game.waiting>6)wakeHint(c,game)
     return
   }
@@ -348,7 +379,7 @@ export function renderUI(c,game,t,buttons,hover){
     panel(c,122,28,236,202,'#17132ef5')
     crest(c,240,29)
     label(c,'VICTORIA',240,50,'#ffda7c',2)
-    label(c,'NO QUEDÓ UNA SOLA CELDA CERRADA.',240,77,'#ffe7a4')
+    label(c,'EL PASO VOLVIÓ A ABRIRSE.',240,77,'#ffe7a4')
     label(c,'CIMA  '+meters(p.y)+' M    RÉCORD  '+record+' M',240,106)
     label(c,p.jumps+(p.jumps===1?' SALTO    ':' SALTOS    ')+Math.floor(p.elapsed/60)+':'+String(Math.floor(p.elapsed%60)).padStart(2,'0'),240,121)
     button('resume',172,153,136,25,'REPETIR')
@@ -367,7 +398,7 @@ export function renderUI(c,game,t,buttons,hover){
 }
 
 function storyUI(c,game,t){
-  const {phase,page,index,p}=game.story
+  const {phase,page,p}=game.story
   if(phase==='talk'){
     panel(c,101,239,438,100,'#19152df5')
     panel(c,120,227,71,22,'#902039')
@@ -376,19 +407,5 @@ function storyUI(c,game,t){
     label(c,game.touch?'TOCA PARA SEGUIR':'INTRO PARA SEGUIR',446,314,'#ffda82')
     for(let i=0;i<5;i++)box(c,'#ffd265',509+i+Math.round(Math.sin(t*5)),313+i,1,9-i*2)
   }
-  if(phase!=='climb')return
-  panel(c,8,8,116,22,'#181631ed')
-  label(c,'MAZMORRA  '+index+' / 4',66,15,'#ffe29a')
-  if(!p.on)return
-  const bounce=index===2
-  const side=bounce?(game.touch?'←':'A'):(game.touch?'→':'D')
-  const keys=side+(game.touch?' + SALTAR':' + ESPACIO')
-  const approach=index===1&&!guide(game.story).success
-  const hint=['PRIMER SALTO','CARGA AL MÁXIMO','REBOTA CONTRA LA REJA IZQUIERDA','CRUZA EL CANAL'][index]
-  const text=approach?'CAMINA CON '+side:index===0?'MANTÉN '+keys:keys
-  panel(c,202,38,236,48,'#181631ed')
-  label(c,approach?'ACÉRCATE AL BORDE':hint,320,44,bounce?'#84f6ff':'#ffce82')
-  label(c,text,320,57,'#fff6d5',2)
-  box(c,'#574359',212,77,216,3)
-  box(c,'#ffcd55',212,77,Math.floor(216*p.charge),3)
+  if(phase==='climb'&&p.on)jumpKeys(c,game.story,game.touch)
 }
