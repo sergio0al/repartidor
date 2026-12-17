@@ -72,6 +72,14 @@ export function effect(id){
   }
   if(id==='burrow')note(86,.65,.16,0,'triangle',44)
   if(id==='climb')note(95,.26,.072,0,'triangle',182)
+  if(id==='horse'){
+    note(494,.2,.04,0,'sine',659)
+    note(988,.28,.025,.08,'sine',880)
+  }
+  if(id==='hoof'){
+    note(146,.12,.099,0,'triangle',54)
+    note(435,.054,.044,0,'triangle',155)
+  }
   if(id==='grip'){
     note(196,.085,.064,0,'triangle',68)
     note(1230,.065,.016,.018,'sine',860)

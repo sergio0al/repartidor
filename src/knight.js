@@ -64,6 +64,7 @@ const run=[
 ]
 const mix=(a,b,q)=>a.map((v,i)=>v+(b[i]-v)*Math.max(0,Math.min(1,q)))
 function pose(p,t){
+  if(p.mounted)return [0,0,2,1,2,1,2,1,-6,-10,11,-11]
   if(p.carried){
     const kick=2*Math.sin(t*11),lean=Math.round(p.swing*.33)
     const hold=[0,0,lean,2,-5-lean,-2+kick,4-lean,-2-kick,-10,-21,10,-21]
@@ -251,10 +252,12 @@ export function knight(c,p,t){
   limb(c,x+3,y-12,ax,ay)
   sprite(c,ax-2,ay-2,fist,palette)
   for(const [hip,foot,sole] of [[-3,bx,by],[3,fx,fy]]){
-    const knee=hip+Math.round((foot-hip)*.6)+Math.max(0,Math.round((y-sole)*.5))
+    if(p.mounted&&hip>0)continue
+    const knee=p.mounted?5:hip+Math.round((foot-hip)*.6)+Math.max(0,Math.round((y-sole)*.5))
     limb(c,x+hip,y-7,knee,sole-5)
     limb(c,knee,sole-5,foot,sole-3)
     sprite(c,foot-3,sole-5,boot,palette)
+    if(p.mounted)b('#ffcf70',foot-3,sole,7)
   }
   sprite(c,x-7,y-18,chest,palette)
   limb(c,x-5,y-13,sx,sy)
@@ -321,12 +324,12 @@ const mantle=[
   '####dgggggggggggd####',
   '....#############....'
 ]
-function backCape(c,t,y,turn){
+function backCape(c,t,y,turn,tuck=0){
   for(let j=0;j<mantle.length;j++){
     const u=j/(mantle.length-1)
     const ripple=u*u*(3+1.6*Math.sin(5*u-t*3))
     const center=Math.round(-ripple-turn*(4+9*u))
-    const row=y+j-Math.round(4*turn*u)
+    const row=y+j-Math.round((4*turn+tuck)*u)
     const width=1-turn
     for(let i=0;i<mantle[j].length;i++){
       const color=palette[mantle[j][i]]
@@ -349,23 +352,29 @@ function turnedHelm(c,p,t,progress){
   sprite(c,-8,-31,progress<.32?backHelm:progress<.63?turningHelm:helm,palette)
 }
 
-// Hands and soles stay in wall coordinates while the body swings between
-// them. Spread the knees and elbows as the joints fold against the stone.
+// The farthest stone can be just out of reach, especially at the lip.
+// Limit the wrist and ankle travel to the proportions of the normal sprite.
+function reach(x,y,target,length){
+  const dx=target.x-x,dy=target.y-y
+  const scale=length/Math.max(length,Math.hypot(dx,dy))
+  return {x:x+dx*scale,y:y+dy*scale}
+}
 export function climbingKnight(c,p,t,body,hands,feet,turn){
   const {x,y}=body
   c.save()
   c.translate(p.x,p.y)
   turningCape(c,t,y,turn)
   for(const [i,side] of [-1,1].entries()){
-    const foot=feet[i],hand=hands[i]
-    const knee=foot.x+side*(2+Math.min(5,Math.max(0,y-foot.y)))
-    const bent=Math.min(y-6,foot.y-5)
+    const ankle=reach(x+3*side,y-8,{x:feet[i].x,y:feet[i].y-3},6)
+    const hand=reach(x+5*side,y-13,hands[i],8)
+    const knee=ankle.x+side*1.5
+    const bent=(y-8+ankle.y)/2-1
     limb(c,x+3*side,y-8,knee,bent)
-    limb(c,knee,bent,foot.x,foot.y-3)
+    limb(c,knee,bent,ankle.x,ankle.y)
     box(c,palette.l,knee-1,bent-1,3)
-    sprite(c,foot.x-3,foot.y-5,boot,palette)
-    const elbowX=hand.x+side*Math.max(0,5-Math.abs(hand.y-y+13)*.32)
-    const elbowY=(y-13+hand.y)/2+3
+    sprite(c,ankle.x-3,ankle.y-2,boot,palette)
+    const elbowX=(x+5*side+hand.x)/2+side*2
+    const elbowY=(y-13+hand.y)/2+1.5
     limb(c,x+5*side,y-13,elbowX,elbowY)
     limb(c,elbowX,elbowY,hand.x,hand.y)
     box(c,palette.l,elbowX-1,elbowY-1,3)
@@ -375,7 +384,7 @@ export function climbingKnight(c,p,t,body,hands,feet,turn){
   }
   c.translate(Math.round(x),Math.round(y))
   sprite(c,-7,-18,chest,palette)
-  if(turn<.94)backCape(c,t,-17,turn)
+  if(turn<.94)backCape(c,t,-17,turn,3)
   c.translate(Math.round(2*turn),0)
   turnedHelm(c,p,t,turn)
   c.restore()

@@ -240,7 +240,7 @@ document.addEventListener('visibilitychange',()=>{
 })
 function event(id){
   const {p}=game
-  if(id==='wing'||id==='dig'||id==='grip'||id==='returnLand')return effect(id)
+  if(id==='wing'||id==='dig'||id==='grip'||id==='hoof'||id==='returnLand')return effect(id)
   if(id==='respawn')effect(p.rescue)
   else effect(id==='victory'?'arrival':id)
   if(!p.assisted&&p.peak>game.record){game.record=p.peak;save('peak-v2',p.peak)}
@@ -398,6 +398,7 @@ function draw(){
   // Compose opaque pixel art at integer coordinates. Fractionally scaled
   // fillRects otherwise leave translucent seams between adjacent pixels.
   const returning=game.p.respawning>0
+  const camera=returning?returnCamera(game.p):null
   const ending=game.p.won
   const finaleAge=ending?time-game.arrival:0
   let c=intro||returning||ending?opening:screen
@@ -405,8 +406,8 @@ function draw(){
   c.save()
   const shock=game.p.down?Math.max(0,game.p.impact-.10):0
   const shake=Math.round(shock*16*Math.sin(shock*113))
-  c.translate(crossing?.pan??0,shake-Math.round(cam))
-  if(crossing)drawBridge(c)
+  c.translate(crossing?.pan??camera?.pan??0,shake-Math.round(cam))
+  if(crossing||camera?.pan)drawBridge(c)
   gusts(c,cam,game.p.elapsed)
   nightLights(c,cam,game.p.elapsed)
   drawTower(c,Math.round(cam),game.p)
@@ -445,7 +446,7 @@ function draw(){
     screen.drawImage(c.canvas,-Math.round(extra*focus),y,Math.round(W*zoom),Math.round(H*zoom))
     c=screen
   }else if(returning){
-    const {zoom,pivot}=returnCamera(game.p)
+    const {zoom,pivot}=camera
     screen.drawImage(c.canvas,0,Math.round(pivot*(1-zoom)),Math.round(W*zoom),Math.round(H*zoom))
     c=screen
   }else if(ending){

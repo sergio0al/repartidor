@@ -3,6 +3,7 @@ import {sagePortrait} from './dungeon.js'
 import {box,sprite} from './stone.js'
 import {meters} from './climb.js'
 
+const accents={Í:'I',É:'E',Á:'A',Ó:'O',Ú:'U'}
 const glyphs={
  A:'0e11111f111111',B:'1e11111e11111e',C:'0f10101010100f',D:'1e11111111111e',
  E:'1f10101e10101f',F:'1f10101e101010',G:'0f10101711110f',H:'1111111f111111',
@@ -20,7 +21,7 @@ export function label(c,str,x,y,col='#fff6d5',size=1,center=true,shadow=true){
   if(center)x-=Math.floor((str.length*6-1)*size/2)
   function print(ink,shift){
     for(const [i,ch] of [...str].entries()){
-      const code=glyphs[ch]||glyphs[{Í:'I',É:'E',Á:'A',Ó:'O',Ú:'U'}[ch]]
+      const code=glyphs[ch]||glyphs[accents[ch]]
       if(!code)continue
       const u=x+i*6*size
       for(let j=0;j<7;j++){
@@ -367,14 +368,36 @@ export function renderUI(c,game,t,buttons,hover){
   c.globalAlpha=1
 }
 
-export const dialogueBox=[141,244,358,86]
-// Keep two-pixel strokes and letter spacing even on the longest page.
+export const dialogueBox=[186,249,268,76]
+// Six by nine lettering for speech. Draw at native resolution so the strokes
+// and accents stay crisp between the seven and fourteen pixel HUD sizes.
+const speech={
+  A:'0c121221213f212121',B:'3e2121213e2121213e',C:'1e212020202020211e',
+  D:'3c222121212121223c',E:'3f2020203e2020203f',F:'3f2020203e20202020',
+  G:'1e212020272121211e',H:'212121213f21212121',I:'1c080808080808081c',
+  J:'0f020202020202221c',K:'212224283028242221',L:'20202020202020203f',
+  M:'21332d2d2121212121',N:'213129292525232321',O:'1e212121212121211e',
+  P:'3e2121213e20202020',Q:'1e212121212125221d',R:'3e2121213e28242221',
+  S:'1e2120201e0101211e',T:'3e0808080808080808',U:'21212121212121211e',
+  V:'212121212112120c0c',W:'21212121212d2d3321',X:'212112120c12122121',
+  Y:'222214140808080808',Z:'3f010204080810203f',
+  '¿':'04000404081020211e','?':'1e2101010204080008',
+  ',':'0000000000000c0408','.':'000000000000000c0c'
+}
 function storyLine(c,text,y){
-  const advance=ch=>ch===' '?5:'.,'.includes(ch)?6:'IÍ'.includes(ch)?8:12
+  const advance=ch=>' .,'.includes(ch)?4:'IÍ'.includes(ch)?6:8
   let x=-Math.floor([...text].reduce((w,ch)=>w+advance(ch),0)/2)
   for(const ch of text){
     const w=advance(ch)
-    if(ch!==' ')label(c,ch,x+(w-12)/2,y,'#fff5d5',2,false)
+    if(ch!==' '){
+      const base=accents[ch]||ch
+      const code=speech[base]||speech['?'],left=x+(w-6)/2
+      if(base!==ch)box(c,'#fff6dc',left+3,y-2,2)
+      for(let j=0;j<9;j++){
+        const row=parseInt(code.slice(j*2,j*2+2),16)
+        for(let k=0;k<6;k++)if(row&(32>>k))box(c,'#fff6dc',left+k,y+j)
+      }
+    }
     x+=w
   }
 }
@@ -387,25 +410,15 @@ function dialogue(c,page,t,touch){
   ink.addColorStop(0,'#30203e')
   ink.addColorStop(.55,'#1c1932')
   ink.addColorStop(1,'#111329')
-  panel(c,-half,13,w,h-13,ink,'#cf8b54')
+  panel(c,-half,13,w,h-13,ink,'#c38b59')
   b('#ffdf89',-half+7,14,w-14)
-  b('#674451',-half+9,17,w-18)
-  b('#604054',-half+9,h-5,w-18)
   for(const side of [-1,1]){
     c.save()
     c.scale(side,1)
     for(const edge of [14,h-2]){
       const step=edge===14?1:-1
-      for(let j=0;j<7;j++){
-        b('#ffe69b',half-10+j,edge+step*j,2)
-        b('#a05646',half-11+j,edge+step*(j+2),2)
-      }
-      b('#ffcd75',half-7,edge+step*4,3)
-      b('#ff7b51',half-6,edge+step*3)
+      for(let j=0;j<5;j++)b('#ffe69b',half-8+j,edge+step*j,2)
     }
-    b('#ffdc83',49,15,12)
-    b('#ffe49b',63,14,3,3)
-    b('#a44a48',64,15)
     c.restore()
   }
   // Enamel nameplate with the same blinking portrait as the speaker.
@@ -415,17 +428,16 @@ function dialogue(c,page,t,touch){
   label(c,'ANCIANO',11,11,'#ffecab')
   panel(c,-42,0,27,27,'#27203f','#ffcd73')
   sagePortrait(c,-37,3,t)
-  lines[page].forEach((line,i)=>storyLine(c,line,30+19*i))
+  lines[page].forEach((line,i)=>storyLine(c,line,30+14*i))
   for(let i=0;i<lines.length;i++){
-    const u=-half+18+i*11
-    for(let j=-3;j<=3;j++){
-      const r=3-Math.abs(j)
-      b(i===page?'#ffcd68':'#76516a',u-r,73+j,2*r+1)
+    const u=-half+15+i*9
+    for(let j=-2;j<=2;j++){
+      const r=2-Math.abs(j)
+      b(i===page?'#ffda82':'#68536a',u-r,64+j,2*r+1)
     }
-    b(i===page?'#fffbd9':'#191932',u-1,72,3,3)
   }
-  label(c,touch?'TOCA PARA SEGUIR':'INTRO PARA SEGUIR',half-78,70,'#ffda82')
-  for(let i=0;i<4;i++)b('#ffd265',half-19+i+Math.round(Math.sin(t*5)),70+i,2,7-i*2)
+  label(c,touch?'TOCA':'INTRO',half-38,61,'#ffda82')
+  for(let i=0;i<4;i++)b('#ffd265',half-16+i+Math.round(Math.sin(t*5)),61+i,1,7-i*2)
   c.restore()
 }
 function storyUI(c,game,t){

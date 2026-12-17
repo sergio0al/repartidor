@@ -1,6 +1,8 @@
 import {RESPAWN_TIME,RETURN_LAND as landAt,grips,H} from './climb.js'
 import {box,sprite} from './stone.js'
 import {knight,grasp,climbingKnight} from './knight.js'
+import {horse} from './horse.js'
+import {dismount} from './gallop.js'
 
 const clamp=u=>Math.min(1,Math.max(0,u))
 const smooth=u=>clamp(u)**2*(3-2*clamp(u))
@@ -166,12 +168,12 @@ function burrow(c,p,t,age){
 }
 // Each hand reaches two courses higher while the other supports the weight.
 function hold(side,age){
-  let x=side*11,y=side<0?104:93
+  let x=side*9,y=side<0?104:93
   for(const grip of grips){
     if(Math.sign(grip.x)!==side)continue
     if(age<grip.at){
       const u=smooth(1+(age-grip.at)/.15)
-      return {x:x+(grip.x-x)*u+side*3*Math.sin(u*Math.PI),y:y+(grip.y-y)*u}
+      return {x:x+(grip.x-x)*u+side*Math.sin(u*Math.PI),y:y+(grip.y-y)*u}
     }
     x=grip.x
     y=grip.y
@@ -183,17 +185,17 @@ function climb(c,p,t,age){
   if(age<vault){
     const hands=[hold(-1,age),hold(1,age)]
     // The opposite boot follows each reach, then braces for the pull.
-    const feet=[hold(1,age-.035),hold(-1,age-.035)].map(({x,y})=>({x:-x*.72,y:y+22}))
+    const feet=[hold(1,age-.025),hold(-1,age-.025)].map(({x,y})=>({x:-x*.61,y:y+14}))
     const pull=smooth((age-top)/.28),turn=smooth((age-top-.12)/.16)
     const body={
-      x:(feet[1].y-feet[0].y)*.2+3*Math.sin(pull*Math.PI),
-      y:(hands[0].y+hands[1].y)/2+23-29*pull
+      x:(feet[1].y-feet[0].y)*.11+2*Math.sin(pull*Math.PI),
+      y:(hands[0].y+hands[1].y)/2+15-21*pull
     }
     // Hook the right knee over the rim before pushing off and turning.
-    feet[1].y-=22*smooth((age-top)/.19)+12*turn
-    feet[0].y-=31*smooth((age-top-.06)/.22)
+    feet[1].y-=14*smooth((age-top)/.19)+12*turn
+    feet[0].y-=23*smooth((age-top-.06)/.22)
     hands[1].y-=26*turn
-    hands[0].y-=16*smooth((age-top-.19)/.09)
+    hands[0].y-=16*smooth((age-top-.095)/.18)
     climbingKnight(c,p,t,body,hands,feet,turn)
   }else if(age<landAt){
     const u=(age-vault)/(landAt-vault)
@@ -213,6 +215,19 @@ function climb(c,p,t,age){
     }
   }
 }
+function ride(c,p,t,age){
+  const saddle=horse(c,p,t,age)
+  if(age<dismount){
+    knight(c,{...p,...saddle,mounted:true,on:null,vx:160},t)
+  }else if(age<landAt){
+    const duration=landAt-dismount,u=(age-dismount)/duration
+    const x=saddle.x+(p.x-saddle.x)*u
+    const lift=154
+    const y=saddle.y+(p.y-saddle.y)*u-lift*u*(1-u)
+    const vy=(p.y-saddle.y+lift*(2*u-1))/duration
+    knight(c,{...p,x,y,on:null,air:u*duration,power:1,vx:(p.x-saddle.x)/duration,vy},t)
+  }else land(c,p,t,age)
+}
 function land(c,p,t,age){
   const a=age-landAt
   knight(c,{...p,hard:true,impact:Math.max(0,.22-a)},t)
@@ -230,6 +245,11 @@ function land(c,p,t,age){
 // gameplay scale before the controls unlock, keeping the sky and HUD still.
 export function returnCamera(p){
   const age=RESPAWN_TIME-p.respawning
+  if(p.rescue==='horse'){
+    const pan=Math.round(150*smooth(age/.56)*(1-smooth((age-.56)/1.46)))
+    const zoom=1+1.32*smooth(age/.67)*smooth(p.respawning/.74)
+    return {zoom,pivot:284,pan}
+  }
   if(p.rescue==='climb'){
     const swell=smooth(age/.73)*smooth(p.respawning/.78)
     return {zoom:1+1.5*swell,pivot:H-36*smooth((age-.74)/.91)}
@@ -242,7 +262,8 @@ export function returnCamera(p){
 }
 export function homecoming(c,p,t){
   const age=RESPAWN_TIME-p.respawning
-  if(p.rescue==='climb')climb(c,p,t,age)
+  if(p.rescue==='horse')ride(c,p,t,age)
+  else if(p.rescue==='climb')climb(c,p,t,age)
   else if(p.rescue==='swallow')rescue(c,p,t,age)
   else burrow(c,p,t,age)
 }

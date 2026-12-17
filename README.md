@@ -1,6 +1,6 @@
 # The Impossible Crown
 
-Un caballero atraviesa las ruinas de una fortaleza para recuperar la corona que flota sobre las nubes. El recorrido tiene 142 plataformas y la cima está a 1.676 metros. Si caes puedes aterrizar en salientes inferiores. Si caes al vacío, reapareces junto a la bandera sin perder el tiempo acumulado, los saltos ni la altura máxima. Puede que te rescate una golondrina azul, que salgas de la tierra o que trepes por el muro. Las tres animaciones tienen la misma probabilidad en cada caída y pueden repetirse. Al aterrizar, suelta espacio antes de cargar el siguiente salto.
+Un caballero atraviesa las ruinas de una fortaleza para recuperar la corona que flota sobre las nubes. El recorrido tiene 142 plataformas y la cima está a 1.676 metros. Si caes puedes aterrizar en salientes inferiores. Si caes al vacío, reapareces junto a la bandera sin perder el tiempo acumulado, los saltos ni la altura máxima. Puede que te rescate una golondrina azul, que salgas de la tierra, que trepes por el muro o que vuelvas a caballo por el puente. Las cuatro animaciones tienen la misma probabilidad en cada caída y pueden repetirse. Al aterrizar, suelta espacio antes de cargar el siguiente salto.
 
 ## Jugar
 

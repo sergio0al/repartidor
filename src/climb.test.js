@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {flags,teleport,RESPAWN_TIME} from './climb.js'
+import {flags,teleport,RESPAWN_TIME,RETURN_LAND} from './climb.js'
+import {gallop,dismount} from './gallop.js'
 import {command} from './admin.js'
 import {hands,mesh} from './clockwork.js'
 import {wings,roomAt,roofAt,roofY} from './architecture.js'
@@ -239,15 +240,16 @@ test('Caer al vacío devuelve al caballero a la bandera sin interrumpir la parti
   while(!p.on)step(p,0,false)
   assert.equal(p.on,platforms[1])
 })
-test('Cada caída sortea una sola reaparición entre tres y permite repetirla',t=>{
+test('Cada caída sortea una sola reaparición entre cuatro y permite repetirla',t=>{
   const p={...newRun(),jumps:11,peak:127}
   const cases=[
-    [0,'swallow','wing',5],[1/3,'burrow','dig',3],[.65,'burrow','dig',3],
-    [2/3,'climb','grip',9],[.999,'climb','grip',9],[.32,'swallow','wing',5]
+    [0,'swallow','wing',5],[.25,'burrow','dig',3],[.499,'burrow','dig',3],
+    [.5,'climb','grip',9],[.749,'climb','grip',9],[.75,'horse','hoof',21],
+    [.999,'horse','hoof',21],[.249,'swallow','wing',5]
   ]
   const draw=t.mock.method(Math,'random',()=>cases[p.deaths][0])
   for(const [index,[,rescue,cue,count]] of cases.entries()){
-    const x=180+index*85
+    const x=180+index*60
     const events=[],old=p.elapsed
     Object.assign(p,{x,y:H+40,on:null,vy:350})
     const update=()=>step(p,-1,true,id=>events.push(id))
@@ -264,12 +266,29 @@ test('Cada caída sortea una sola reaparición entre tres y permite repetirla',t
     assert.equal(p.peak,127)
     assert.ok(p.elapsed>old+RESPAWN_TIME)
     assert.equal(draw.mock.callCount(),index+1)
-    assert.deepEqual(events,['respawn',...Array(count).fill(cue),'returnLand'])
+    assert.deepEqual(events.filter(id=>id!==cue),['respawn','returnLand'])
+    assert.equal(events.filter(id=>id===cue).length,count)
     tick(p,max,0,true)
     assert.ok(!p.charging&&p.locked&&p.jumps===11)
     tick(p,1)
   }
   assert.equal(newRun().deaths,0)
+})
+test('El caballo entra por la izquierda, gira sin jinete y sale antes de recuperar el control',()=>{
+  const spawn=newRun().x
+  assert.ok(spawn+gallop(0).x<0)
+  assert.equal(gallop(dismount).turn,0)
+  assert.ok(spawn+gallop(dismount).x>0&&gallop(dismount).x<0)
+  assert.equal(gallop(RETURN_LAND).turn,1)
+  assert.ok(spawn+gallop(RESPAWN_TIME).x+45<0)
+  for(let age=DT;age<RESPAWN_TIME;age+=DT){
+    const {x,speed,turn}=gallop(age)
+    const dx=x-gallop(age-DT).x
+    assert.ok(Math.abs(dx)<=216*DT+1e-8)
+    if(turn>0&&turn<1)assert.equal(speed,0)
+    if(age<dismount)assert.ok(dx>0)
+    if(age>RETURN_LAND)assert.ok(dx<0)
+  }
 })
 test('Un salto de vuelta a la plataforma anterior no derriba al caballero',()=>{
   for(const n of [20,40,60,max]){

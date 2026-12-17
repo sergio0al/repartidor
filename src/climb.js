@@ -1,15 +1,16 @@
 import {solid} from './shape.js'
+import {hoofbeat} from './gallop.js'
 export const W=640, H=360, START=271, DT=1/120, CHARGE=0.625
 export const BREAK_TIME=1.15
 export const FALL_TIME=.28, RISE_TIME=.38
 export const RESPAWN_TIME=2.35, RETURN_LAND=1.93
-const rescueTypes=['swallow','burrow','climb']
+const rescueTypes=['swallow','burrow','climb','horse']
 // Hand contacts relative to the flag. The stone courses start 16 pixels
 // below the lip, then repeat every 11 pixels. Finish with both hands on top.
 export const grips=[
-  {at:.11,x:-12,y:82},{at:.26,x:11,y:71},{at:.41,x:-14,y:60},
-  {at:.56,x:13,y:49},{at:.73,x:-11,y:38},{at:.91,x:12,y:27},
-  {at:1.10,x:-13,y:16},{at:1.30,x:10,y:0},{at:1.46,x:-10,y:0}
+  {at:.11,x:-9,y:82},{at:.26,x:10,y:71},{at:.41,x:-10,y:60},
+  {at:.56,x:9,y:49},{at:.73,x:-9,y:38},{at:.91,x:10,y:27},
+  {at:1.10,x:-10,y:16},{at:1.30,x:9,y:0},{at:1.46,x:-9,y:0}
 ]
 const standKeys=new Set(['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'])
 export function standUp(p,key){
@@ -364,6 +365,8 @@ export function step(p,dir,hold,emit=()=>{},vertical=0){
       if(at(.36)||at(.75)||at(1.14)||at(1.53)||at(1.92))emit('wing')
     }else if(p.rescue==='burrow'){
       if(at(.29)||at(.64)||at(1.07))emit('dig')
+    }else if(p.rescue==='horse'){
+      if(hoofbeat(RESPAWN_TIME-before,RESPAWN_TIME-p.respawning))emit('hoof')
     }else if(grips.some(grip=>at(grip.at)))emit('grip')
     if(at(RETURN_LAND))emit('returnLand')
     return
