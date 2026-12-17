@@ -1,5 +1,6 @@
 import {START,W,H,terrain,platforms,leftAt,missing,summit} from './climb.js'
 import {box} from './stone.js'
+import {shaft} from './stonework.js'
 import {rooms} from './rooms.js'
 import {curtainWall} from './castle.js'
 import {wings,roomAt,roofY} from './architecture.js'
@@ -111,17 +112,13 @@ function supports(c,top,bottom){
     // The pilaster has a full-width capital directly behind the landing,
     // a shaft, and a stepped plinth seated on the actual receiving course.
     b('#100e20',u-radius,y,radius*2,end)
-    b(p[2],u-radius+1,y,radius*2-3,end)
-    for(let j=0;j<end;j+=11){
-      const h=Math.min(end-j,10)
-      b(p[3],u-radius+2,y+j,3,h)
-      b('#100c204d',u,y+j,radius-2,h)
-      b('#0e0e204a',u-radius+1,y+j,radius*2-2)
-    }
+    shaft(c,u-radius+1,y,radius*2-2,end,p)
     if(end>32){
       for(const [v,r] of [[y,radius+4],[base-10,radius+3],[base-5,radius+6]]){
         b('#100e1e',u-r,v,r*2,6)
         b(p[3],u-r+1,v+1,r*2-2,2)
+        b(p[4],u-r+2,v+1,r*2-4)
+        for(let x=u-r+4;x<u+r-3;x+=7)b(p[2],x,v+3,4,2)
       }
     }
   }

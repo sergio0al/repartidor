@@ -1,5 +1,6 @@
 import {platforms,H} from './climb.js'
 import {box,seed} from './stone.js'
+import {ashlar,shaft,archHead} from './stonework.js'
 import {wings,roofY} from './architecture.js'
 import {greatClock} from './clockwork.js'
 import {belfry,forge,waterworks} from './workshop.js'
@@ -7,6 +8,7 @@ import {flame,supper,mouse,manuscript,astrolabe,standard,snowfall,incense,garden
 
 const dark='#121028',ink='#1c1730',brass='#a56546',gold='#e4ab64',wax='#ffdf95'
 const books=['#8c3842','#58334b','#386067','#514170','#904935','#2a4357']
+const brick=[0,0,'#573845','#855051','#bb7457','#e8a56a']
 
 // Keep the stonework in the strip cache. The firelight and embers
 // change with the game clock.
@@ -87,10 +89,7 @@ function chamber(c,front,room,p){
   }
   function post(x,y,height,rad=7){
     b(dark,x-rad,y,rad*2+1,height)
-    b(p[3],x-rad+1,y,rad*2-3,height)
-    b(p[4],x-rad+2,y,2,height)
-    b(p[2],x,y,3,height)
-    for(let j=12;j<height-9;j+=15)b(p[2],x-rad+1,y+j,rad*2-2)
+    shaft(c,x-rad+1,y,rad*2-1,height,p)
     for(const dy of [0,height-8])cornice(x-rad-3,y+dy,rad*2+7)
   }
   function candle(x,y,n=8){
@@ -171,13 +170,12 @@ function chamber(c,front,room,p){
     for(let j=0;j<h-10;j+=10){
       for(let i=0;i<w;){
         const width=Math.min(w-i,15+rand(14))
-        b(rand(3)?p[2]:p[3],i,j,width-1,9)
-        b(p[4],i+1,j+1,width-3)
-        b(dark,i+rand(width),j+3+rand(4),2)
+        ashlar(c,i,j,width,10,p,!rand(3))
+        b('#08082088',i+rand(width),j+3+rand(4),2)
         i+=width
       }
     }
-    b('#100d29aa',0,0,w,h)
+    b('#100d2955',0,0,w,h)
     for(let j=0;j<20;j++)b('#0a0a2010',0,0,w,j+1)
     b(ink,0,h-14,w,16)
     for(let j=0;j<4;j++)b(p[2],0,h-13+4*j,w)
@@ -230,31 +228,32 @@ function chamber(c,front,room,p){
   // Lamps and furnishings are recessed a little behind the jumping plane.
   function niche(x,y,width,height){
     const r=Math.floor(width/2)
-    for(let i=-r;i<=r;i++){
-      const v=Math.floor(r-Math.sqrt(r*r-i*i))
-      b(dark,x+i,y+v,1,height-v)
-      b(i%11?p[3]:p[2],x+i,y+v,1,7)
-      b('#0c0b1c',x+i,y+v+8,1,height-v-8)
-      if(Math.abs(i)<r-8)b('#19172b',x+i,y+v+14,1,height-v-14)
+    c.drawImage(archHead(r,p),x-r,y)
+    b(dark,x-r,y+r,2*r+1,height-r)
+    b('#19172b',x-r+9,y+r,2*r-17,height-r)
+    for(const u of [x-r,x+r-6]){
+      shaft(c,u,y+r,7,height-r,p)
+      b(dark,u-1,y+r-2,9,5)
+      b(p[4],u,y+r-1,7)
+      b(p[3],u+1,y+r,5,2)
     }
-    for(const u of [x-r,x+r-6])b(p[2],u,y+r,7,height-r)
-    b('#09081866',x-r,y+r,width,height-r)
+    b('#09081844',x-r,y+r,width,height-r)
     if(width>74){
       for(let j=0;j<height-17;j+=9){
         const dy=Math.max(0,r-j)
         const dx=Math.floor(Math.sqrt(r*r-dy*dy))-11
         for(let i=-dx;i<dx;){
           const n=Math.min(dx-i,14+rand(12))
-          b(rand(3)?'#29233a':'#322637',x+i,y+j+12,n-1,8)
-          if(n>4)b('#56405377',x+i+1,y+j+12,n-3)
+          ashlar(c,x+i,y+j+12,n,Math.min(9,height-j-12),p,!rand(3))
           i+=n
         }
       }
-      const shade=c.createLinearGradient(0,y+r*.3,0,y+height)
-      shade.addColorStop(0,'#0c0b2200')
-      shade.addColorStop(.4,'#0c0b22a0')
-      shade.addColorStop(1,'#0c0b2200')
-      b(shade,x-r+8,y+r,width-16,height-r)
+      const shade=c.createLinearGradient(x-r+8,0,x+r-8,0)
+      shade.addColorStop(0,'#0b0921ac')
+      shade.addColorStop(.23,'#0b092133')
+      shade.addColorStop(.72,'#0b092142')
+      shade.addColorStop(1,'#0b0921bf')
+      b(shade,x-r+8,y+9,2*r-16,height-9)
     }
   }
   function doorway(s,exit){
@@ -285,9 +284,15 @@ function chamber(c,front,room,p){
     b('#110e1c',x,y,n,10)
     b('#533035',x+1,y+1,n-2,7)
     b('#874735',x+1,y+1,n-2)
+    b('#331e2c',x+1,y+7,n-2)
     for(let i=3;i<n-6;i+=16){
-      b('#331e2c',x+i,y+4,10,2)
-      b('#b0714b',x+i,y+3,2,2)
+      const size=Math.min(n-i-2,6+(i+y)%8)
+      b('#331e2c',x+i,y+5,size)
+      b('#713936',x+i+2,y+4,size-2)
+      b('#b0714b',x+i+1,y+2,3)
+      b('#281a2a',x+i,y+3,3,3)
+      b(brass,x+i,y+3,2,2)
+      b(gold,x+i,y+3)
     }
   }
   function keg(x,y,n=26){
@@ -346,20 +351,51 @@ function chamber(c,front,room,p){
   }
   function hearth(x,y,size){
     const r=Math.floor(size/2)
-    b('#241b29',x-20,0,40,y-64)
+    // Stagger the fired bricks. Recess the flue's right face and bind it
+    // with iron straps above the hood, under the timber brace.
+    b(dark,x-20,0,40,y-64)
     for(let j=0;j<y-64;j+=9){
-      b('#41303a',x-18,j,36,8)
-      b('#221927',x+rand(23)-12,j,2,8)
+      const offset=rand(5)
+      for(let i=0;i<36;){
+        let w=i===0?(j%18?7:13)+offset:10+(j+offset)%5
+        if(36-i-w<7)w=36-i
+        ashlar(c,x-18+i,j,w,9,brick,(j/9+i)%3===0)
+        i+=w
+      }
+    }
+    b('#f7975b47',x-18,0,1,y-64)
+    b('#160f2277',x+10,0,8,y-64)
+    b('#160f2255',x+15,0,3,y-64)
+    b('#100e2199',x-18,0,36,16)
+    b('#100e2144',x-18,16,36,6)
+    for(let j=y-108;j>12;j-=60){
+      b('#130f23',x-20,j,40,7)
+      b('#39354d',x-19,j+1,38,4)
+      b('#746276',x-18,j+1,35)
+      b('#b18b78',x-17,j+1,8)
+      b('#181326',x-7,j+3,16)
+      for(const u of [-16,-10,10,15]){
+        b(ink,x+u,j+2,3,3)
+        b(brass,x+u,j+2,2,2)
+        b(gold,x+u,j+2)
+      }
     }
     for(let i=-r;i<=r;i++){
       const v=y-98+Math.floor(Math.abs(i)*.78)
       b('#211825',x+i,v,1,y-v)
-      b('#68423a',x+i,v,1,4)
+      b('#6d3e3b',x+i,v,1,4)
+      b(i%8?brass:ink,x+i,v+1)
+      b('#412436',x+i,v+5,1,2)
+    }
+    for(let j=0;j<3;j++){
+      const half=6+j*9,step=j===1?10:12
+      for(let i=-half;i<half;i+=step)ashlar(c,x+i,y-89+j*8,step,8,brick)
     }
     for(let j=0;j<6;j++){
-      for(let i=0;i<size-11;i+=12){
-        b('#4f3030',x-r+i,y-62+j*10,11,9)
-        b('#90543c',x-r+i+1,y-62+j*10,9)
+      for(let i=0;i<size;){
+        const w=i===0&&j%2?8:size-i<20?size-i:12
+        ashlar(c,x-r+i,y-62+j*10,w,10,brick,j%2===0)
+        i+=w
       }
     }
     beam(x-r-5,y-66,size+10)
@@ -651,6 +687,16 @@ function chamber(c,front,room,p){
       const x=d===1?10:w-15
       line(dark,x,92,x+84*d,6,10)
       line('#654038',x,92,x+84*d,6,5)
+      line('#98583e',x+1,92,x+1+84*d,6,2)
+      for(let i=9;i<81;i+=17){
+        const u=x+d*i+3,v=94-i
+        line('#392032',u,v,u+9*d,v-9,2)
+        line('#cc7543',u+4*d-1,v-5,u+9*d-1,v-10)
+        b('#241829',u-1,v-1,5,5)
+        b(brass,u,v,3,3)
+        b(gold,u,v,2,2)
+        b(wax,u,v)
+      }
     }
   }
   if(['kitchen','foundry','shrine'].includes(kind))doorway(room.entrance,false)
@@ -800,12 +846,7 @@ function mount(c,s,a,p,ceiling,sill){
     const end=a.top+sill(u-a.l)
     if(start<end){
       b(dark,u-13,start,26,end-start)
-      for(let v=start;v<end;v+=13){
-        const n=Math.min(12,end-v)
-        b(p[2],u-12,v,24,n)
-        b(p[3],u-10,v,6,n)
-        b(p[4],u-9,v,2,n)
-      }
+      shaft(c,u-12,start,24,end-start,p)
       for(const v of [start,end-7]){
         b(dark,u-18,v,36,7)
         b(p[4],u-17,v+1,34,2)

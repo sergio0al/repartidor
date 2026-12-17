@@ -1,5 +1,6 @@
 import {START,W} from './climb.js'
 import {box,seed} from './stone.js'
+import {ashlar,shaft} from './stonework.js'
 
 // The section is drawn in elevation, from the gate (0) up to the crown.
 // Each opening is bounded by the two jambs, the sill and the crown of the
@@ -51,34 +52,34 @@ export function curtainWall(c,top,bottom,palette){
   const visible=(base,peak)=>START-base>=top&&START-peak<bottom
   // A continuous bond, seeded per row so the seams of cached strips agree.
   function blocks(l,r,y,end){
-    for(let j=y+Math.max(0,Math.floor((top-y)/13))*13;j<Math.min(end,bottom);j+=13){
+    const step=10
+    for(let j=y+Math.max(0,Math.floor((top-y)/step))*step;j<Math.min(end,bottom);j+=step){
       const p=palette(j),random=seed(j+l*7)
-      const h=Math.min(end-j,13)
-      b(ink,l,j,r-l,h)
+      const h=Math.min(end-j,step)
       for(let x=l;x<r;){
-        const w=Math.min(r-x,19+random(25))
-        if(w>1&&h>1){
-          b(random(4)?p[2]:p[3],x,j,w-1,h-1)
-          b('#16142776',x,j,w-1,h-1)
-          b('#70628338',x,j,w-1)
-          if(w>10)b('#0f112633',x+random(w-4),j+3+random(6),3,2)
-        }
+        let w=14+random(16)
+        if(r-x-w<9)w=r-x
+        ashlar(c,x,j,w,h,p,!random(3))
         x+=w
       }
+      b('#13122b52',l,j,r-l,h)
     }
   }
   function course(x,y,w,p){
     b(ink,x,y,w,12)
     b(p[3],x+1,y+1,w-2,3)
+    b(p[4],x+2,y+1,w-4)
     b(p[2],x+3,y+5,w-6,5)
-    for(let k=5;k<w-7;k+=12)b('#13122177',x+k,y+6,5,4)
+    for(let k=5;k<w-7;k+=12){
+      b(ink,x+k,y+6,5,4)
+      b(p[3],x+k+5,y+6,2,4)
+      b(p[4],x+k+5,y+6,3)
+      b(p[2],x+k,y+1,1,3)
+    }
   }
   function jamb(u,y,end,p){
     b(ink,u-8,y,17,end-y)
-    b(p[2],u-6,y,13,end-y)
-    b(p[3],u-5,y,3,end-y)
-    b(shade,u+1,y,3,end-y)
-    for(let i=y+12;i<end;i+=21)b(shade,u-5,i,11)
+    shaft(c,u-6,y,13,end-y,p)
     course(u-12,y,25,p)
     course(u-11,end-12,23,p)
   }
@@ -100,8 +101,12 @@ export function curtainWall(c,top,bottom,palette){
       if(open)c.clearRect(x,v,1,sill-v)
       b(tint,x,v,1,sill-v)
       b(ink,x,v-14,1,16)
-      b(p[3],x,v-12,1,3)
-      b(i%11?p[2]:ink,x,v-9,1,7)
+      const joint=i%11
+      b(p[3],x,v-12,1,2)
+      b(joint===0?ink:joint<3?p[3]:p[2],x,v-9,1,7)
+      if(joint>1&&joint<8)b(p[4],x,v-9)
+      if(joint===2)b(p[4],x,v-8,1,2)
+      b(joint?p[3]:ink,x,v-4)
       b(p[4],x,v-2)
       if(slit&&i%13<3)b(ink,x,v,1,sill-v)
       if(frost&&i>8&&i<width-8&&i%5===1&&random(4)){
@@ -118,7 +123,14 @@ export function curtainWall(c,top,bottom,palette){
       b(ink,mid+i,crown-16,1,h+2)
       b(p[3],mid+i,crown-15,1,h)
     }
-    b(gilt,mid-2,crown-10,5,6)
+    b(p[4],mid-5,crown-15,11)
+    for(let i=-4;i<=4;i++){
+      const h=5-Math.abs(i)
+      b(ink,mid+i,crown-7-h,1,2*h+1)
+      if(h>1)b(i<0?p[5]:gilt,mid+i,crown-6-h,1,2*h-1)
+      if(h>2)b(p[2],mid+i,crown-5-h,1,2*h-3)
+    }
+    b(p[5],mid,crown-8,1,3)
     if(mode==='hall'||slit||frost){
       b(shade,left+5,sill-16,width-10,3)
       for(let x=left+8;x<right-6;x+=8)b(shade,x,sill-14,3,14)
@@ -147,15 +159,21 @@ export function curtainWall(c,top,bottom,palette){
     b('#0b0c1d73',x+6,y,r-6,end-y)
     for(const u of [l,l+w-7]){
       b(ink,u,y,8,end-y)
-      b(p[3],u+1,y,4,end-y)
+      shaft(c,u+1,y,6,end-y,p)
     }
     for(let j=y+34;j+64<end;j+=104){
       b(ink,x-6,j,13,46)
+      b(p[3],x-5,j+2,2,40)
+      b(p[4],x-4,j+4,1,35)
+      b(p[2],x+3,j+2,2,40)
       b('#8b4936',x-3,j+4,6,36)
       b('#e4924e',x-2,j+8,2,31)
+      b('#ffce72',x-2,j+9,1,11)
       b(ink,x-5,j+23,10,3)
+      b(p[3],x-5,j+23,10)
       b(ink,x-8,j+46,17,5)
       b(p[3],x-8,j+46,17,2)
+      b(p[4],x-7,j+46,14)
     }
     if(cap){
       for(let j=0;j<cap;j++){
@@ -167,7 +185,7 @@ export function curtainWall(c,top,bottom,palette){
       b(gilt,x-1,y-cap-18,3,20)
       b('#d5a666',x-5,y-cap-11,11,2)
     }else{
-      for(let i=l-4;i<l+w-4;i+=18)b(p[2],i,y-14,11,15)
+      for(let i=l-4;i<l+w-4;i+=18)ashlar(c,i,y-14,11,15,p)
     }
     course(l-6,y,w+12,p)
   }
@@ -222,7 +240,7 @@ export function curtainWall(c,top,bottom,palette){
     for(const [x,w,level] of [[0,134,1191],[134,132,1220],[266,126,1266],[392,248,1347]]){
       const y=START-level
       blocks(x,x+w,y,START-1152)
-      for(let k=x+2;k<x+w-14;k+=23)b(palette(y)[2],k,y-13,14,13)
+      for(let k=x+2;k<x+w-14;k+=23)ashlar(c,k,y-13,14,13,palette(y))
       course(x,y,w,palette(y))
     }
     turret(48,39,1152,1176,0)
@@ -248,8 +266,7 @@ export function curtainWall(c,top,bottom,palette){
       blocks(l,r,y,START-7455)
       course(l,y,r-l,p)
       for(let x=l;x+12<r;x+=22){
-        b(p[2],x,y-12,13,12)
-        b(p[3],x,y-12,13,2)
+        ashlar(c,x,y-12,13,12,p,true)
       }
     }
     parapet(28,219,8294)
