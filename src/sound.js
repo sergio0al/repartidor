@@ -22,7 +22,7 @@ function note(f,length,volume,delay=0,wave='sine',end=f){
 }
 export function audio(game){
   if(!context)return
-  channel.gain.setTargetAtTime(game.muted||game.mode==='pause'||game.consoleOpen||document.hidden?0:1,context.currentTime,.015)
+  channel.gain.setTargetAtTime(game.muted||game.mode==='pause'||game.mode==='exit'||game.consoleOpen||document.hidden?0:1,context.currentTime,.015)
 }
 export function music(game){
   if(!context||game.muted||game.mode!=='play'||context.currentTime<next)return

@@ -136,9 +136,33 @@ export const pauseItems=[
   {id:'menu',text:'Menú principal',y:189}
 ].map(item=>({...item,x:240-99*pauseScale,top:135+(item.y-135)*pauseScale,
   w:198*pauseScale,h:28*pauseScale}))
+
+// The same folded crimson ribbon marks the selection in both menus.
+function ribbon(c,x,y,w,h){
+  const b=(...args)=>box(c,...args)
+  for(const sign of [-1,1]){
+    c.save()
+    c.translate(x+w/2,y)
+    c.scale(sign,1)
+    for(let i=0;i<h-4;i++){
+      const length=14+Math.floor(Math.abs((h-4)/2-i)*.54)
+      b('#251432',w/2-7,6+i,length+2,2)
+      b(i===1||i===h-6?'#ed9c52':'#941536',w/2-7,6+i,length)
+      if(i<6)b('#570f31',w/2-7,h-3+i,7-i)
+    }
+    c.restore()
+  }
+  panel(c,x,y,w,h,'#b91f39','#ffce6b')
+  b('#fa533e',x+3,y+2,w-6,2)
+  b('#721131',x+3,y+h-5,w-6,3)
+  const inset=h===28?8:14
+  for(const u of [x+inset,x+w-inset]){
+    for(let d=-3;d<=3;d++)b('#ffcf6a',u-3+Math.abs(d),y+h/2+d,7-2*Math.abs(d))
+    b('#fff4b8',u-1,y+h/2-1,3,3)
+  }
+}
 function pauseMenu(screen,selection){
   const c=pauseLayer
-  const b=(...args)=>box(c,...args)
   const shade=screen.createRadialGradient(320,180,38,320,180,325)
   shade.addColorStop(0,'#100d2de6')
   shade.addColorStop(1,'#0e10286e')
@@ -148,27 +172,7 @@ function pauseMenu(screen,selection){
   crest(c,240,46)
   for(const {id,text,y} of pauseItems){
     const active=selection===id
-    if(active){
-      for(const sign of [-1,1]){
-        c.save()
-        c.translate(240,y)
-        c.scale(sign,1)
-        for(let i=0;i<24;i++){
-          const w=14+Math.floor(Math.abs(12-i)*.54)
-          b('#251432',92,6+i,w+2,2)
-          b(i===1||i===22?'#ed9c52':'#941536',92,6+i,w)
-          if(i<6)b('#570f31',92,25+i,7-i)
-        }
-        c.restore()
-      }
-      panel(c,141,y,198,28,'#b91f39','#ffce6b')
-      b('#fa533e',144,y+2,192,2)
-      b('#721131',144,y+23,192,3)
-      for(const x of [149,331]){
-        for(let d=-3;d<=3;d++)b('#ffcf6a',x-3+Math.abs(d),y+14+d,7-2*Math.abs(d))
-        b('#fff4b8',x-1,y+13,3,3)
-      }
-    }
+    if(active)ribbon(c,141,y,198,28)
     label(c,text.toUpperCase(),240,y+7,active?'#fff5bf':'#e6dff0',2)
   }
 }
@@ -223,6 +227,26 @@ const lettering=document.createElement('canvas').getContext('2d')
 lettering.canvas.width=360
 lettering.canvas.height=112
 lettering.imageSmoothingEnabled=false
+function titleArt(shine){
+  const ink=lettering
+  ink.clearRect(0,0,360,112)
+  ink.drawImage(title,0,0)
+  ink.drawImage(second,-45,37,450,65)
+  ink.globalAlpha=1
+  // Confine the travelling glint to the opaque pixels of the letters.
+  if(shine>=0&&shine<.86){
+    ink.save()
+    ink.globalCompositeOperation='source-atop'
+    const x=Math.round(shine*530)
+    for(let i=0;i<100;i++){
+      const u=x-Math.floor(i/2)
+      box(ink,'#fffada52',u-22,i,22)
+      box(ink,'#ffffe988',u-7,i,5)
+    }
+    ink.restore()
+  }
+  return ink.canvas
+}
 function revealTitle(c,age,t,button){
   if(age<1.04)return
   const b=(...args)=>box(c,...args)
@@ -237,29 +261,12 @@ function revealTitle(c,age,t,button){
   const centre=fade(1.48,1.43)
   const x=240+(15+1.25*eyeX-240)*centre
   const y=135+(35+1.25*eyeY-135)*centre
-  const ink=lettering
-  ink.clearRect(0,0,360,112)
-  ink.drawImage(title,0,0)
-  ink.drawImage(second,-45,37,450,65)
-  ink.globalAlpha=1
-  // Confine the travelling glint to the opaque pixels of the letters.
   const shine=(age-3)%6
-  if(shine>=0&&shine<.86){
-    ink.save()
-    ink.globalCompositeOperation='source-atop'
-    const x=Math.round(shine*530)
-    for(let i=0;i<100;i++){
-      const u=x-Math.floor(i/2)
-      box(ink,'#fffada52',u-22,i,22)
-      box(ink,'#ffffe988',u-7,i,5)
-    }
-    ink.restore()
-  }
   if(pull<1){
     const zoom=scale/1.25
     c.drawImage(second,x-eyeX*scale,y-eyeY*scale,360*scale,52*scale)
     c.drawImage(title,x-(1.25*eyeX-45)*zoom,y-(37+1.25*eyeY)*zoom,360*zoom,52*zoom)
-  }else c.drawImage(ink.canvas,60,-2)
+  }else c.drawImage(titleArt(shine),60,-2)
   if(arrival>0){
     c.globalAlpha=arrival
     const y=-17-Math.round(12*(1-arrival))
@@ -284,6 +291,38 @@ function revealTitle(c,age,t,button){
   c.globalAlpha=1
 }
 
+const badges={
+  ghost:['....www....','..wwaaaww..','.waaaaaaaw.','.waaaaaaaw.','wa##aaa##aw','wa##aaa##aw','waaaaaaaaaw','waaaa#aaaaw','waaaaaaaaaw','waaaaaaaaaw','waa..a..aaw','wa...a...aw'],
+  room:['ww.w.w.w.ww','waaaaaaaaaw','wwwwwwwwwww','.aaaaaaaaa.','.aaawwwaaa.','.aaww#wwaa.','.aaw###waa.','.aaw###waa.','.aaw###waa.','.aaw###waa.','wwww###wwww'],
+  ranking:['..wwwwwww..','wwwaaaaawww','w.waaaaaw.w','w.waaaaaw.w','.wwaaaaaww.','..wwaaaww..','...wwaww...','....www....','.....a.....','....aaa....','..wwwwwww..'],
+  lock:['...www...','..w...w..','.wa...aw.','.wa...aw.','.wa...aw.','wwwwwwwww','aaaaaaaaa','aaa###aaa','aaaa#aaaa','aaaa#aaaa','aaaaaaaaa','ddddddddd']
+}
+function mainMenu(c,game,t){
+  const exit=game.mode==='exit'
+  const {width,height,crestY,items}=game.menu
+  const center=width/2
+  if(exit)box(c,'#120f2c99',0,0,width,height)
+  crest(c,center,crestY)
+  c.drawImage(titleArt(t%6),center-180,crestY+14)
+  if(exit){
+    label(c,'HASTA PRONTO',center,crestY+140,'#ffde82',2)
+    label(c,'PUEDES CERRAR ESTA VENTANA',center,crestY+171,'#fff2cd')
+  }
+  for(const {id,text,x,top:y,w,h,locked} of items){
+    const active=game.selection===id
+    if(active)ribbon(c,x,y,w,h)
+    else{
+      panel(c,x,y,w,h,locked?'#211d36ed':'#261f3f','#af7a62')
+      box(c,locked?'#4b3b58':'#8c5853',x+3,y+2,w-6)
+      box(c,'#17142c',x+3,y+h-5,w-6,3)
+      if(locked){
+        sprite(c,x+10,y+h/2-6,badges[id],{w:'#dfbaa3',a:'#957892','#':'#221d36'})
+        sprite(c,x+w-20,y+h/2-6,badges.lock,{w:'#f7d38c',a:'#be8b67',d:'#684352','#':'#44304a'})
+      }
+    }
+    label(c,text.toUpperCase(),center,y+h/2-7,locked?'#bbafc3':active?'#fff5bf':'#ffdf9a',2)
+  }
+}
 function wakeHint(c,{touch,waiting}){
   const age=waiting-6
   c.save()
@@ -325,7 +364,9 @@ export function renderUI(c,game,t,buttons,hover){
     }
     label(c,txt,x+w/2+(primary?5:0),y+(primary?5:6),hot?'#ffffff':'#fff4c4',primary?2:1)
   }
-  if(mode==='title'||mode==='vista'||mode==='intro'){
+  if(mode==='home'||mode==='exit'){
+    mainMenu(c,game,t)
+  }else if(mode==='title'||mode==='vista'||mode==='intro'){
     c.save()
     c.translate((width-480)/2,(height-270)/2)
     revealTitle(c,game.titleAge,t,button)

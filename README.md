@@ -4,7 +4,9 @@ Un caballero atraviesa las ruinas de una fortaleza para recuperar la corona que 
 
 ## Jugar
 
-Ejecuta `npm ci` y después `npm run dev`. Abre la dirección de Vite en el navegador. Pulsa una tecla, haz clic o toca la pantalla para despertar al caballero. Tras seis segundos de espera aparece una pista de movimiento.
+Ejecuta `npm ci` y después `npm run dev`. Abre la dirección de Vite en el navegador y elige **Comenzar partida**. En la celda, pulsa una tecla, haz clic o toca la pantalla para despertar al caballero. Tras seis segundos de espera aparece una pista de movimiento.
+
+Puedes usar el ratón, la pantalla táctil o las flechas arriba y abajo y confirmar con Intro o espacio. **Modo fantasma**, **Crear sala** y **Clasificaciones** tienen un candado hasta que estén disponibles. **Salir del juego** intenta cerrar la pestaña. Si se queda abierta, puedes cerrarla manualmente o volver al menú.
 
 | Acción | Control |
 | --- | --- |

@@ -12,6 +12,8 @@ import {box,drawPlatform,seed,banner} from './stone.js'
 import {finaleDuration,cues,summitView,epilogue} from './finale.js'
 import {knight,openingKnight,coronation} from './knight.js'
 import {renderUI,crown,pauseItems,playButton,titleDelay,winOffset,dialogueBox} from './ui.js'
+import {menuLayout,moveSelection} from './menu.js'
+import {balcony} from './balcony.js'
 import {unlock,music,effect,audio} from './sound.js'
 
 const canvas=document.querySelector('canvas'), screen=canvas.getContext('2d',{alpha:false})
@@ -35,7 +37,7 @@ function read(key){
 function save(key,value){
   try{localStorage.setItem('cima-'+key,value)}catch{}
 }
-const game={mode:'cell',waiting:0,story:dungeon(),p:newRun(),muted:!!read('mute'),record:read('peak-v2'),touch:matchMedia('(pointer:coarse)').matches}
+const game={mode:'home',waiting:0,story:null,p:newRun(),muted:!!read('mute'),record:read('peak-v2'),touch:matchMedia('(pointer:coarse)').matches}
 
 const keys=new Set(), particles=[]
 let buttons=[], hover='',cam=0, time=0, acc=0, last=performance.now()
@@ -50,6 +52,13 @@ function clearKeys(){
 }
 function sync(keepKeys=false){
   if(!keepKeys)clearKeys()
+  const cover=game.mode==='home'||game.mode==='exit'
+  game.menu=cover?menuLayout(innerWidth,innerHeight,game.mode==='exit'):null
+  game.items=game.menu?.items??(game.mode==='pause'?pauseItems:null)
+  const {width=W,height=H,portrait=false}=game.menu??{}
+  canvas.parentElement.classList.toggle('portrait-menu',portrait)
+  if(canvas.width!==width)canvas.width=width
+  if(canvas.height!==height)canvas.height=height
   // During the pullback the controls fade with the logo but no longer accept clicks.
   if(game.mode!=='intro'){
     hover=''
@@ -67,17 +76,23 @@ function sync(keepKeys=false){
     return
   }
   if(['celebrate','intro','vista'].includes(game.mode))return
-  function add(id,x,y,w,h,desc){
-    if(['sound','full','pause'].includes(id))x+=W-480
-    else if(id!=='next'){x+=(W-480)/2+(game.mode==='win'?winOffset:0);y+=(H-270)/2}
+  const items=game.items
+  function add(id,x,y,w,h,desc,locked=false){
+    if(['sound','full','pause'].includes(id))x+=canvas.width-480
+    else if(id!=='next'&&!game.menu){
+      x+=(W-480)/2+(game.mode==='win'?winOffset:0)
+      y+=(H-270)/2
+    }
     buttons.push({id,x,y})
     const btn=document.createElement('button')
     btn.ariaLabel=desc
-    btn.title=desc
+    btn.disabled=locked
+    btn.title=locked?desc+' · Próximamente':desc
     Object.assign(btn.style,{left:x*100/canvas.width+'%',top:y*100/canvas.height+'%',width:w*100/canvas.width+'%',height:h*100/canvas.height+'%'})
     btn.onpointerenter=btn.onfocus=()=>{
+      if(locked)return
       hover=id
-      if(game.mode==='pause'&&pauseItems.some(item=>item.id===id))game.selection=id
+      if(items?.some(item=>item.id===id))game.selection=id
     }
     btn.onpointerleave=()=>hover=''
     btn.onclick=()=>action(id)
@@ -88,9 +103,10 @@ function sync(keepKeys=false){
     add('next',...dialogueBox,lines[game.story.page].join(' ')+' Continuar')
   }
   if(game.mode==='play')add('pause',451,8,21,20,'Pausa (Esc)')
-  if(game.mode==='pause'){
-    game.selection='resume'
-    for(const item of pauseItems)add(item.id,item.x,item.top,item.w,item.h,item.text)
+  if(items){
+    game.selection=items[0].id
+    for(const item of items)add(item.id,item.x,item.top,item.w,item.h,item.text,item.locked)
+    if(game.mode==='exit')return
   }else if(game.mode==='win'){
     add('resume',172,153,136,25,'Repetir')
     add('menu',172,187,136,18,'Menú principal')
@@ -99,7 +115,14 @@ function sync(keepKeys=false){
   add('sound',right-26,8,21,20,game.muted?'Activar sonido (M)':'Silenciar (M)')
   if(document.fullscreenEnabled)add('full',right,8,21,20,'Pantalla completa (F)')
 }
+addEventListener('resize',()=>{
+  if(!game.menu)return
+  const selected=game.selection
+  sync()
+  game.selection=selected
+})
 function action(id){
+  if(game.items?.some(item=>item.id===id&&item.locked))return
   unlock()
   if(id==='next'){
     advance(game.story)
@@ -123,7 +146,20 @@ function action(id){
     promise?.catch(()=>{})
     return
   }
-  if(id==='wake'){
+  if(id==='exit'){
+    // A normal browser tab may refuse to close. Leave a way back in that case.
+    game.mode='exit'
+    sync()
+    if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
+    if(window.opener||history.length===1)window.close()
+    return
+  }
+  if(id==='start'){
+    game.story=dungeon()
+    game.waiting=0
+    game.mode='cell'
+    effect('play')
+  }else if(id==='wake'){
     game.mode='play'
     effect('rise')
   }else if(id==='play'){
@@ -132,17 +168,14 @@ function action(id){
     effect('play')
   }else if(id==='pause')game.mode='pause'
   else if(id==='resume'&&game.mode==='pause')game.mode='play'
-  else{
+  else if(id==='menu'||id==='reset'||id==='resume'){
     cam=0
     particles.length=0
     game.p=newRun()
-    // Returning to the menu stays on the current side of the prologue.
-    game.story=game.story?dungeon():null
+    game.story=id!=='menu'&&game.story?dungeon():null
     game.hudStart=null
     if(id==='menu'){
-      game.mode=game.story?'cell':'title'
-      game.waiting=0
-      game.titleAge=titleDelay+1
+      game.mode='home'
     }else{
       game.mode='play'
       effect(game.story?'rise':'play')
@@ -186,12 +219,12 @@ addEventListener('keydown',e=>{
     action('wake')
     return
   }
-  if(game.mode==='pause'&&['ArrowUp','ArrowDown','KeyW','KeyS'].includes(key)){
+  const items=game.items
+  if(items&&['ArrowUp','ArrowDown','KeyW','KeyS'].includes(key)){
     e.preventDefault()
     const dir=key==='ArrowUp'||key==='KeyW'?-1:1
-    const index=pauseItems.findIndex(item=>item.id===game.selection)
     document.activeElement?.blur()
-    game.selection=pauseItems[(index+dir+pauseItems.length)%pauseItems.length].id
+    game.selection=moveSelection(items,game.selection,dir)
     return
   }
   if(e.target.tagName==='BUTTON'&&(key==='Enter'||key==='Space'))return
@@ -205,7 +238,10 @@ addEventListener('keydown',e=>{
     action('next')
     return
   }
-  if(game.mode==='pause'&&(key==='Enter'||key==='Space'))action(game.selection)
+  if(items&&(key==='Enter'||key==='Space'))action(game.selection)
+  else if(game.mode==='exit'){
+    if(key==='Escape')action('menu')
+  }
   else if(key==='KeyM')action('sound')
   else if(key==='KeyF')action('full')
   else if(key==='Escape'||key==='KeyP'){
@@ -284,7 +320,7 @@ function event(id){
   }
 }
 function update(){
-  if(game.mode==='pause'||admin.open)return
+  if(game.mode==='pause'||game.mode==='exit'||admin.open)return
   time+=DT
   if(game.mode==='cell'){game.waiting+=DT;return}
   if(game.mode==='vista'||game.mode==='title'){
@@ -390,6 +426,11 @@ function draw(){
     }
     return
   }
+  if(game.menu){
+    balcony(screen,game.p,time,sky[1])
+    renderUI(screen,game,time,buttons,hover)
+    return
+  }
   background(screen)
   const leaving=game.mode==='intro'
   const intro=leaving||game.mode==='vista'||game.mode==='title'
@@ -483,4 +524,4 @@ function frame(now){
   requestAnimationFrame(frame)
 }
 sync()
-sky[0].decode().finally(()=>requestAnimationFrame(frame))
+sky[1].decode().finally(()=>requestAnimationFrame(frame))
