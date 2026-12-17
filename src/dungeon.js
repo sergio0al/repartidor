@@ -1,3 +1,4 @@
+import {texturedSky} from './landscape.js'
 import {oak} from './oak.js'
 import {foundations,reflections} from './masonry.js'
 import {stairs,riseTime,guide,oakX,meetingX,pageComplete} from './prologue.js'
@@ -521,7 +522,12 @@ export function dungeonView(c,state,t,sky){
   // Scroll the distant castle more slowly than the road, keeping the sun
   // behind the two figures until the view opens out past the oak.
   const skyX=Math.min(exit.end-710,610+Math.round(Math.max(0,x-610)*.78))
-  if(sky.naturalWidth)world.drawImage(sky,skyX,9,710,399)
+  if(sky.naturalWidth){
+    world.save()
+    world.imageSmoothingEnabled=false
+    world.drawImage(texturedSky(sky),skyX,9,710,399)
+    world.restore()
+  }
   world.drawImage(cache.canvas,0,0)
   water(world,t)
   reflections(world,pools,t)

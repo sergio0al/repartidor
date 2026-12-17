@@ -1,3 +1,4 @@
+import {texturedSky} from './landscape.js'
 import {drawTower} from './tower.js'
 import {newTrack,recordInput,newGhost,advanceGhost,finishRun,loadBest} from './ghost.js'
 import {drawGhost} from './shadow.js'
@@ -625,14 +626,13 @@ const dust=Array.from({length:42},()=>[random(480),random(270),random(8)+2])
 function background(c){
   const alt=Math.max(0,-cam)
   const {width,height}=canvas
-  c.imageSmoothingEnabled=true
-  c.imageSmoothingQuality='medium'
+  c.imageSmoothingEnabled=false
   for(let i=0;i<3;i++){
     const a=i===0?1:Math.min(1,Math.max(0,(alt-(i===1?935:2380))/160))
     if(!a||!sky[i].naturalWidth)continue
     c.globalAlpha=a
     const dy=Math.round(5*Math.sin(alt/120))
-    c.drawImage(sky[i],-5,dy-5,width+10,height+10)
+    c.drawImage(texturedSky(sky[i]),-5,dy-5,width+10,height+10)
   }
   c.globalAlpha=1
   c.imageSmoothingEnabled=false
