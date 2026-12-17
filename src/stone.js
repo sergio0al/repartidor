@@ -79,7 +79,7 @@ export function ruin(s){
       leaf(x+dx,y-z,Math.min(5,Math.floor(z/r*5)+rand(2)))
     }
   }
-  const tower=['tower','gate'].includes(type)
+  const tower=type==='tower'
   const pillar=type==='pillar', ferry=type==='ferry',crack=type==='crack'
   const mid=Math.floor(w/2)
   function jewel(u,v,color){
@@ -248,7 +248,9 @@ export function ruin(s){
       masonry(x,y,width,h,4)
       b(stone[6],1,1,w-2)
       b(stone[1],0,9,w)
-    }else if((tower||type==='road')&&i===2){
+    }else if((tower||type==='gate'||type==='road')&&i===2){
+      // The starting ledge has the same solid courses as the elder's road.
+      // Only the freestanding towers have window recesses.
       for(let j=0;j<h;j+=11)masonry(x,y+j,width,Math.min(11,h-j),2)
       for(let u=x+8;tower&&u<x+width-12;u+=31){
         const top=25+rand(4)
@@ -601,17 +603,65 @@ export function drawPlatform(c,s,p){
   }
 }
 
+// Oak shafts with the same blued steel, brass and red enamel as the knight.
+const fittings={
+  '#':'#15132c',s:'#393755',b:'#586089',l:'#93aaca',a:'#cde3ed',w:'#ffffeb',
+  d:'#79393b',g:'#db813c',y:'#ffcd62',r:'#b3203c',o:'#ff5541'
+}
+const spear=[
+  '....#....',
+  '...#w#...',
+  '...#a#...',
+  '..#blw#..',
+  '..#bla#..',
+  '.#sblaw#.',
+  '.#sbyla#.',
+  '.#bgoyb#.',
+  '..#grg#..',
+  '...#g#...',
+  '..#####..',
+  '..#byy#..',
+  '..#sbg#..',
+  '...###...'
+]
+const socket=[
+  '...#####...',
+  '..#blala#..',
+  '..##sbb##..',
+  '...#sbl#...',
+  '...#sby#...',
+  '..##sbl##..',
+  '.#bllalaa#.',
+  '.#sbbybbb#.',
+  '#lbbbbbbsl#',
+  '#bss#ss#sb#',
+  '###########'
+]
+const clasp=['.#####.','#dgywy#','#sdggb#','.#####.']
+export function flagpole(c,x,y,small=false){
+  const top=y-(small?31:65)
+  const r=small?1:2
+  box(c,fittings['#'],x-r,top,2*r+1,y-top)
+  for(let v=top;v<y;v++){
+    const grain=(v-top)%17
+    if(!small){
+      box(c,grain<6?'#492738':'#592f38',x-1,v)
+      box(c,grain===5||grain>13?'#ac603c':'#d28850',x+1,v)
+    }
+    box(c,grain===7||grain===8?'#66323a':small?'#bc7750':'#91473b',x,v)
+  }
+  if(small){
+    sprite(c,x-2,top-5,['..#..','.#w#.','.#la#','#byb#','.###.'],fittings)
+    sprite(c,x-3,y-5,['.#####.','.#syl#.','.#sbl#.','#blllb#','#######'],fittings)
+    return
+  }
+  sprite(c,x-4,top-13,spear,fittings)
+  sprite(c,x-5,y-10,socket,fittings)
+}
+
 export function banner(c,x,y,t){
   const b=(...args)=>box(c,...args)
-  b('#261b33',x-2,y-66,4,66)
-  b('#a85b3e',x-1,y-66,2,65)
-  b('#ffd279',x,y-66,1,65)
-  for(let i=-5;i<=5;i++){
-    const w=3-Math.floor(Math.abs(i)*.6)
-    b('#603145',x-w-1,y-68+i,2*w+2)
-    b(i>2?'#ee9235':'#ffd765',x-w,y-68+i,w*2)
-  }
-  b('#fff5b0',x-1,y-71,1,5)
+  flagpole(c,x,y)
   for(let i=0;i<43;i++){
     const h=y-62+Math.round((1-Math.exp(-i/9))*(2.5*Math.sin(i/6-t*3)+i/11))
     const u=x-i-2,edge=Math.max(0,i-29)
@@ -626,5 +676,5 @@ export function banner(c,x,y,t){
       b(col,u,h+j)
     }
   }
-  for(const z of [65,36,9,5])b('#ffc663',x-3,y-z,6,2)
+  for(const z of [63,40])sprite(c,x-3,y-z,clasp,fittings)
 }

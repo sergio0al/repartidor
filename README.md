@@ -1,10 +1,12 @@
 # The Impossible Crown
 
-Un caballero atraviesa las ruinas de una fortaleza para recuperar la corona que flota sobre las nubes. El recorrido tiene 142 plataformas y la cima está a 1.676 metros. Si caes puedes aterrizar en salientes inferiores. Si caes al vacío, reapareces junto a la bandera sin perder el tiempo acumulado, los saltos ni la altura máxima. En la primera caída, una pequeña golondrina azul te lleva de vuelta. En la siguiente, sales de la tierra. Las dos animaciones se alternan durante la partida. Al aterrizar, suelta espacio antes de cargar el siguiente salto.
+Un caballero atraviesa las ruinas de una fortaleza para recuperar la corona que flota sobre las nubes. El recorrido tiene 142 plataformas y la cima está a 1.676 metros. Si caes puedes aterrizar en salientes inferiores. Si caes al vacío, reapareces en la plataforma inicial sin perder el tiempo acumulado, los saltos ni la altura máxima. En la primera caída, una pequeña golondrina azul te lleva de vuelta. En la siguiente, sales de la tierra. Las dos animaciones se alternan durante la partida. Al aterrizar, suelta espacio antes de cargar el siguiente salto.
 
 ## Jugar
 
-Ejecuta `npm ci` y después `npm run dev`. Abre la dirección de Vite en el navegador. Pulsa una tecla, haz clic o toca la pantalla para despertar al caballero. Tras seis segundos de espera aparece una pista de movimiento.
+Ejecuta `npm ci` y después `npm run dev`. Abre la dirección de Vite en el navegador. Pulsa espacio, haz clic o toca el paisaje para despertar al caballero. Tras seis segundos de espera aparece una pista.
+
+La música del Paso del Alba empieza al despertar y también acompaña la escalada. Baja de volumen mientras habla el anciano. Para escucharla mientras el caballero sigue sentado, pulsa **M** o toca la nota musical de la esquina superior derecha. El juego recuerda si has silenciado el sonido.
 
 | Acción | Control |
 | --- | --- |
@@ -18,9 +20,9 @@ Ejecuta `npm ci` y después `npm run dev`. Abre la dirección de Vite en el nave
 
 En pantallas táctiles puedes mantener pulsados a la vez el botón de salto y una flecha. Se recomienda jugar en horizontal.
 
-El caballero despierta junto a una hoguera en el **Paso del Alba**. Carga los dos primeros saltos con **D + espacio**. En el tercero, mantén **A + espacio** para rebotar contra la torre de la izquierda. Al sonar la campana, el puente bajará para recibirte. Desde el puente, salta al camino con **D + espacio**. En móvil, mantén la flecha correspondiente junto con **Saltar**. Si caes al vacío, vuelves al punto desde el que saltaste.
+El caballero descansa apoyado en una roca en el **Paso del Alba**. Al despertar, la golondrina levanta el vuelo y el caballero camina solo hasta el primer salto. Cuando veas la primera flecha, carga los dos primeros saltos con **D + espacio**. En el tercero, mantén **A + espacio** para rebotar contra la torre de la izquierda. Al sonar la campana, el puente bajará para recibirte. Desde el puente, salta al camino con **D + espacio**. En móvil, mantén la flecha correspondiente junto con **Saltar**. Si caes al vacío, vuelves al punto desde el que saltaste.
 
-Al aterrizar en el camino, el caballero camina solo hasta el anciano bajo el roble. Avanza en el diálogo con Intro, espacio, E o tocando el recuadro. Cuando el anciano vuelva a sentarse, el caballero seguirá solo hasta el mirador. Cuando aparezca el título, pulsa **Jugar**, Intro o espacio para iniciar la subida. El cronómetro y el contador de saltos empiezan al recuperar el control junto a la bandera.
+Al aterrizar en el camino, el caballero camina solo hasta el anciano bajo el roble. Avanza en el diálogo con Intro, espacio, E o tocando el recuadro. Cuando el anciano vuelva a sentarse, el caballero seguirá solo hasta el mirador. Cuando aparezca el título, pulsa **Jugar**, Intro o espacio para iniciar la subida. El cronómetro y el contador de saltos empiezan al recuperar el control en la plataforma inicial.
 
 El caballero salta automáticamente al completar la carga en 0,625 segundos. Una vez en el aire no puedes corregir el salto con las teclas. Suelta espacio para poder cargar el siguiente salto.
 
@@ -35,7 +37,7 @@ Las bases de piedra detienen el ascenso al chocar con el casco. Los laterales de
 - Entre los 377 y los 492 metros las hojas y los banderines señalan el viento. Te desplaza a la derecha incluso al cargar.
 - Las once plataformas con carámbanos conservan parte de tu impulso. Para frenar, camina en sentido contrario antes de cargar.
 - A partir de los 761 metros, busca las ocho piedras con alas y partículas rosas. Salta desde el centro a plena carga hacia el siguiente apoyo. El impulso te permite superar desniveles de más de 24 metros.
-- Tras la última bandera, encadena doce losas rompibles. La plataforma de la corona es estable. Al aterrizar se detienen el cronómetro y el contador de saltos. La coronación y el epílogo se reproducen antes de mostrar los resultados.
+- Tras la última bandera, encadena doce losas rompibles. La plataforma de la corona es estable. Al aterrizar se detienen el cronómetro y el contador de saltos. El caballero se pone la corona y los resultados aparecen a su lado.
 
 El récord de altura cuenta los aterrizajes y se guarda en el navegador junto a la preferencia de sonido. Se puede reiniciar la partida desde la pausa.
 

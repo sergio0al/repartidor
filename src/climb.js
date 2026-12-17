@@ -344,7 +344,7 @@ export function step(p,dir,hold,emit=()=>{},vertical=0){
   const prevTime=p.elapsed
   p.elapsed+=DT
   if(p.respawning>0){
-    // Physics stays at the flag while the rescue plays. A held key must
+    // Physics stays at the start while the rescue plays. A held key must
     // be released before a fresh jump can begin.
     p.locked=hold
     const before=p.respawning
@@ -442,7 +442,7 @@ export function step(p,dir,hold,emit=()=>{},vertical=0){
     return
   }
   if(p.y>H+37){
-    // Return to the flag in the same attempt, retaining time and progress.
+    // Return to the starting ledge, retaining time and progress.
     const {elapsed,peak,jumps,assisted,cracks,deaths,x}=p
     Object.assign(p,newRun(),{elapsed,peak,jumps,assisted,cracks,locked:hold,
       deaths:deaths+1,fallX:x,respawning:RESPAWN_TIME})

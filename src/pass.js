@@ -1,70 +1,50 @@
 import {oak} from './oak.js'
+import {boulder,perchHeight} from './camp.js'
 import {garden} from './masonry.js'
-import {stairs,riseTime,guide,oakX,meetingX} from './prologue.js'
+import {stairs,riseTime,guide,oakX,meetingX,restX,flightTime,standTime} from './prologue.js'
 import {box,sprite,banner,ruin,suspension,reboundGems} from './stone.js'
 import {solid} from './shape.js'
 import {bird} from './homecoming.js'
 import {knight,wakeKnight} from './knight.js'
 
 const [camp,first,landing,bridge,exit]=stairs
+// Extend the view behind the starting ledge without moving any of the jumps.
+const campMargin=124
+const perchX=restX-30
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
 const cache=document.createElement('canvas').getContext('2d')
-cache.canvas.width=exit.end
+cache.canvas.width=exit.end+campMargin
 cache.canvas.height=600
+cache.translate(campMargin,0)
 
 // Use the very same silhouettes, ivy and inlaid stones as the ascent.
 function ledge(s,type,id,details={}){
   return ruin(solid({...s,w:s.end-s.x,type,id,...details}))
 }
-const campArt=ledge(camp,'gate',0)
 const towerArt=ledge(first,'tower',1)
 const bell={x:landing.x-38,y:landing.y-124,face:landing.x,w:38,type:'buttress',dir:-1,id:11}
 const bellArt=ruin(solid(bell))
 const bridgeArt=ledge(bridge,'bridge',3)
-cache.drawImage(campArt,camp.x-20,camp.y-40)
+boulder(cache,perchX,camp.y)
+cache.drawImage(ledge({...camp,x:-campMargin},'gate',0),-campMargin-20,camp.y-40)
 cache.drawImage(towerArt,first.x-20,first.y-40)
 cache.drawImage(ledge(landing,'tower',11,{join:-1}),landing.x-20,landing.y-40)
 garden(cache,exit)
 
-function fire(c,t,heat){
-  const x=112,y=camp.y-4
-  c.globalAlpha=heat
-  const glow=c.createRadialGradient(x,y-4,0,x,y-4,24+2*Math.sin(t*7))
-  glow.addColorStop(0,'#ffb347a0')
-  glow.addColorStop(1,'#ff642000')
-  box(c,glow,x-28,y-32,56,56)
-  for(const [offset,height] of [[-4,9],[3,12],[0,16]]){
-    const phase=t*9+offset
-    const h=Math.round(heat*(height+2*Math.sin(phase)))
-    for(let i=0;i<h;i++){
-      const u=x+offset+Math.round(i/h*3*Math.sin(phase-i*.38))
-      const w=Math.round(4*(1-i/h))
-      box(c,'#d93223',u-w,y-i,2*w+1)
-      if(w>0)box(c,'#ff922f',u-w+1,y-i,2*w-1)
-      if(w>1)box(c,'#ffec68',u-w+2,y-i,2*w-3)
-    }
-  }
-  for(let i=0;i<5;i++){
-    const a=(t*.9+i/5)%1
-    box(c,i%2?'#ff6439':'#ffdf67',x+Math.sin(7*a+i)*5+a*6,y-9-17*a,1,2)
-  }
-  c.globalAlpha=1
-  sprite(c,x-12,y-2,[
-    '....###...........###....','...#lhh###.....###hlh#...',
-    '...#dhhhhm#####mhhmmd#...','.###ddmmhhhhhmmmmd###...',
-    '#ssb##ddmmmhmmmdd#assb#..','#abbb#ssb#########bbbb###',
-    '.####abbb#..#ssb#.####bs#','.....####...#abb#.....##.'
-  ],{'#':'#17172e',l:'#ffc462',h:'#cb6439',m:'#703543',d:'#372138',a:'#ffcc8d',s:'#947182',b:'#514964'})
-}
-
 function morning(c,state,t){
-  banner(c,51,camp.y,t)
-  fire(c,t,state.phase==='rise'?1-smooth((state.age-.25)/.8):0)
-  if(state.phase!=='rise')return
-  // The swallow waits by the fire, then flies out over the first gap.
-  const u=smooth((state.age-.25)/1.35)
-  const x=136+u*216,y=camp.y-7-270*u-22*Math.sin(Math.PI*u)
-  bird(c,x,y,u?t*29:t*3,0,u>0,u===0)
+  // Startle at the first movement of the helmet, then beat up over the pass.
+  const flight=state.age-flightTime
+  const y=camp.y-perchHeight-7
+  if(flight<0){
+    const flinch=smooth(1+flight/.12)
+    bird(c,perchX-3*flinch,y+flinch,t*3,0,true,true)
+    return
+  }
+  const lift=1-Math.max(0,1-flight/.33)**2
+  const x=perchX-3+176*flight+6*lift
+  const height=41*lift+flight*(18+22*flight)
+  const glide=smooth((flight-.55)/.3)*(1-smooth((flight-1.08)/.25))
+  bird(c,x,y-height,flight*38-1.5,glide,true)
 }
 
 function belfry(c,state,t){
@@ -86,14 +66,6 @@ function belfry(c,state,t){
       box(c,'#ffeb83',bell.face+Math.cos(angle)*pulse*26,state.p.y-16+Math.sin(angle)*pulse*26,2,2)
     }
   }
-}
-
-// On the way home, the villagers cross the gate at the foot of the pass.
-export function openPass(c,t,sky){
-  if(sky.naturalWidth)c.drawImage(sky,0,0,220,124)
-  banner(c,43,100,t)
-  c.drawImage(campArt,-20,60)
-  c.drawImage(towerArt,133,30)
 }
 
 // The same ink and three cold highlights as the knight's armour, with warmer
@@ -165,8 +137,7 @@ function sage(c,t,state){
   const push=Math.sin(standing*Math.PI)
   const x=oakX-34+Math.round(sit*12-push*4),y=exit.y
   const bob=Math.round(.63*Math.sin(t*2.7))
-  const talking=state.phase==='talk'
-  const nod=talking?Math.round(.7*Math.sin(t*5)):0
+  const nod=state.mouth===2?1:0
   const bend=Math.round(6*sit+3*push)
   const draw=(u,v,rows)=>sprite(c,x+u,y+v,rows,sageColors)
   box(c,'#17102499',x-17-10*sit,y,32,2)
@@ -198,11 +169,12 @@ function sage(c,t,state){
   const lean=Math.round(2*sit-2*push)
   draw(-16+lean,head,oldFace)
   if(t%3.8<.16)box(c,sageColors.f,x-13+lean,y+head+9,3)
-  if(talking&&Math.sin(t*19)>.12)box(c,sageColors['#'],x-9,y+head+14,2)
+  if(state.mouth)box(c,sageColors['#'],x-10,y+head+14,3,state.mouth+1)
 }
 const world=document.createElement('canvas').getContext('2d')
 world.canvas.width=cache.canvas.width
 world.canvas.height=cache.canvas.height
+world.translate(campMargin,0)
 
 // Point at the take-off edge if the next tower is still out of reach.
 // The bell itself is the target until the hanging bridge drops.
@@ -233,20 +205,22 @@ function jumpHint(c,state,t){
 
 export function passView(c,state,t){
   const {p,age,phase,index}=state
-  const stand=phase==='rise'?smooth((age-.32)/(riseTime-.32)):1
+  const stand=phase==='rise'?smooth((age-.72)/(riseTime-.72)):1
+  const pan=phase==='rise'?smooth((age-standTime)/(riseTime-standTime)):1
   const near=phase==='meet'?smooth((p.x-meetingX+126)/108):
     phase==='leave'?1-smooth(age/1.1):phase==='talk'||phase==='sit'?1:0
   const approach=smooth((p.x-480)/205)
   const width=Math.round(312+256*stand-128*approach-72*near)
   const height=Math.round(width*9/16)
-  const x=Math.round(stand*Math.max(0,p.x-width*.3)-near*46)
+  const x=Math.round(pan*Math.max(-42,p.x-width*.3)-near*46-campMargin*(1-pan))
   const y=Math.round(state.ground-height*(.75-.01*stand-.15*near))
-  world.clearRect(0,0,world.canvas.width,world.canvas.height)
-  world.drawImage(cache.canvas,0,0)
-  if(x<camp.end||phase==='rise')morning(world,state,t)
+  world.clearRect(-campMargin,0,world.canvas.width,world.canvas.height)
+  if(x<-60)oak(world,t,-174,camp.y-10)
+  world.drawImage(cache.canvas,-campMargin,0)
+  if(phase==='rise')morning(world,state,t)
   if(x<bridge.end)belfry(world,state,t)
   if(x+width>630){
-    for(const u of [762,1340])banner(world,u,exit.y-28,t)
+    for(const u of [777,1300])banner(world,u,exit.y,t)
     for(const u of [808,934,1182,1291]){
       const a=t*2+u
       const bx=u+Math.sin(a)*13,by=exit.y-19+Math.cos(a*1.6)*6
@@ -262,9 +236,9 @@ export function passView(c,state,t){
     oak(world,t,oakX,exit.y)
     sage(world,t,state)
   }
-  if(phase==='rise')wakeKnight(world,p,t,age/riseTime)
+  if(phase==='rise'&&age<standTime)wakeKnight(world,p,t,age/standTime)
   else knight(world,p,t)
   if(phase==='climb'&&p.on)jumpHint(world,state,t)
   c.imageSmoothingEnabled=false
-  c.drawImage(world.canvas,x,y,width,height,0,0,c.canvas.width,c.canvas.height)
+  c.drawImage(world.canvas,x+campMargin,y,width,height,0,0,c.canvas.width,c.canvas.height)
 }

@@ -1,5 +1,5 @@
 import {birds,birdAt,START,W,H,windAt} from './climb.js'
-import {box,sprite} from './stone.js'
+import {box,sprite,flagpole} from './stone.js'
 
 const plumage={
   '#':'#18152f',d:'#362241',b:'#703447',a:'#b65438',r:'#ed813c',
@@ -100,9 +100,7 @@ export function gusts(c,cam,t){
 }
 
 export function pennant(c,x,y,t){
-  box(c,'#231735',x-1,y-31,3,31)
-  box(c,'#f8bc6a',x,y-32,1,32)
-  box(c,'#fff6bb',x-1,y-33,3,3)
+  flagpole(c,x,y,true)
   for(let i=0;i<34;i++){
     const top=y-29+Math.sin(i*.29-t*11)*i*.09
     const h=10-Math.floor(i/4)

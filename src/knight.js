@@ -1,5 +1,6 @@
 import {FALL_TIME,RISE_TIME,windAt} from './climb.js'
 import {box,sprite} from './stone.js'
+import {floatingCrown,rite} from './finale.js'
 
 const palette={
   '#':'#15132c',s:'#393755',b:'#586089',l:'#93aaca',a:'#cde3ed',
@@ -41,6 +42,7 @@ const chest=[
 const boot=['.####..','#slla#.','#sbbbs#','#baall#','#######']
 const guard=['.######.','#gyllyy#','#yrrogg#','#gryyog#','#grfydg#','.gdydd#.','.#gdg#..','..#g#...','...#....']
 const fist=['.###.','#law#','#bbl#','#sbb#','.###.']
+const plumeBase=['..###.','.#rrr#','#gyyyg','#ggggg']
 
 // Each pose places the torso, visor, boots and both hands relative to the feet.
 // The coordinates between keys are interpolated, then snapped to whole pixels.
@@ -148,10 +150,10 @@ function cape(c,p,t,x,y){
     u=>1+10*(1-u)**.68+1.5*Math.sin(6*u),
     ['#541536','#aa1236','#e92536','#ff6b40'])
 }
-function plume(c,p,t){
+function plume(c,p,t,rest=0){
   const tilt=p.on?0:Math.max(-.55,Math.min(1,p.vy/390))
   cloth(c,p,t,-1,-34,19,
-    u=>-4*Math.sin(u*Math.PI)+u*(3-12*tilt)+Math.sin(6*u-t*8)*u*2,
+    u=>-4*Math.sin(u*Math.PI)+u*(3-12*tilt+10*rest)+Math.sin(6*u-t*8)*u*(2-1.6*rest),
     u=>1+5*(1-u)+2*Math.sin(Math.PI*u),
     ['#711435','#bd1536','#f22735','#ff8144'],true)
 }
@@ -161,6 +163,12 @@ function limb(c,x,y,u,v){
   for(const [w,color] of [[5,'#14152c'],[3,'#59698c']]){
     for(let i=0;i<=length;i++)box(c,color,x+(u-x)*i/length-(w>>1),y+(v-y)*i/length-(w>>1),w,w)
   }
+}
+
+function leg(c,hipX,hipY,kneeX,kneeY,footX,sole){
+  limb(c,hipX,hipY,kneeX,kneeY)
+  limb(c,kneeX,kneeY,footX,sole-3)
+  sprite(c,footX-3,sole-5,boot,palette)
 }
 
 // Rotate individual armour pieces on the pixel grid, keeping boots, hand
@@ -252,16 +260,14 @@ export function knight(c,p,t){
   sprite(c,ax-2,ay-2,fist,palette)
   for(const [hip,foot,sole] of [[-3,bx,by],[3,fx,fy]]){
     const knee=hip+Math.round((foot-hip)*.6)+Math.max(0,Math.round((y-sole)*.5))
-    limb(c,x+hip,y-7,knee,sole-5)
-    limb(c,knee,sole-5,foot,sole-3)
-    sprite(c,foot-3,sole-5,boot,palette)
+    leg(c,x+hip,y-7,knee,sole-5,foot,sole)
   }
   sprite(c,x-7,y-18,chest,palette)
   limb(c,x-5,y-13,sx,sy)
   sprite(c,sx-4,sy-4,guard,palette)
   c.translate(x+hx,y+hy)
   plume(c,p,t)
-  sprite(c,-4,-34,['..###.','.#rrr#','#gyyyg','#ggggg'],palette)
+  sprite(c,-4,-34,plumeBase,palette)
   sprite(c,-8,-31,helm,palette)
   if(t%5<.4)b('#ffffff',-2+Math.floor((t%5)*20),-28,2,2)
   c.restore()
@@ -303,7 +309,7 @@ const turningHelm=[
   '...##ssbbbbbbl#..',
   '.....#########...'
 ]
-// The gold stitching repeats the motif on the flag beside the knight.
+// The gold stitching repeats the motif on the banners along the pass.
 const mantle=[
   '....#groooooporg#....',
   '....#rropoooorrr#....',
@@ -372,46 +378,59 @@ export function openingKnight(c,p,t,progress){
   if(turn<.94)backCape(c,t,y-17,turn)
   c.translate(headX,y)
   plume(c,p,t)
-  sprite(c,-4,-34,['..###.','.#rrr#','#gyyyg','#ggggg'],palette)
+  sprite(c,-4,-34,plumeBase,palette)
   sprite(c,-8,-31,progress<.32?backHelm:progress<.63?turningHelm:helm,palette)
   c.restore()
 }
 
-// The knight raises the visor, draws his feet underneath him and pushes
-// off the floor with the shield arm before straightening both knees.
+// The boots and armour use the same anchors as the walk cycle. First
+// draw the near foot under the body, then transfer weight to the far foot.
+const seated=[-2,4,-2,1, 3,0,11,0, -5,-5,7,-10]
+const kneeling=[3,5,3,0, -1,0,9,0, -6,-5,10,-10]
+const restingHelm=[
+  ...helm.slice(0,6),
+  '##bbb#gyyyylllll#',
+  '#sblb#f####yyyyy#',
+  '#sbly#g##########',
+  '#sbbg#yl##ll##ll#',
+  '.#sbb#waaa#######',
+  '.#ssb#la#alaalla#',
+  ...helm.slice(12)
+]
 export function wakeKnight(c,p,t,u){
-  if(u>=.8)return knight(c,p,t)
   const ease=(a,b)=>{
     const v=Math.max(0,Math.min(1,(u-a)/(b-a)))
     return v*v*(3-2*v)
   }
-  const look=ease(.06,.32),kneel=ease(.28,.56),rise=ease(.49,.8)
-  const lean=kneel-rise
-  const headTilt=.48*(1-look)+.18*lean
-  const x=-4*(1-rise)+7*lean
-  const y=8*(1-rise)-2*lean+.5*Math.sin(t*2)*(1-look)
+  const look=ease(.08,.38),tuck=ease(.33,.69),rise=ease(.62,1)
+  const rest=1-look
+  const frame=mix(mix(seated,kneeling,tuck),run[0],rise)
+  frame[1]+=.6*Math.sin(t*2.35)*rest
+  frame[2]+=2*look*(1-tuck)
+  frame[3]*=rest
+  const [x,y,hx,hy,bx,by,fx,fy,sx,sy,ax,ay]=frame.map(Math.round)
+  const hip=Math.round(-3-4*rise)
+
   c.save()
   c.translate(p.x,p.y)
-  box(c,'#100d23aa',-16,0,36,2)
-  cloth(c,p,t,x-3,y-14,19,u=>u*(6+rise)+Math.sin(5*u-t*4)*u,
-    u=>1+8*(1-u),['#541536','#aa1236','#e92536','#ff6b40'])
-  for(const sign of [-1,1]){
-    const foot=11*(1-kneel)+sign*(4+lean*2)
-    const knee=foot*.6+3*(1-rise)
-    limb(c,x,y-9,knee,-7-2*lean)
-    limb(c,knee,-7-2*lean,foot,-3)
-    sprite(c,foot-3,-5,boot,palette)
-  }
-  limb(c,x+3,y-11,7,-9)
-  sprite(c,5,-11,fist,palette)
-  part(c,chest,x,y-12,headTilt*.58)
-  const hand=5-kneel*12
-  limb(c,x-4,y-12,hand,-7+3*lean)
-  part(c,guard,hand,-7+3*lean,-.4*(1-kneel))
-  const hx=x+4*(1-look)+2*lean,hy=y-23+2*(1-look)
-  cloth(c,p,t,hx+3,hy-10,21,v=>v*(14-11*look)-5*Math.sin(v*Math.PI)+v*Math.sin(t*5+5*v),
-    v=>1+5*(1-v)+2*Math.sin(Math.PI*v),['#711435','#bd1536','#f22735','#ff8144'],true)
-  part(c,helm,hx,hy,headTilt)
+  box(c,'#100d23aa',-14,0,Math.round(30-6*tuck),2)
+  // Keep the hem on the grass until the first stride lifts it.
+  const fold=v=>(14-y)*v-2*Math.sin(v*Math.PI)
+  cloth(c,p,t,x-2,y-15,Math.round(20+5*rise),
+    v=>(1-rise)*fold(v)+rise*v*(.7+Math.sin(6*v-t*7)*2.35),
+    v=>1+(1-rise)*(14-y-fold(v))+rise*(10*(1-v)**.68+1.5*Math.sin(6*v)),
+    ['#541536','#aa1236','#e92536','#ff6b40'])
+  leg(c,x+3,hip,7+tuck-3*rise,-7+2*rise,fx,fy)
+  limb(c,x+3,y-12,ax,ay)
+  sprite(c,ax-2,ay-2,fist,palette)
+  sprite(c,x-7,y-18,chest,palette)
+  leg(c,x-3,hip,1+tuck-6*rise,-5+by,bx,by)
+  limb(c,x-5,y-13,sx,sy)
+  sprite(c,sx-4,sy-4,guard,palette)
+  c.translate(x+hx,y+hy)
+  plume(c,p,t,rest)
+  sprite(c,-4,-34,plumeBase,palette)
+  sprite(c,-8,-31,look<.5?restingHelm:helm,palette)
   c.restore()
 }
 
@@ -434,78 +453,129 @@ const royalHelm=[
   '....##sbbbl##....',
   '......#####......'
 ]
+const breastplate=[
+  '..###########..',
+  '.#droooopoord#.',
+  '#brddggfggddrb#',
+  '#llayfyyyfyaal#',
+  '#blaaagygaaall#',
+  '.#blllayalllb#.',
+  '.#sbbblalbbbs#.',
+  '..#ssbbgbbss#..',
+  '..#dggfyfggd#..',
+  '.#bdrgyyygrdb#.',
+  '.#slbbgggbbls#.',
+  '.#####...#####.'
+]
+const pauldron=['..####..','.#laaw#.','#bllaaa#','#sbblll#','.#sbbb#.','..####..']
+const glove=['..###..','.#lawl#','#sblalb#','#sblblb#','.##sbs#.','...###..']
+
 export function coronation(c,p,t,age,center,crown){
   const ease=(a,b)=>{
     const u=Math.min(1,Math.max(0,(age-a)/(b-a)))
     return u*u*(3-2*u)
   }
-  // Approach from either side. The run itself stays frozen at touchdown.
+  // All positions are relative to the landing. The run stays frozen.
   const face=p.x>center?-1:1
-  const stop=center-face*13
-  const approach=ease(.09,.86),turn=ease(1.23,1.98)
-  const x=Math.round(p.x+(stop-p.x)*approach+face*13*turn)
+  const stop=center-face*16
+  const walk=ease(.1,.77),pivot=ease(rite.take,1.96)
+  const x=Math.round(p.x+(stop-p.x)*walk+face*16*pivot)
   const actor={...p,x,face,walk:0,impact:0}
-  const floating=-25+Math.round(2*Math.sin(t*3))
-  if(age<.86){
-    if(approach&&Math.abs(stop-p.x)>2)actor.walk=approach*.73
+  const floating=floatingCrown(t)
+  if(age<.77){
+    if(walk&&Math.abs(stop-p.x)>2)actor.walk=(face*(stop-p.x)>0?walk:1-walk)*.67
     else actor.impact=Math.max(0,.14-age)
-    crown(c,center,p.y+floating)
+    crown(c,center,p.y+floating,(t%3)/.64)
     knight(c,actor,t)
     return
   }
-  const reach=ease(.86,1.28),raise=ease(2.16,2.93),place=ease(3.08,3.62)
-  const release=ease(3.77,4.35),settle=ease(4,4.62)
-  const lean=Math.round(3*reach*(1-turn))
-  const bow=Math.round(3*raise*(1-settle))
-  const y=Math.round(2*reach*(1-turn)+bow+settle*(Math.sin(t*2.7)-1)*.52)
-  const head=y+Math.round(2*turn*(1-raise))
-  // While held, both gauntlets share the crown's coordinate frame. Once
-  // seated the band follows the visor, even during the final idle cycle.
-  const cx=Math.round(13*(1-turn))
-  const cy=Math.round(floating*(1-reach)+reach*(-17+4*turn)-25*raise+place*(6+head))
-  const spread=3*Math.sin(release*Math.PI)
+
+  const catchCrown=ease(.77,rite.take)
+  const ready=ease(1.95,2.18)-ease(2.18,2.52)
+  const lift=ease(rite.lift,rite.raised)
+  const lower=ease(rite.raised+.14,rite.place)
+  const release=ease(rite.release,4.38)
+  const stand=ease(4.03,rite.stand)
+  const breath=Math.round(.62*Math.sin(t*2.7))*stand
+  const press=Math.sin(Math.PI*ease(rite.place,rite.release))
+  const bow=lift-stand
+  const forward=Math.round(2*catchCrown*(1-pivot))
+  const step=Math.sin(pivot*Math.PI*2)
+  const y=Math.round(forward+ready+3*bow+breath-Math.abs(step))
+  const head=y+Math.round(2*bow+press+ready)
+  const front=pivot>.38
+
+  // Keep the band between the palms until it touches the helmet. From
+  // that instant it follows the head, even during the weight transfer.
+  const cx=face*(center-x)
+  const chestY=-16+5*pivot+ready
+  const cy=Math.round(floating*(1-catchCrown)+catchCrown*chestY+
+    (-37-chestY)*lift+(3+head)*lower)
+  const grip=catchCrown*(1-release)
+  const open=Math.sin(Math.PI*release)
+  const focus=lift*(1-release)
+
   c.save()
   c.translate(x,p.y)
   c.scale(face,1)
-  box(c,'#231b38aa',-10,0,21,2)
-  cape(c,actor,t,lean-4,y-15)
-  for(const side of [-1,1]){
-    const stride=Math.sin(Math.PI*turn)*side
-    const foot=side*5+Math.round(stride*3)
-    const step=Math.round(Math.max(0,stride)*3)
-    limb(c,side*3,y-7,foot,-3-step)
-    sprite(c,foot-3,-5-step,boot,palette)
-  }
-  sprite(c,lean-7,y-18,chest,palette)
-  c.save()
-  c.translate(lean,head)
-  plume(c,actor,t)
-  sprite(c,-4,-34,['..###.','.#rrr#','#gyyyg','#ggggg'],palette)
-  sprite(c,-8,-31,turn<.56?helm:royalHelm,palette)
-  c.restore()
-  const hands=[]
-  const hold=reach*(1-release)
-  const overhead=raise*(1-release)
-  for(const side of [-1,1]){
-    const hx=Math.round(side*(8+spread)+cx*hold)
-    const hy=Math.round((y-9)*(1-hold)+(cy+5)*hold)
-    const shoulder=lean+side*5
-    const shoulderY=y-13-Math.round(4*overhead)
-    const elbow=Math.round((shoulder+hx)/2+side*(2+3*overhead))
-    const elbowY=Math.round((shoulderY+hy)/2+3*(1-raise))
-    limb(c,shoulder,shoulderY,elbow,elbowY)
-    limb(c,elbow,elbowY,hx,hy)
-    sprite(c,elbow-3,elbowY-2,['.####..','#laaw#.','#bllla#','#sbblb#','.####..'],palette)
-    if(side<0){
-      const dx=Math.round(hx+(elbow-hx)*hold)
-      const dy=Math.round(hy+(elbowY-hy)*hold)
-      sprite(c,dx-4,dy-4,guard,palette)
+  box(c,'#231b38aa',-11,0,23,2)
+  cape(c,actor,t,forward-4,y-15)
+  if(front){
+    // The mantle opens behind the bent knees as he turns towards us.
+    for(let i=0;i<15;i++){
+      const w=Math.round(5+pivot*(i*.46+Math.sin(i*.45+t*3)*.65))
+      const v=-15+i+Math.round(y*(1-i/14))
+      box(c,'#541536',-w,v,2*w+1)
+      box(c,'#aa1236',1-w,v,2*w-1)
+      for(const d of [-1,1])box(c,i===13?'#ec983c':'#f22735',d*(w-2),v)
     }
+  }
+  for(const d of [-1,1]){
+    const foot=d*5+Math.round(3*step)
+    const sole=-Math.round(3*Math.max(0,d*step))
+    leg(c,d*3,y-7,d*(5+Math.round(2*bow)),sole-5,foot,sole)
+  }
+  sprite(c,forward-7,y-18,front?breastplate:chest,palette)
+
+  const hands=[]
+  for(const d of [-1,1]){
+    // The far hand supports the underside before moving to the outer rim.
+    const edge=d<0?-8-lift:8*pivot+lift
+    const hx=Math.round(d*(8+5*open)*(1-grip)+(cx+edge)*grip)
+    const hy=Math.round((y-9)*(1-grip)+(cy+5)*grip)
+    const sx=forward+d*Math.round(6+2*focus),sy=y-13-Math.round(3*focus)
+    const elbowX=Math.round((sx+hx)/2+d*(2+3*focus))
+    const elbowY=Math.round((sy+hy)/2+3*(1-focus))
+    limb(c,sx,sy,elbowX,elbowY)
+    limb(c,elbowX,elbowY,hx,hy)
+    sprite(c,sx-4,sy-2,pauldron,palette)
+    if(d<0)sprite(c,elbowX-4,elbowY-4,guard,palette)
+    else sprite(c,elbowX-3,elbowY-2,['.####.','#llaa#','#bbll#','#sbb#.', '.###..'],palette)
     hands.push([hx,hy])
   }
-  crown(c,cx,cy)
-  for(const [i,[hx,hy]] of hands.entries()){
-    if(i||hold>.48)sprite(c,hx-2,hy-2,fist,palette)
+
+  // Fold the plume back before seating the band on the steel brow.
+  c.save()
+  c.translate(forward,head)
+  const fold=ease(2.42,3.15)
+  if(fold<1){
+    ribbon(c,-1,-34+Math.round(8*fold),Math.round(19-15*fold),
+      u=>-4*Math.sin(u*Math.PI)+u*(3+6*fold)+Math.sin(6*u-t*8)*u*2,
+      u=>1+5*(1-u)+2*Math.sin(Math.PI*u),['#711435','#bd1536','#f22735','#ff8144'])
+    sprite(c,-4,-34+Math.round(6*fold),plumeBase,palette)
   }
+  sprite(c,-8,-31,front?royalHelm:helm,palette)
+  if(age>rite.raised-.13&&age<4.2){
+    for(const dx of [-3,2])box(c,palette.b,dx,-23,2)
+  }
+  c.restore()
+  const shine=age<rite.place?(age-1.74)/.5:(age-4.12)%4/.6
+  crown(c,cx,cy,shine)
+  if(shine>.32&&shine<.68){
+    const r=Math.round(3*Math.sin((shine-.32)*Math.PI/.36))
+    box(c,palette.f,cx-r,cy,2*r+1)
+    box(c,palette.w,cx,cy-r,1,2*r+1)
+  }
+  for(const [hx,hy] of hands)sprite(c,hx-3,hy-2,glove,palette)
   c.restore()
 }

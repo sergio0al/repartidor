@@ -19,9 +19,9 @@ const colors={'#':'#251932',o:'#ed8038',w:'#ffedbb',p:'#fa676d',b:'#331e3a'}
 export function companions(c,p){
   const t=p.elapsed
   if(p.cat&&p.y>START-H){
-    // Perch on the finial, clear of the player's path.
+    // Sit on the grass just past the left-hand bushes.
     c.save()
-    c.translate(40,-72)
+    c.translate(40,0)
     const y=START-12
     for(let i=0;i<8;i++){
       const v=y+9-i*.55+Math.sin(t*5-i*.45)*1.5

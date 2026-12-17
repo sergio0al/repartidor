@@ -83,26 +83,39 @@ function logo(word){
 }
 const title=logo('THE IMPOSSIBLE'),second=logo('CROWN'),pauseTitle=logo('PAUSA')
 const royal={x:'#281833',d:'#8e3d29',g:'#ec8536',y:'#ffcf52',w:'#fff5ac',r:'#d22d43'}
-export function crown(c,x,y){
-  sprite(c,x-11,y-7,[
-    '..........xxx..........',
-    '.........xwygx.........',
-    '.xxx.....xyygx.....xxx.',
-    'xwwyx...xwyyygx...xywwx',
-    'xwyygx..xyyygx..xwyygx.',
-    '.xwyygxxwyryygxxwyygx..',
-    '.xwyyygyyrrryygyyyygx..',
-    '..xygwywyyrgyywwyggx...',
-    '..xyyyyyyyyyyyyyyggx...',
-    '..xggggggggggggggggx...',
-    '..xxxxxxxxxxxxxxxxxx...',
-    '..xwwwwwwwwwwwwwwwyx...',
-    '..xyygyygyyryygyyggx...',
-    '..xgggggggggggggggdx...',
-    '...xxxxxxxxxxxxxxxx....'
-  ],royal)
+const gold={
+  '#':'#15132c',d:'#772f38',g:'#d8792b',y:'#ffbf3e',f:'#ffdf77',w:'#ffffde',
+  r:'#a70f38',o:'#ff3e36',p:'#ffac71',b:'#305275',t:'#59eeff',a:'#ffea99'
+}
+const diadem=[
+  '...........#...........',
+  '..........#w#..........',
+  '.........#wfy#.........',
+  '.##......#fyg#......##.',
+  '#wf#....#fyyyg#....#fg#',
+  '#ayf#..#fygdgyg#..#fyg#',
+  '.#wyy##fygdrdgyg##fyg#.',
+  '.#gfyffygdropdgyyygdd#.',
+  '..#gyyggdrowordgggyg#..',
+  '..#gybgygdrordgygbgd#..',
+  '..#dbtbgfgdrdgfgbtbd#..',
+  '..#dgbgdyygdgyydgbgd#..',
+  '..#wwffffyyyyyyyffyg#..',
+  '..#gggddgggggggddggd#..',
+  '...#################...'
+]
+export function crown(c,x,y,shine=0){
+  sprite(c,x-11,y-7,diadem,gold)
+  // Run a reflected glint over the facets, leaving the outline intact.
+  if(shine<=0||shine>=1)return
+  const glint=Math.round(32*shine)-4
+  for(let j=0;j<diadem.length;j++){
+    const u=glint-Math.floor(j/3)
+    if(/[fyga]/.test(diadem[j][u]||''))box(c,gold.w,x+u-11,y+j-7)
+  }
 }
 const icons={
+ music:['......####.','...#######.','...####.##.','...##...##.','...##...##.','...##.####.','...########','#####.####.','#####......','.###.......'],
  sound:['...##....#.','..###..#..#','.####...#.#','#####...#.#','#####...#.#','#####...#.#','.####...#.#','..###..#..#','...##....#.'],
  mute:['...##......','..###......','.####.#...#','#####..#.#.','#####...#..','#####..#.#.','.####.#...#','..###......','...##......'],
  pause:['.###...###.','.###...###.','.###...###.','.###...###.','.###...###.','.###...###.','.###...###.','.###...###.','.###...###.'],
@@ -291,7 +304,7 @@ function hintStrip(c,x,y,w,h){
   c.fill()
 }
 function wakeHint(c,{touch,waiting}){
-  const text=touch?'TOCA PARA DESPERTAR':'PULSA UNA TECLA PARA DESPERTAR'
+  const text=touch?'TOCA PARA DESPERTAR':'PULSA ESPACIO PARA DESPERTAR'
   const w=text.length*6+18
   c.save()
   c.globalAlpha=Math.min(1,(waiting-6)*1.6)
@@ -336,10 +349,6 @@ export function renderUI(c,game,t,buttons,hover){
   const {p,mode,muted,record}=game
   const {width,height}=c.canvas
   pauseLayer.canvas.hidden=mode!=='pause'
-  if(mode==='camp'){
-    if(game.waiting>6)wakeHint(c,game)
-    return
-  }
   if(mode==='celebrate')return
   const b=(...args)=>box(c,...args)
   const button=(id,x,y,w,h,txt)=>{
@@ -354,7 +363,9 @@ export function renderUI(c,game,t,buttons,hover){
     }
     label(c,txt,x+w/2+(primary?5:0),y+(primary?5:6),hot?'#ffffff':'#fff4c4',primary?2:1)
   }
-  if(mode==='title'||mode==='vista'||mode==='intro'){
+  if(mode==='camp'){
+    if(game.waiting>6)wakeHint(c,game)
+  }else if(mode==='title'||mode==='vista'||mode==='intro'){
     c.save()
     c.translate((width-480)/2,(height-270)/2)
     revealTitle(c,game.titleAge,t,button)
@@ -379,7 +390,7 @@ export function renderUI(c,game,t,buttons,hover){
     panel(c,122,28,236,202,'#17132ef5')
     crest(c,240,29)
     label(c,'VICTORIA',240,50,'#ffda7c',2)
-    label(c,'EL PASO VOLVIÓ A ABRIRSE.',240,77,'#ffe7a4')
+    label(c,'LA CORONA ES TUYA.',240,77,'#ffe7a4')
     label(c,'CIMA  '+meters(p.y)+' M    RÉCORD  '+record+' M',240,106)
     label(c,p.jumps+(p.jumps===1?' SALTO    ':' SALTOS    ')+Math.floor(p.elapsed/60)+':'+String(Math.floor(p.elapsed%60)).padStart(2,'0'),240,121)
     button('resume',172,153,136,25,'REPETIR')
@@ -392,20 +403,34 @@ export function renderUI(c,game,t,buttons,hover){
   for(const {id,x,y} of buttons){
     if(!icons[id])continue
     panel(c,x,y,21,20,hover===id?'#4c436b':'#1c1936d9')
-    sprite(c,x+5,y+5,icons[id==='sound'&&muted?'mute':id],{'#':'#fff0c1'})
+    const listen=mode==='camp'&&(!game.audioStarted||muted)
+    const icon=id==='sound'?(listen?'music':muted?'mute':'sound'):id
+    sprite(c,x+5,y+5,icons[icon],{'#':'#fff0c1'})
   }
   c.globalAlpha=1
 }
 
+// The pointer target and the panel share the same 640 × 360 coordinates.
+export const dialogueBox=[217,236,206,56]
 function storyUI(c,game,t){
   const {phase,page,p}=game.story
   if(phase==='talk'){
-    panel(c,101,239,438,100,'#19152df5')
-    panel(c,120,227,71,22,'#902039')
-    label(c,'ANCIANO',155,234,'#ffea97')
-    lines[page].forEach((line,i)=>label(c,line,320,262+i*21,'#fff5cd',2))
-    label(c,game.touch?'TOCA PARA SEGUIR':'INTRO PARA SEGUIR',446,314,'#ffda82')
-    for(let i=0;i<5;i++)box(c,'#ffd265',509+i+Math.round(Math.sin(t*5)),313+i,1,9-i*2)
+    const [x,y,w,h]=dialogueBox
+    const fill='#1b1831',rim='#d69b60'
+    panel(c,x,y,w,h,fill,rim)
+    // A small tail points up at the speaker, clear of the characters' feet.
+    for(let i=0;i<=8;i++){
+      const tip=x+136
+      box(c,'#1c152e',tip-i,y-6+i,2*i+1)
+      if(i)box(c,rim,tip-i+1,y-6+i,2*i-1)
+      if(i>1)box(c,fill,tip-i+2,y-6+i,2*i-3)
+    }
+    for(let i=-3;i<=3;i++)box(c,'#ffab50',x+14+i,y+9+Math.abs(i),1,7-2*Math.abs(i))
+    label(c,'ANCIANO',x+22,y+9,'#ffda82',1,false)
+    box(c,'#534057',x+11,y+20,w-22)
+    label(c,game.touch?'TOCA':'INTRO',x+w-34,y+9,'#e1c4a4')
+    for(let i=0;i<4;i++)box(c,'#ffd265',x+w-15+i+Math.round(Math.sin(t*5)),y+9+i,1,7-i*2)
+    lines[page].forEach((line,i)=>label(c,line,x+w/2,y+26+i*13))
   }
   if(phase==='climb'&&p.on)jumpKeys(c,game.story,game.touch)
 }

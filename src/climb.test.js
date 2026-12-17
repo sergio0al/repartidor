@@ -458,15 +458,73 @@ test('Los secretos suenan una vez y el reposo se interrumpe al cargar',()=>{
   assert.ok(!newRun().moth&&!newRun().cat)
 })
 
+test('La golondrina levanta el vuelo y el caballero camina hasta el primer salto',async()=>{
+  const {newPrologue,progress,riseTime,standTime,flightTime,stairs}=await import('./prologue.js')
+  const state=newPrologue()
+  const seated=state.p.x
+  const events=[]
+  const emit=id=>events.push(id)
+  for(let i=0;i<Math.ceil(riseTime/DT);i++){
+    const before=state.p.x
+    progress(state,0,false,emit)
+    assert.equal(state.p.on,stairs[0])
+    assert.equal(state.p.y,stairs[0].y)
+    if(state.phase==='rise'&&state.age<flightTime)assert.equal(events.length,0)
+    if(state.phase==='rise'&&state.age<standTime)assert.equal(state.p.x,seated)
+    else assert.ok(state.p.x>=before)
+  }
+  assert.deepEqual(events,['swallow'])
+  assert.equal(state.phase,'climb')
+  assert.equal(state.p.jumps,0)
+  assert.ok(state.p.x>seated)
+  for(let i=0;i<2/DT;i++)progress(state,-1,false,emit)
+  assert.equal(state.p.x,stairs[0].x+RADIUS)
+})
+
+test('El anciano vocaliza una vez por frase y calla al cambiar de página',async()=>{
+  const {newPrologue,progress,advance,lines}=await import('./prologue.js')
+  const state=newPrologue()
+  state.phase='talk'
+  const voice=[]
+  function run(seconds){
+    for(let i=0;i<seconds/DT;i++){
+      const before=voice.length
+      progress(state,0,false,(id,pitch,length)=>{
+        assert.equal(id,'blub')
+        assert.ok(pitch>0&&length>0)
+        voice.push(pitch)
+      })
+      if(voice.length>before)assert.ok(state.mouth)
+    }
+  }
+  for(let page=0;page<lines.length;page++){
+    voice.length=0
+    run(.1)
+    assert.equal(voice.length,1)
+    if(page!==1){
+      run(2)
+      const spoken=voice.length
+      assert.ok(spoken>1)
+      assert.equal(state.mouth,0)
+      run(1)
+      assert.equal(voice.length,spoken)
+    }
+    advance(state)
+    assert.equal(state.age,0)
+    assert.equal(state.mouth,0)
+  }
+  assert.equal(state.phase,'sit')
+})
+
 test('Cuatro saltos en el Paso del Alba, conversación y salida sin afectar al récord',async()=>{
-  const {newPrologue,progress,advance,stairs,lines,guide,meetingX,vistaX}=await import('./prologue.js')
+  const {newPrologue,progress,advance,stairs,lines,guide,meetingX,vistaX,riseTime}=await import('./prologue.js')
   for(const walk of [0,30,200]){
     const state=newPrologue()
     function run(n,dir=0,hold=false){
       for(let i=0;i<n;i++)progress(state,dir,hold,()=>{})
     }
     const seated=state.p.x
-    run(210)
+    run(Math.ceil(riseTime/DT))
     assert.equal(state.phase,'climb')
     assert.ok(state.p.x>seated)
     assert.equal(state.p.on,stairs[0])
@@ -528,12 +586,12 @@ test('Cuatro saltos en el Paso del Alba, conversación y salida sin afectar al r
 })
 
 test('Un salto corto en cada hueco devuelve al punto de partida y conserva el progreso',async()=>{
-  const {newPrologue,progress,stairs}=await import('./prologue.js')
+  const {newPrologue,progress,stairs,riseTime}=await import('./prologue.js')
   const state=newPrologue()
   function run(ticks,dir=0,hold=false){
     for(let i=0;i<ticks;i++)progress(state,dir,hold,()=>{})
   }
-  run(210)
+  run(Math.ceil(riseTime/DT))
   for(let i=0;i<4;i++){
     run(200,1)
     const x=state.p.x
@@ -549,7 +607,7 @@ test('Un salto corto en cada hueco devuelve al punto de partida y conserva el pr
 })
 
 test('La campana exige un rebote y caer al vacío permite repetir solo el último salto',async()=>{
-  const {newPrologue,progress,stairs}=await import('./prologue.js')
+  const {newPrologue,progress,stairs,riseTime}=await import('./prologue.js')
   const state=newPrologue(),events=[]
   function run(n,dir=0,hold=false){
     for(let i=0;i<n;i++)progress(state,dir,hold,id=>events.push(id))
@@ -558,7 +616,7 @@ test('La campana exige un rebote y caer al vacío permite repetir solo el últim
     run(ticks,dir,true)
     run(130)
   }
-  run(210)
+  run(Math.ceil(riseTime/DT))
   jump(1)
   jump(1)
   const before=state.p.x

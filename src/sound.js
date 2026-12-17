@@ -1,10 +1,23 @@
-let context, next=0, beat=0, channel
+let context, channel, strings, flute, dawnBus, elder, syllable
+const freq=m=>440*2**((m-69)/12)
 export function unlock(){
   if(!window.AudioContext)return
   if(!context){
     context=new AudioContext()
     channel=context.createGain()
+    channel.gain.value=0
     channel.connect(context.destination)
+    const wave=partials=>context.createPeriodicWave(new Float32Array(partials.length),partials)
+    strings=wave([0,1,.51,.29,.12,.08,.04,.05,.02])
+    flute=wave([0,1,.16,.07,.025])
+    elder=wave([0,1,.68,.76,.32,.11,.08,.04])
+    dawnBus=context.createGain()
+    dawnBus.connect(channel)
+    // A single, quiet reflection off the other side of the valley.
+    const echo=context.createDelay(),level=context.createGain()
+    echo.delayTime.value=.48
+    level.gain.value=.16
+    dawnBus.connect(echo).connect(level).connect(channel)
   }
   if(context.state==='suspended')context.resume()
 }
@@ -22,20 +35,100 @@ function note(f,length,volume,delay=0,wave='sine',end=f){
 }
 export function audio(game){
   if(!context)return
-  channel.gain.setTargetAtTime(game.muted||game.mode==='pause'||game.consoleOpen||document.hidden?0:1,context.currentTime,.015)
+  const silent=game.muted||game.mode==='pause'||game.consoleOpen||document.hidden
+  if(syllable&&(silent||game.story?.phase!=='talk'||game.story.age===0)){
+    const now=context.currentTime
+    syllable.gain.cancelScheduledValues(now)
+    syllable.gain.setTargetAtTime(0,now,.005)
+    syllable=null
+  }
+  channel.gain.setTargetAtTime(silent?0:1,context.currentTime,.015)
+}
+// Paso del Alba, in 6/8. Each bar starts with a lute voicing, followed by
+// the flute's entries as [eighth within bar, pitch, length in eighths].
+const G=[43,50,55,59,62],D=[42,50,57,62,66],Em=[40,47,55,59,64]
+const C=[48,55,60,64,67],Am=[45,52,57,60,64],Bm=[47,54,59,62,66]
+const dawn=[
+  [G, [0,67,3],[4,62,1],[5,64,1]],
+  [D, [0,66,3],[3,69,2],[5,66,1]],
+  [Em,[0,64,3],[3,67,2],[5,71,1]],
+  [C, [0,69,1],[1,67,2],[3,64,2]],
+  [G, [0,62,4],[4,59,1],[5,62,1]],
+  [Am,[0,64,3],[3,69,2],[5,72,1]],
+  [C, [0,71,1],[1,69,1],[2,67,3]],
+  [D, [0,66,2],[2,62,2]],
+  [Em,[0,71,3],[3,74,2],[5,71,1]],
+  [Bm,[0,66,3],[4,69,1],[5,71,1]],
+  [C, [0,67,3],[3,64,2],[5,67,1]],
+  [G, [0,62,4]],
+  [Am,[0,64,2],[2,67,1],[3,69,3]],
+  [Em,[0,71,2],[2,67,2],[4,64,1]],
+  [C, [0,67,3],[3,64,2],[5,62,1]],
+  [D, [0,66,2],[2,62,2]]
+]
+const eighth=.32
+let dawnBeat=0,dawnNext=0
+function voice(wave,pitch,start,length,volume){
+  const o=context.createOscillator(),v=context.createGain()
+  const wind=wave===flute
+  o.setPeriodicWave(wave)
+  o.frequency.value=freq(pitch)
+  v.gain.setValueAtTime(0,start)
+  v.gain.linearRampToValueAtTime(volume,start+(wind ? .085 : .006))
+  if(wind){
+    o.detune.setValueAtTime(-12,start)
+    o.detune.linearRampToValueAtTime(0,start+.08)
+    // Let the longer notes settle before adding a light vibrato.
+    for(let i=0;.3+i*.1<length;i++){
+      o.detune.linearRampToValueAtTime(i%2?-6:6,start+.3+i*.1)
+    }
+    v.gain.linearRampToValueAtTime(volume*.69,start+length-.09)
+  }
+  v.gain.exponentialRampToValueAtTime(.0001,start+length)
+  o.connect(v).connect(dawnBus)
+  o.start(start)
+  o.stop(start+length)
+}
+function playDawn(quiet){
+  const now=context.currentTime
+  if(dawnNext>now+.08)return
+  const start=Math.max(now+.01,dawnNext)
+  dawnNext=start+eighth
+  const bar=Math.floor(dawnBeat/6),step=dawnBeat%6
+  const [chord,...melody]=dawn[bar%dawn.length]
+  const pattern=bar%2?[0,1,3,2,4,3]:[0,1,2,4,3,1]
+  const level=quiet ? .52 : 1
+  const accent=[.105,.056,.042,.062,.044,.035][step]
+  voice(strings,chord[pattern[step]],start,step===0?2.8:1.55,level*accent)
+  for(const [at,pitch,length] of melody){
+    if(at===step)voice(flute,pitch,start+.025,length*eighth+.055,.052*level)
+  }
+  dawnBeat++
 }
 export function music(game){
-  if(!context||game.muted||game.mode!=='play'||context.currentTime<next)return
-  next=context.currentTime+.36
-  const i=beat++%64, chord=Math.floor(i/8), root=[50,46,53,48,50,46,48,45][chord]
-  const freq=m=>440*2**((m-69)/12)
-  const motifs=[[0,7,12,15,19,15,12,7],[0,7,12,16,19,24,16,12],[0,12,16,19,24,19,16,7],[0,7,14,16,19,16,14,7]]
-  if(i%8===0)note(freq(root-12),3.7,.105)
-  note(freq(root+motifs[chord%4][i%8]),1.35,.043,0,'triangle')
-  if(i%4===0)note(freq(root+24+(game.p.peak>210?7:0)),2,.032,.06)
+  if(context?.state!=='running'||game.muted||document.hidden)return
+  if(game.mode==='camp'||game.mode==='title'||game.mode==='play')playDawn(game.story?.phase==='talk')
 }
-export function effect(id){
+// A quick pitch scoop into a rounded vowel, then a soft falling release.
+function blub(pitch,length){
+  const now=context.currentTime,o=context.createOscillator(),v=context.createGain()
+  o.setPeriodicWave(elder)
+  o.frequency.setValueAtTime(pitch*.56,now)
+  o.frequency.exponentialRampToValueAtTime(pitch*1.18,now+.22*length)
+  o.frequency.exponentialRampToValueAtTime(pitch,now+.59*length)
+  o.frequency.exponentialRampToValueAtTime(pitch*.73,now+length)
+  v.gain.setValueAtTime(0,now)
+  v.gain.linearRampToValueAtTime(.133,now+.013)
+  v.gain.linearRampToValueAtTime(.089,now+.58*length)
+  v.gain.exponentialRampToValueAtTime(.0001,now+length)
+  o.connect(v).connect(channel)
+  o.start(now)
+  o.stop(now+length)
+  syllable=v
+}
+export function effect(id,pitch,length){
   if(!context)return
+  if(id==='blub')return blub(pitch,length)
   if(id==='crash'){
     note(130,.32,.23,0,'triangle',30)
     note(260,.16,.08,.02,'square',66)
@@ -96,10 +189,9 @@ export function effect(id){
     note(147,2.4,.092)
     note(220,2.1,.055,.12)
   }
-  if(id==='take'||id==='unlock'){
+  if(id==='take'){
     note(670,.14,.059,0,'triangle',390)
     note(1568,.56,.037,.07)
-    if(id==='unlock')note(155,.4,.095,.15,'triangle',76)
   }
   if(id==='lift')[294,370,440,587,740,880].forEach((f,i)=>note(f,1.2,.047,i*.147))
   if(id==='coronation'){
@@ -107,17 +199,5 @@ export function effect(id){
     for(const f of [147,294,440,587,740,1175])note(f,3.8,.056)
     note(2349,1.3,.03,.044)
   }
-  if(id==='gate'){
-    note(78,.92,.07,0,'triangle',131)
-    for(let i=0;i<8;i++)note(231,.105,.04,i*.098,'triangle',85)
-  }
-  if(id==='freedom'){
-    // Resolve the two rising notes from the camp into a major chord.
-    note(196,3.2,.094)
-    for(const [i,f] of [392,494,587,784,740,587].entries())note(f,1.48,.058,i*.3)
-  }
-  if(id==='play'||id==='victory'){
-    const tones=id==='play'?[392,587,784]:[392,494,587,784,988,1175,1568]
-    tones.forEach((f,i)=>note(f,1,.08,i*.105,'triangle'))
-  }
+  if(id==='play')[392,587,784].forEach((f,i)=>note(f,1,.08,i*.105,'triangle'))
 }
