@@ -1,6 +1,6 @@
 # The Impossible Crown
 
-Un caballero atraviesa las ruinas de una fortaleza para recuperar la corona que flota sobre las nubes. El recorrido tiene 142 plataformas y la cima está a 1.676 metros. Si caes puedes aterrizar en salientes inferiores. Si caes al vacío, reapareces junto a la bandera sin perder el tiempo acumulado, los saltos ni la altura máxima. Puede que te rescate una golondrina azul, que salgas de la tierra, que trepes por el muro o que vuelvas a caballo por el puente. Las cuatro animaciones tienen la misma probabilidad en cada caída y pueden repetirse. Al aterrizar, suelta espacio antes de cargar el siguiente salto.
+Un caballero atraviesa las ruinas de una fortaleza para recuperar la corona que flota sobre las nubes. La torre tiene 142 plataformas y tres salas interiores con sus propios recorridos. La cima está a 1.676 metros. Si caes puedes aterrizar en salientes inferiores. Si caes al vacío, reapareces junto a la bandera sin perder el tiempo acumulado, los saltos ni la altura máxima. Puede que te rescate una golondrina azul, que salgas de la tierra, que trepes por el muro o que vuelvas a caballo por el puente. Las cuatro animaciones tienen la misma probabilidad en cada caída y pueden repetirse. Al aterrizar, suelta espacio antes de cargar el siguiente salto.
 
 ## Jugar
 
@@ -27,6 +27,18 @@ Al salir de la mazmorra, el caballero camina solo hasta el anciano bajo el roble
 El caballero salta automáticamente al completar la carga en 0,625 segundos. Una vez en el aire no puedes corregir el salto con las teclas. Suelta espacio para poder cargar el siguiente salto.
 
 Las plataformas con una gema turquesa se desplazan horizontalmente y te transportan mientras cargas. Las losas con grietas anaranjadas se rompen 1,15 segundos después de pisarlas y reaparecen tres segundos más tarde.
+
+### Pasadizos del castillo
+
+En tres pasillos, una flecha dorada marca la entrada a otra sala. Sube por sus plataformas y cruza el arco iluminado de arriba para volver a la torre. Si fallas un salto dentro de la sala, puedes intentarlo de nuevo desde el suelo. Una vez fuera, el saliente de salida seguirá disponible aunque caigas durante esa partida.
+
+| Altura | Destino | Cómo entrar |
+| --- | --- | --- |
+| 93 m | Aljibe del Eco | Colócate delante del pozo y da un salto vertical para caer dentro. |
+| 578 m | Tesoro Real | Camina hacia la puerta de madera y crúzala al abrirse. |
+| 1.216 m | Cripta de los Reflejos | Mantén pulsado el salto frente al espejo hasta que se ilumine. |
+
+### Consejos para subir
 
 Las bases de piedra detienen el ascenso al chocar con el casco. Los laterales devuelven el impulso horizontal. Hay dos torres de rebote en los extremos y cinco interiores. Busca la cadena que une el saliente con la torre y salta hacia el canto metálico. La cadena es decorativa.
 

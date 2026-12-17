@@ -83,6 +83,12 @@ export function effect(id,index=0){
     note(430,.17,.036,.14,'triangle',580)
   }
   if(id==='boost')note(340,.44,.085,.02,'triangle',1380)
+  if(id==='passage'){
+    note(185,.42,.09,0,'triangle',49)
+    note(740,.45,.04,.05,'sine',370)
+  }
+  if(id==='enter')note(294,.75,.05,.06,'sine',147)
+  if(id==='emerge')effect('secret')
   if(id==='secret')[784,1175,1568].forEach((f,i)=>note(f,.6,.055,i*.092))
   if(id==='jump'){
     note(118,.11,.14,0,'triangle',58)

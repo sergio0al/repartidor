@@ -9,6 +9,10 @@ export const organKey=t=>melody[Math.floor(t*organRate)%melody.length]
 
 export function surroundings(p,story){
   const {x,y}=p
+  if(p.inside){
+    const kind=['','cistern','kitchen','stars'][p.inside]
+    return {kind,wind:0,water:kind==='cistern'?1:0,fire:kind==='kitchen' ? .6 : 0,birds:false}
+  }
   if(story&&x<661){
     const water=Math.max(0,1-Math.abs(x-514)/227)
     return {kind:'dungeon',wind:0,water,fire:0,birds:false}

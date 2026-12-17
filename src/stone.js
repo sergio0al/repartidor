@@ -1,6 +1,7 @@
 import {terrain,platforms,START,BREAK_TIME,breakAge,leftAt,missing} from './climb.js'
 import {box} from './pixels.js'
 import {path,surface} from './surfaces.js'
+import {interiors} from './interiors.js'
 export {box}
 
 export function seed(n){
@@ -629,6 +630,7 @@ function ledge(s){
   return image
 }
 const art=new Map(terrain.map(s=>[s,ledge(s)]))
+for(const room of interiors)for(const s of room.steps.slice(1))art.set(s,ledge(s))
 
 // Extend the starting platform's courses across the road without recesses
 // at the sides. The wall continues down past the view from the lower steps.

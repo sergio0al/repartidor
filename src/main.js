@@ -1,5 +1,7 @@
 import {texturedSky} from './landscape.js'
 import {drawTower} from './tower.js'
+import {drawEntrances,drawInterior,wellDescent} from './passageArt.js'
+import {fadeTicks,sealed} from './interiors.js'
 import {newTrack,recordInput,newGhost,advanceGhost,finishRun,loadBest} from './ghost.js'
 import {drawGhost} from './shadow.js'
 import {createLobby} from './lobby.js'
@@ -483,6 +485,11 @@ function event(id){
   if(id==='respawn')effect(p.rescue)
   else effect(id==='victory'?'arrival':id)
   if(!p.assisted&&p.peak>game.record){game.record=p.peak;save('peak-v2',p.peak)}
+  if(id==='passage'||id==='enter'||id==='emerge'){
+    particles.length=0
+    if(id!=='passage')cam=p.inside?0:p.y-START
+    return
+  }
   if(id==='respawn'){
     clearKeys()
     cam=0
@@ -609,7 +616,7 @@ function update(){
   step(p,dir,keys.has('Space'),event,vertical)
   discover(p,DT,effect)
   // Hold the view during takeoff, then follow without jerking at the apex.
-  const target=p.flying?p.y-H*.58:p.on?p.y-START:Math.min(p.y-205,Math.max(cam,p.y-266))
+  const target=p.inside?0:p.flying?p.y-H*.58:p.on?p.y-START:Math.min(p.y-205,Math.max(cam,p.y-266))
   cam+=(target-cam)*DT*(p.vy>330?12:8)
   cam=Math.min(0,Math.max(summit.y-START,cam))
   for(let i=particles.length-1;i>=0;i--){
@@ -650,6 +657,24 @@ function sunlight(opacity){
   box(screen,'#fff4d0',0,0,W,H)
   screen.globalAlpha=1
 }
+function drawExterior(c){
+  gusts(c,cam,game.p.elapsed)
+  nightLights(c,cam,game.p.elapsed)
+  drawTower(c,Math.round(cam),game.p)
+  hearthLight(c,cam,game.p.elapsed)
+  for(const s of layers){
+    if(s.y-cam>450||s.y+s.depth<cam-44||sealed(game.p,s))continue
+    if(pennants.has(s.id))pennant(c,s.x+5,s.y,time)
+    else if(flags.includes(s)){
+      banner(c,s.x+(s.id===0?56:Math.floor(s.w*.66)),s.y,time)
+    }
+    if(s===summit&&!game.p.won)crown(c,s.x+s.w/2,s.y-25+Math.round(Math.sin(time*3)*2))
+    drawPlatform(c,s,game.p)
+  }
+  drawEntrances(c,game.p,cam)
+  travellers(c,Math.round(cam),time,game.p,game.reading)
+  drawBirds(c,cam,game.p.elapsed)
+}
 function draw(){
   locatePrompt()
   if(game.story){
@@ -674,7 +699,8 @@ function draw(){
     else renderUI(screen,game,time,buttons,hover)
     return
   }
-  background(screen)
+  const {inside,transition}=game.p
+  if(!inside)background(screen)
   const leaving=game.mode==='intro'
   const intro=leaving||game.mode==='vista'||game.mode==='title'
   const age=leaving?time-game.opened:0
@@ -692,24 +718,11 @@ function draw(){
   const shake=Math.round(shock*16*Math.sin(shock*113))
   c.translate(crossing?.pan??camera?.pan??0,shake-Math.round(cam))
   if(crossing||camera?.pan)drawBridge(c)
-  gusts(c,cam,game.p.elapsed)
-  nightLights(c,cam,game.p.elapsed)
-  drawTower(c,Math.round(cam),game.p)
-  hearthLight(c,cam,game.p.elapsed)
-  for(const s of layers){
-    if(s.y-cam>450||s.y+s.depth<cam-44)continue
-    if(pennants.has(s.id))pennant(c,s.x+5,s.y,time)
-    else if(flags.includes(s)){
-      banner(c,s.x+(s.id===0?56:Math.floor(s.w*.66)),s.y,time)
-    }
-    if(s===summit&&!game.p.won)crown(c,s.x+s.w/2,s.y-25+Math.round(Math.sin(time*3)*2))
-    drawPlatform(c,s,game.p)
-  }
-  travellers(c,Math.round(cam),time,game.p,game.reading)
-  drawBirds(c,cam,game.p.elapsed)
+  if(inside)drawInterior(c,game.p)
+  else drawExterior(c)
   c.globalAlpha=1
-  if(game.ghost&&!intro&&!ending)drawGhost(c,game.ghost.p,cam)
-  if(game.room&&!ending){
+  if(game.ghost?.p.inside===inside&&!intro&&!ending)drawGhost(c,game.ghost.p,cam)
+  if(game.room?.rival.inside===inside&&!ending){
     const rival=game.room.rival
     if(Number.isFinite(rival.x)&&Number.isFinite(rival.y)&&rival.y>=cam-40&&rival.y<=cam+H+70){
       if(rival.respawning>0)homecoming(c,rival,time)
@@ -725,9 +738,12 @@ function draw(){
     const face=game.reading?p.x<=game.reading.person.x?1:-1:p.face
     knight(c,{...p,face,x:p.x+aside},time)
   }
+  else if(!inside&&transition>0&&!game.p.cleared)wellDescent(c,game.p,time)
   else knight(c,game.p,time)
-  balconyRails(c,cam)
-  companions(c,game.p)
+  if(!inside){
+    balconyRails(c,cam,game.p)
+    companions(c,game.p)
+  }
   for(const q of particles){
     if(q.dust){
       const size=Math.ceil(q.life*12)
@@ -759,6 +775,11 @@ function draw(){
     if(k>8)box(c,'#fff6b8',x,y-1,1,3)
   }
   c.globalAlpha=1
+  if(transition){
+    screen.globalAlpha=transition>0?smooth(1-transition/fadeTicks):smooth(-transition/fadeTicks)
+    box(screen,'#0b0a1a',0,0,W,H)
+    screen.globalAlpha=1
+  }
   if(game.mode==='vista')sunlight(1-smooth(game.titleAge/1.35))
   if(ending)epilogue(screen,time,finaleAge)
   const opacity=ending?smooth((finaleAge-ceremony.results)/.42):leaving?1-smooth((time-game.opened)/.4):

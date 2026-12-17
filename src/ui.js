@@ -3,7 +3,8 @@ import {pageComplete} from './dialogue.js'
 import {lopePortrait} from './travellers.js'
 import {sagePortrait} from './dungeon.js'
 import {box,sprite,seed} from './stone.js'
-import {meters,DT} from './climb.js'
+import {meters,DT,heightOf} from './climb.js'
+import {interiors,entering} from './interiors.js'
 import {clockText} from './ghost.js'
 import {titleDelay} from './score.js'
 import {illuminate} from './title.js'
@@ -416,7 +417,7 @@ export function renderUI(c,game,t,buttons,hover){
   }else if(mode==='play'&&!game.story){
     panel(c,8,8,74,22,'#1b1934e8')
     crown(c,23,18)
-    label(c,meters(p.y)+' M',56,15)
+    label(c,heightOf(p)+' M',56,15)
     if(game.ghost){
       panel(c,90,8,198,22,'#1b1934e8')
       label(c,'FANTASMA '+clockText(game.ghost.track.ticks*DT),188,15,'#99f6ff')
@@ -424,7 +425,15 @@ export function renderUI(c,game,t,buttons,hover){
     if(game.room){
       const rival=game.room.rival
       panel(c,90,8,198,22,'#1b1934e8')
-      label(c,'RIVAL '+(rival.won?'CIMA':rival.paused?'PAUSA':meters(rival.y)+' M'),188,15,'#99f6ff')
+      label(c,'RIVAL '+(rival.won?'CIMA':rival.paused?'PAUSA':heightOf(rival)+' M'),188,15,'#99f6ff')
+    }
+    const entrance=entering(p)
+    const hint=entrance&&Math.abs(entrance.x-p.x)<146&&!game.reading&&!game.prompt
+    const title=p.inside?interiors[p.inside-1].name:hint?entrance.hint:null
+    if(title&&!p.transition){
+      const w=title.length*6+22,x=game.ghost||game.room?395:320
+      panel(c,x-w/2,8,w,22,'#1b1934e8')
+      label(c,title,x,15,'#ffe29a')
     }
     if(p.flying){
       panel(c,88,8,90,22,'#1b1934e8')

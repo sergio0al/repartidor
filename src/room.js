@@ -1,4 +1,5 @@
 import {W,H,summit,newRun,RESPAWN_TIME,rescueTypes,COURSE_VERSION} from './climb.js'
+import {interiors} from './interiors.js'
 
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const prefix='cima-v'+COURSE_VERSION+'-'
@@ -27,7 +28,7 @@ const ranges={
   x:[0,W],y:[summit.y-200,H+64],vx:[-1200,1200],vy:[-1200,1200],
   charge:[0,1],walk:[0,1e7],air:[0,1e7],power:[0,1],impact:[0,1],
   slide:[-200,200],recoil:[0,1],rising:[0,1],respawning:[0,RESPAWN_TIME],
-  fallX:[0,W]
+  fallX:[0,W],inside:[0,interiors.length]
 }
 const flags=['charging','down','hard','wake','won']
 export function snapshot(p,paused){
@@ -37,7 +38,7 @@ export function snapshot(p,paused){
   return frame
 }
 export function readPose(data){
-  if(!data||data.type!=='pose'||![1,-1].includes(data.face)||
+  if(!data||data.type!=='pose'||!Number.isInteger(data.inside)||![1,-1].includes(data.face)||
     typeof data.on!=='boolean'||typeof data.paused!=='boolean'||
     (data.rescue!==null&&!rescueTypes.includes(data.rescue)))return null
   const p={face:data.face,on:data.on,paused:data.paused,rescue:data.rescue,rival:true}
@@ -159,7 +160,7 @@ export class Room {
       const pose=readPose(data)
       if(!pose)return
       const prev=this.rival
-      const jump=Math.abs(prev.x-pose.x)>70||Math.abs(prev.y-pose.y)>90||!!prev.respawning!==!!pose.respawning
+      const jump=prev.inside!==pose.inside||Math.abs(prev.x-pose.x)>70||Math.abs(prev.y-pose.y)>90||!!prev.respawning!==!!pose.respawning
       this.from=jump?pose:prev
       this.to=pose
       this.received=now

@@ -1,8 +1,9 @@
 import {solid} from './shape.js'
 import {hoofbeat} from './gallop.js'
+import {interiors,fadeTicks,completedAt,intoWell,atThreshold,sealed} from './interiors.js'
 export const W=640, H=360, START=271, DT=1/120, CHARGE=0.625
 // Replays and online opponents must use the same platform layout.
-export const COURSE_VERSION=2
+export const COURSE_VERSION=3
 export const BREAK_TIME=1.15
 export const FALL_TIME=.28, RISE_TIME=.38
 export const RESPAWN_TIME=2.35, RETURN_LAND=1.93
@@ -130,9 +131,14 @@ for(const wall of walls){
 // The second low passage faces into the wind. Its roof can catch a fall.
 const windVault=solid({id:-45,x:369,y:START-2360,w:95,type:'vault',dir:-1})
 export const terrain=[...platforms,...outside,windVault]
+for(const room of interiors){
+  platforms[room.exit].unlock=room.id
+  for(const wall of outside)if(wall.base===room.exit)wall.unlock=room.id
+}
 export const RADIUS=6, HEIGHT=30
 const EPS=1e-6
 const nearby=new Map(terrain.map(s=>[s,terrain.filter(o=>o!==s&&o.y<s.y&&o.y+o.depth>s.y-HEIGHT)]))
+for(const {steps} of interiors)for(const s of steps)nearby.set(s,steps)
 const airBands=new Map()
 for(const s of terrain){
   for(let k=Math.floor((s.y-8)/64);k<=Math.floor((s.y+s.depth+HEIGHT+8)/64);k++){
@@ -214,6 +220,12 @@ export const pennants=new Set([37,39,42,46,48])
 export const flags=platforms.filter(s=>pennants.has(s.id)||s.id===0||s.id===8||s.id===57||
   (s.type==='tower'&&s.w>=50&&s.id>1))
 export const meters=y=>Math.max(0,Math.round((START-y)/5))
+export function heightOf(p){
+  if(!p.inside)return meters(p.y)
+  const {entry,exit,top,floor}=interiors[p.inside-1]
+  const progress=Math.max(0,Math.min(1,(floor.y-p.y)/(floor.y-top.y)))
+  return meters(platforms[entry].y+(platforms[exit].y-platforms[entry].y)*progress)
+}
 export function leftAt(s,time){
   return s.travel ? s.x+s.travel*Math.sin(time*(1.55+s.id*.009)+s.id) : s.x
 }
@@ -221,6 +233,7 @@ export function breakAge(p,s){
   return p.elapsed-(p.cracks[s.id]??Infinity)
 }
 export function missing(p,s){
+  if(sealed(p,s))return true
   const age=breakAge(p,s)
   return age>=BREAK_TIME && age<BREAK_TIME+3
 }
@@ -271,6 +284,7 @@ function checkBirds(p,emit){
 }
 export function newRun(){
   return {x:105,y:START,vx:0,vy:0,face:1,on:platforms[0],charge:0,charging:false,
+    inside:0,cleared:0,transition:0,
     flying:false,assisted:false,slide:0,protectedTime:0,jumps:0,elapsed:0,impact:0,walk:0,won:false,peak:0,aimTime:0,
     locked:false,air:0,power:0,cracks:{},hard:false,recoil:0,fromY:START,down:false,rising:0,wake:false,
     groundedTime:0,deaths:0,fallX:0,rescue:null,respawning:0,strike:0,struckAt:-1}
@@ -281,6 +295,7 @@ export function teleport(p,s){
   const x=s.id===0?105:s.x+Math.floor(s.w/2)
   const next=platforms[s.id+1]
   Object.assign(p,newRun(),{x,y:s.y,on:s,fromY:s.y,elapsed,jumps,deaths,assisted:true,
+    cleared:completedAt(s.id),
     face:next&&next.x<x?-1:1,peak:Math.max(peak,meters(s.y)),won:s===summit,protectedTime:1})
   return true
 }
@@ -331,6 +346,13 @@ function drop(p,speed){
 }
 export function toggleFlight(p){
   if(p.won)return
+  if(p.inside){
+    const room=interiors[p.inside-1]
+    p.x=room.x
+    p.y=platforms[room.entry].y
+    p.inside=0
+  }
+  p.transition=0
   p.respawning=0
   p.flying=!p.flying
   p.assisted=true
@@ -338,6 +360,7 @@ export function toggleFlight(p){
   p.vy=p.walk=p.recoil=0
   p.hard=p.locked=false
   if(p.flying)return
+  p.cleared=Math.max(p.cleared,interiors.filter(room=>p.y<=platforms[room.exit].y).length)
   // Free flight ignores stone. Restore gravity above any intersecting ledges.
   for(const s of terrain){
     if(!missing(p,s)&&overlaps(p,s))p.y=s.y
@@ -353,10 +376,36 @@ function fly(p,dir,vertical){
   p.y=Math.max(summit.y-110,Math.min(H-10,p.y+p.vy*DT))
   p.air+=DT
 }
+function cross(p,emit){
+  p.transition=fadeTicks
+  p.charge=p.walk=p.aimTime=p.impact=p.recoil=p.vx=p.vy=p.slide=0
+  p.charging=false
+  emit('passage')
+}
+function changeSpace(p,emit){
+  const leaving=!!p.inside
+  const room=interiors[leaving?p.inside-1:p.cleared]
+  const on=leaving?platforms[room.exit]:room.floor
+  const x=leaving?on.x+Math.floor(on.w/2):room.start
+  const falling=!leaving&&room.kind==='well'
+  const next=leaving?platforms[room.exit+1]:room.steps[1]
+  Object.assign(p,{inside:leaving?0:room.id,cleared:leaving?room.id:p.cleared,
+    x,y:falling?48:on.y,on:falling?null:on,fromY:on.y,face:next.x<x?-1:1,
+    air:0,power:0,strike:0,hard:false,down:false,protectedTime:2,transition:-fadeTicks})
+  if(leaving)p.peak=Math.max(p.peak,meters(p.y))
+  emit(leaving?'emerge':'enter')
+}
 export function step(p,dir,hold,emit=()=>{},vertical=0,recordedRescue){
   if(p.won)return
   const prevTime=p.elapsed
   p.elapsed+=DT
+  if(p.transition){
+    p.locked=hold
+    if(p.transition>0){
+      if(--p.transition===0)changeSpace(p,emit)
+    }else p.transition++
+    return
+  }
   if(p.respawning>0){
     // Physics stays at the flag while the rescue plays. A held key must
     // be released before a fresh jump can begin.
@@ -378,7 +427,7 @@ export function step(p,dir,hold,emit=()=>{},vertical=0,recordedRescue){
   p.protectedTime=Math.max(0,p.protectedTime-DT)
   p.recoil=Math.max(0,p.recoil-DT)
   const previousX=p.x
-  const solids=airBands.get(Math.floor(p.y/64))||[]
+  const solids=p.inside?interiors[p.inside-1].steps:airBands.get(Math.floor(p.y/64))||[]
   for(const s of solids){
     // A broken slab cannot reform inside a falling player.
     if(s.type!=='crack')continue
@@ -387,7 +436,7 @@ export function step(p,dir,hold,emit=()=>{},vertical=0,recordedRescue){
       p.cracks={...p.cracks,[s.id]:p.cracks[s.id]+DT}
     }
   }
-  checkBirds(p,emit)
+  if(!p.inside)checkBirds(p,emit)
   if(!hold)p.locked=false
   p.impact=Math.max(0,p.impact-DT)
   if(p.on){
@@ -419,7 +468,8 @@ export function step(p,dir,hold,emit=()=>{},vertical=0,recordedRescue){
         p.slide=Math.max(-108,Math.min(108,p.slide+push*315*DT))
         if(!push)p.slide=Math.sign(p.slide)*Math.max(0,Math.abs(p.slide)-83*DT)
       }
-      const drift=windAt(p.y)*10+p.slide
+      if(atThreshold(p,dir,hold))return cross(p,emit)
+      const drift=(p.inside?0:windAt(p.y)*10)+p.slide
       if(drift){
         p.x+=drift*DT
         moveAcross(p,nearby.get(s),previousX,prevTime,emit)
@@ -444,7 +494,7 @@ export function step(p,dir,hold,emit=()=>{},vertical=0,recordedRescue){
     }
   }
   p.air+=DT
-  p.vx+=windAt(p.y)*85*DT
+  if(!p.inside)p.vx+=windAt(p.y)*85*DT
   p.x+=p.vx*DT
   moveAcross(p,solids,previousX,prevTime,emit)
   if(p.x<6||p.x>W-6){
@@ -459,11 +509,12 @@ export function step(p,dir,hold,emit=()=>{},vertical=0,recordedRescue){
     hitCeiling(p,solids,prev,emit)
     return
   }
+  if(intoWell(p,prev,platforms[interiors[0].entry]))return cross(p,emit)
   if(p.y>H+37){
     // Return to the flag in the same attempt, retaining time and progress.
-    const {elapsed,peak,jumps,assisted,cracks,deaths,x}=p
+    const {elapsed,peak,jumps,assisted,cracks,deaths,x,cleared}=p
     const rescue=recordedRescue??rescueTypes[Math.floor(Math.random()*rescueTypes.length)]
-    Object.assign(p,newRun(),{elapsed,peak,jumps,assisted,cracks,locked:hold,
+    Object.assign(p,newRun(),{elapsed,peak,jumps,assisted,cracks,cleared,locked:hold,
       deaths:deaths+1,fallX:x,rescue,respawning:RESPAWN_TIME})
     emit('respawn')
     return
@@ -488,8 +539,9 @@ export function step(p,dir,hold,emit=()=>{},vertical=0,recordedRescue){
     p.recoil=0
     p.slide=s.type==='ice'&&!p.hard?p.vx*.31:0
     p.walk=p.vx=p.vy=0
-    const higher=meters(p.y)>p.peak
-    p.peak=Math.max(p.peak,meters(p.y))
+    const height=heightOf(p)
+    const higher=height>p.peak
+    p.peak=Math.max(p.peak,height)
     p.won=s===summit
     emit(p.won?'victory':p.down?'crash':higher?'higher':'land')
     break

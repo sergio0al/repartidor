@@ -107,7 +107,7 @@ test('Antes de empezar se puede sustituir al invitado sin cambiar el código',t=
 test('Solo el anfitrión inicia y cada cliente envía únicamente su propio personaje',t=>{
   const {room,peer,events}=create(t,false)
   const channel=peer.outgoing
-  assert.equal(peer.target,'cima-v2-ABC234')
+  assert.equal(peer.target,'cima-v3-ABC234')
   channel.connect()
   channel.receive({type:'start',delay:0})
   assert.equal(room.state,'connecting')
@@ -144,6 +144,12 @@ test('Una sala llena o inexistente cierra la conexión del invitado sin iniciar 
 })
 test('Un mensaje remoto no puede inyectar estado del juego ni coordenadas inválidas',()=>{
   const pose=snapshot(newRun(),false)
+  for(const inside of [-1,4,1.5,'1',null])assert.equal(readPose({...pose,inside}),null)
+  for(const inside of [0,1,2,3]){
+    const frame=snapshot({...newRun(),inside,cleared:3},false)
+    assert.equal(readPose(frame).inside,inside)
+    assert.ok(!('cleared' in frame))
+  }
   for(const invalid of [{x:-1},{vx:Infinity},{y:NaN},{charge:2},{face:0},{walk:'1'},{rescue:'unknown'},{on:{}},{down:1}]){
     assert.equal(readPose({...pose,...invalid}),null)
   }
