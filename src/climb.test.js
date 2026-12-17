@@ -1,8 +1,48 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {flags,teleport,RESPAWN_TIME} from './climb.js'
+import {menuLayout,moveSelection} from './menu.js'
 import {command} from './admin.js'
 import {newRun,discover,step,platforms,summit,meters,DT,CHARGE,leftAt,missing,BREAK_TIME,W,H,HEIGHT,RADIUS,terrain,walls,birds,birdAt,START,overlaps,toggleFlight,standUp,RISE_TIME,FALL_TIME} from './climb.js'
+
+test('El menú mantiene sus cinco opciones y el teclado salta los modos bloqueados',()=>{
+  const {items}=menuLayout(1280,720)
+  assert.deepEqual(items.map(item=>item.text),[
+    'Comenzar partida','Modo fantasma','Crear sala','Clasificaciones','Salir del juego'
+  ])
+  assert.deepEqual(items.filter(item=>item.locked).map(item=>item.id),['ghost','room','ranking'])
+  for(const dir of [-1,1]){
+    assert.equal(moveSelection(items,'start',dir),'exit')
+    assert.equal(moveSelection(items,'exit',dir),'start')
+    assert.equal(moveSelection(menuLayout(1280,720,true).items,'menu',dir),'menu')
+  }
+})
+test('El menú deja margen para el paisaje y conserva botones cómodos en móvil',()=>{
+  const desktop=menuLayout(1280,720)
+  assert.ok(desktop.items[0].w<=desktop.width*.3)
+  assert.ok(desktop.crestY-12>=desktop.height*.14)
+  const last=desktop.items.at(-1)
+  assert.ok(last.top+last.h<=desktop.height*.86)
+  for(const [vw,vh] of [[844,390],[390,844]]){
+    const {width,height,items}=menuLayout(vw,vh)
+    assert.ok(items[0].w<width*(vw>vh ? .35 : .65))
+    assert.ok(items[0].h*vh/height>=32)
+  }
+})
+test('Los botones del menú caben en horizontal y vertical sin solaparse',()=>{
+  for(const [vw,vh] of [[1280,720],[844,390],[390,844],[800,900],[320,960]]){
+    for(const exit of [false,true]){
+      const {items,width,height,crestY}=menuLayout(vw,vh,exit)
+      let bottom=crestY+106
+      for(const {x,top,w,h} of items){
+        assert.ok(x>0&&x+w<width)
+        assert.equal(2*x+w,width)
+        assert.ok(top>bottom&&top+h<height)
+        bottom=top+h
+      }
+    }
+  }
+})
 
 const max=Math.round(CHARGE/DT)
 function tick(p,n,dir=0,hold=false){

@@ -4,9 +4,11 @@ Un caballero atraviesa las ruinas de una fortaleza para recuperar la corona que 
 
 ## Jugar
 
-Ejecuta `npm ci` y después `npm run dev`. Abre la dirección de Vite en el navegador. Pulsa espacio, haz clic o toca el paisaje para despertar al caballero. Tras seis segundos de espera aparece una pista.
+Ejecuta `npm ci` y después `npm run dev`. Abre la dirección de Vite en el navegador y elige **Comenzar partida**. En el Paso del Alba, pulsa espacio, haz clic o toca el paisaje para despertar al caballero. Tras seis segundos de espera aparece una pista.
 
-La música del Paso del Alba empieza al despertar y también acompaña la escalada. Baja de volumen mientras habla el anciano. Para escucharla mientras el caballero sigue sentado, pulsa **M** o toca la nota musical de la esquina superior derecha. El juego recuerda si has silenciado el sonido.
+Usa el ratón, la pantalla táctil o las flechas arriba y abajo y confirma con Intro o espacio. **Modo fantasma**, **Crear sala** y **Clasificaciones** están bloqueados. **Salir del juego** intenta cerrar la pestaña. Si se queda abierta, puedes cerrarla manualmente o volver al menú.
+
+La música empieza al entrar en el Paso del Alba y también acompaña la escalada. Baja de volumen mientras habla el anciano. Pulsa **M** o toca el icono de sonido de la esquina superior derecha para silenciarla o volver a escucharla. El juego recuerda tu elección.
 
 | Acción | Control |
 | --- | --- |

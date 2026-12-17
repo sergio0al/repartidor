@@ -35,7 +35,7 @@ function note(f,length,volume,delay=0,wave='sine',end=f){
 }
 export function audio(game){
   if(!context)return
-  const silent=game.muted||game.mode==='pause'||game.consoleOpen||document.hidden
+  const silent=game.muted||game.mode==='pause'||game.mode==='exit'||game.consoleOpen||document.hidden
   if(syllable&&(silent||game.story?.phase!=='talk'||game.story.age===0)){
     const now=context.currentTime
     syllable.gain.cancelScheduledValues(now)
