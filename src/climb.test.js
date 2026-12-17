@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {flags,teleport,RESPAWN_TIME,RETURN_LAND} from './climb.js'
 import {gallop,dismount} from './gallop.js'
 import {lookout,menuLayout,moveSelection} from './menu.js'
+import {footfall,surroundings} from './acoustics.js'
+import {surface} from './surfaces.js'
 import {command} from './admin.js'
 import {hands,mesh} from './clockwork.js'
 import {wings,roomAt,roofAt,roofY} from './architecture.js'
@@ -582,6 +584,42 @@ test('Los secretos suenan una vez y el reposo se interrumpe al cargar',()=>{
   assert.ok(!newRun().moth&&!newRun().cat)
 })
 
+test('El sonido sigue el recinto incluso en el aire y cambia al salir por el balcón',()=>{
+  for(const room of wings){
+    for(const s of platforms.slice(room.first,room.last+1)){
+      const p={x:s.x+s.w/2,y:s.y}
+      assert.equal(surroundings(p).kind,room.kind)
+    }
+  }
+  const hearth={x:wings[0].fire,y:wings[0].floor-35}
+  assert.ok(surroundings(hearth).fire>.9)
+  assert.equal(surroundings(hearth).birds,false)
+  assert.equal(surroundings({...hearth,x:576}).birds,true)
+  assert.equal(surroundings({x:514,y:260},true).water,1)
+  assert.ok(surroundings({x:400,y:START-2044}).wind>1)
+})
+
+test('Las botas siguen cada apoyo y cambian de sonido en el camino del roble',async()=>{
+  const {stairs}=await import('./prologue.js')
+  assert.deepEqual(stairs.map(s=>surface(s,s.x)),['stone','wood','stone','stone','stone'])
+  assert.deepEqual([701,872,1140].map(x=>surface(stairs[4],x)),['earth','grass','earth'])
+  assert.deepEqual([0,2,6,9,10,58].map(i=>surface(platforms[i])),['grass','wood','tiles','crack','carpet','ice'])
+  const p=newRun()
+  let count=0
+  for(let i=0;i<42;i++){
+    const {x,walk}=p
+    step(p,-1,false)
+    if(footfall(p,walk,x))count++
+  }
+  assert.equal(count,2)
+  const walking={...p,walk:.05}
+  assert.equal(footfall(walking,0,p.x-1),true)
+  assert.equal(footfall(walking,0,p.x),false)
+  for(const stop of [{on:null},{down:true},{charging:true},{flying:true},{respawning:1}]){
+    assert.equal(footfall({...walking,...stop},0,p.x-1),false)
+  }
+})
+
 test('El anciano escribe letra a letra, respira entre frases y espera al jugador',async()=>{
   const {dungeon,progress,advance,lines,pageComplete}=await import('./prologue.js')
   const state=dungeon()
@@ -590,7 +628,7 @@ test('El anciano escribe letra a letra, respira entre frases y espera al jugador
     const text=rows.join('')
     assert.equal(state.page,page)
     assert.equal(state.shown,0)
-    const sounds=[],times=[]
+    const sounds=[],times=[],start=state.age
     const emit=(id,i)=>{
       assert.equal(id,'speech')
       assert.equal(i,state.shown-1)
@@ -607,9 +645,17 @@ test('El anciano escribe letra a letra, respira entre frases y espera al jugador
     }
     assert.equal(times.length,text.length)
     assert.ok(sounds.length>0&&sounds.length<text.length)
-    assert.ok(times[rows[0].length]-times[rows[0].length-1]>.1)
+    let end=0
+    for(const row of rows.slice(0,-1)){
+      end+=row.length
+      assert.ok(times[end]-times[end-1]>.1)
+    }
+    if(text==='«MAÑANA».'){
+      assert.ok(times[6]-times[1]>.6)
+      assert.ok(state.age-start-times.at(-1)>.55)
+    }
     const pause=text.indexOf('...')
-    if(pause>=0)assert.ok(times[pause+3]-times[pause+2]>.25)
+    if(pause>=0&&pause+3<text.length)assert.ok(times[pause+3]-times[pause+2]>.25)
     for(let i=0;i<120;i++)progress(state,0,false,()=>assert.fail('Voz tras terminar la frase'))
     assert.equal(state.voice,0)
     assert.equal(state.phase,'talk')

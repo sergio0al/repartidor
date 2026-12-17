@@ -1,12 +1,20 @@
-let context, next=0, beat=0, channel, silent=false
+import {createWorldSound} from './worldSound.js'
+
+let context, next=0, beat=0, channel, silent=false, environment, room
 export function unlock(){
   if(!window.AudioContext)return
   if(!context){
     context=new AudioContext()
     channel=context.createGain()
+    channel.gain.value=silent?0:1
     channel.connect(context.destination)
   }
   if(context.state==='suspended')context.resume()
+}
+export function listen(game,time){
+  if(!context||silent||context.state!=='running')return
+  environment??=createWorldSound(context,channel)
+  room=environment(game,time)
 }
 function note(f,length,volume,delay=0,wave='sine',end=f,hold=0){
   const o=context.createOscillator(), v=context.createGain(), a=context.currentTime+delay
@@ -27,7 +35,7 @@ export function audio(game){
   channel.gain.setTargetAtTime(silent?0:1,context.currentTime,.015)
 }
 export function music(game){
-  if(!context||game.muted||game.mode!=='play'||context.currentTime<next)return
+  if(!context||game.muted||game.mode!=='play'||context.currentTime<next||room==='shrine')return
   next=context.currentTime+.36
   const i=beat++%64, chord=Math.floor(i/8), root=[50,46,53,48,50,46,48,45][chord]
   const freq=m=>440*2**((m-69)/12)

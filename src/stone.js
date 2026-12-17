@@ -1,5 +1,6 @@
 import {terrain,platforms,START,BREAK_TIME,breakAge,leftAt,missing} from './climb.js'
 import {box} from './pixels.js'
+import {path,surface} from './surfaces.js'
 export {box}
 
 export function seed(n){
@@ -99,8 +100,6 @@ function ruin(s){
         b('#c3814a',left+1,bottom-5,n-2,3)
       }
     }
-    b('#ffda79',0,0,w,2)
-    b('#fff5b0',1,0,w-2)
     return c.canvas
   }
   if(['balcony','tiles','chimney'].includes(type)){
@@ -122,8 +121,6 @@ function ruin(s){
       b('#cc573a',k+1,18,3,16)
       b('#ffb344',k+1,26,2,7)
     }
-    b('#ffe7a2',0,0,w,2)
-    b('#ffb248',1,2,w-2)
     return c.canvas
   }
   function leaf(x,y,t){
@@ -503,24 +500,89 @@ function ruin(s){
   }
   return c.canvas
 }
-// Only collidable tops receive this bright continuous stone lip. Paint it
-// in the sprite so shake, travel, and broken slabs all use the same bounds.
+// Shadow, recess, face, bevel and glints. The first lit pixels stay at
+// the collision height, even where individual stones have chipped corners.
+const edges={
+  stone:['#1b1529','#624257','#a17170','#dfab80','#ffe2a5'],
+  tiles:['#29152a','#78343b','#ad5140','#e38954','#ffce83'],
+  wood:['#1f1021','#633038','#9c5036','#d88444','#ffd484'],
+  carpet:['#24132a','#762640','#af393a','#dd7741','#ffd17a'],
+  grass:['#162432','#294932','#629540','#a8ca53','#ffed93'],
+  earth:['#281825','#643d36','#975738','#c88854','#f4c783'],
+  ice:['#101e3d','#326aa9','#47bcd8','#95eeff','#eaffff'],
+  ferry:['#102137','#286065','#39958b','#69d9be','#d5fff2'],
+  spring:['#301437','#7e376e','#c24b93','#ff89cc','#ffe2f1'],
+  crack:['#291427','#79333a','#bc4833','#f27d44','#ffce7e']
+}
+function finish(c,start,y,w,kind,id){
+  const rand=seed(437+id*173+start)
+  let colors=edges[kind]
+  if(kind==='grass'&&id>0){
+    const h=START-platforms[id].y
+    const leaves=h>=6300?orchid:h>=5065?frost:h>=3746?jade:h>=2458?frost:h>=974?autumn:grass
+    colors=[leaves[0],leaves[1],leaves[3],leaves[5],leaves[6]]
+  }
+  const b=(k,x,v,n=1,h=1)=>box(c,colors[k],start+x,y+v,n,h)
+  b(0,0,-1,w,5)
+  if(kind==='earth'||kind==='grass'){
+    const green=kind==='grass'
+    for(let i=0;i<w;i++){
+      const depth=2+rand(3)
+      b(1,i,0,1,depth+1)
+      b(2,i,0,1,depth)
+      b(rand(4)?3:4,i,0,1,1+rand(2))
+      if(green&&!rand(5)){
+        const height=1+rand(3)
+        b(2,i,-height,1,height+1)
+        b(3+rand(2),i,-height)
+      }else if(!green&&!rand(5))b(1+rand(3),i,2,1+rand(2))
+    }
+    return
+  }
+  for(let x=0;x<w;){
+    const wood=kind==='wood'
+    let n=kind==='tiles'?8:wood?16+rand(12):7+rand(8)
+    if(w-x<n+5)n=w-x
+    const end=x+n-1
+    b(1,x,0,n,4)
+    b(2,x,0,n-1,3)
+    b(3,x+1,0,n-2)
+    b(4,x+1+rand(2),0,2+rand(Math.floor(n/3)))
+    b(3,x,1,1+rand(2))
+    b(1,end-1,2)
+    if(wood){
+      b(3,x+3,1,n-7)
+      b(1,x+4+rand(3),2,Math.floor(n/3))
+      b(4,end-2,1)
+      b(0,end-2,2)
+    }else if(kind==='tiles'){
+      b(3,x+1,1,2,3)
+      b(4,x+1,1)
+    }else if(kind==='ice'){
+      for(let j=0;j<3;j++)b(j===1?4:3,x+2+j,3-j,2)
+    }else if(kind==='spring'||kind==='ferry'||kind==='carpet'){
+      const m=x+Math.floor(n/2)
+      b(1,m-1,1,3,3)
+      b(3,m-1,2,3)
+      b(4,m,1,1,2)
+    }else{
+      b(3,x+2+rand(n-4),1,2)
+      b(rand(2)?1:3,x+1+rand(n-3),2)
+      if(!rand(3))b(1,end-1,0,1,2)
+    }
+    x+=n
+  }
+}
 function ledge(s){
   const image=ruin(s)
   const c=image.getContext('2d')
-  const tint={ice:'#52edff',spring:'#ff68ce',crack:'#ff723d',ferry:'#4cdacc'}[s.type]||'#efa64b'
   c.setTransform(1,0,0,1,20,40)
-  box(c,'#100e23',-1,-1,s.w+2,5)
-  box(c,s.type==='ice'?'#edffff':'#fff2bd',0,0,s.w)
-  box(c,tint,0,1,s.w,2)
-  for(const x of [0,s.w-3]){
-    box(c,'#fff6d8',x,0,3,3)
-    box(c,tint,x,3,3,2)
-  }
+  finish(c,0,0,s.w,surface(s),s.id)
   if(s.type==='crack')for(const u of [.25,.65]){
     const x=Math.floor(u*s.w)
-    box(c,'#4e172a',x-1,0,3,3)
-    box(c,'#4e172a',x,3,3,2)
+    box(c,'#331524',x-1,0,2,2)
+    box(c,'#331524',x,2,2,2)
+    box(c,'#ffb25d',x+2,2)
   }
   return image
 }
@@ -528,13 +590,21 @@ const art=new Map(terrain.map(s=>[s,ledge(s)]))
 
 // Extend the starting platform's courses across the road without recesses
 // at the sides. The wall continues down past the view from the lower steps.
-export function drawRoad(c,{x,y,end}){
+export function drawRoad(c,{x,y,end,type}){
   const gate=platforms[0],w=end-x,depth=c.canvas.height-y
   const hull=gate.hull.map(({top,bottom})=>({
     top,bottom:bottom===gate.depth?depth:bottom,left:0,right:w
   }))
   const road=ruin({...gate,type:'road',w,depth,hull})
   c.drawImage(road,x-20,y-40)
+  if(type==='road'){
+    let left=x
+    for(const [limit,kind] of path){
+      const right=Math.min(limit,end)
+      finish(c,left,y,right-left,kind,0)
+      left=right
+    }
+  }
 }
 
 // Hang the return bridge from the tower, behind the path of the jump.

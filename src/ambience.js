@@ -1,4 +1,5 @@
 import {box,line,disk,glow} from './pixels.js'
+import {organKey,organRate} from './acoustics.js'
 
 const tau=Math.PI*2,ink='#151126',wood='#653044',brass='#a56140',gold='#eab268',wax='#ffdf98'
 
@@ -319,10 +320,9 @@ export function organ(c,x,y){
       }
     }
   }
-  const melody=[0,4,7,9,7,4,2,-3,0,2,4,7,4,2,-1,-5]
   return (c,t)=>{
-    const beat=t*1.62,phase=beat%1
-    const note=melody[Math.floor(beat)%melody.length]
+    const phase=t*organRate%1
+    const note=organKey(t)
     for(const i of [note,note-5]){
       const u=x+i*7,v=y-165+Math.round(70*Math.abs(Math.sin(i*.31)))
       const strength=1-phase**3

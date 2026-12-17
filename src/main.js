@@ -14,7 +14,7 @@ import {knight,openingKnight,coronation} from './knight.js'
 import {renderUI,crown,pauseItems,playButton,titleDelay,winOffset,dialogueBox} from './ui.js'
 import {menuLayout,moveSelection} from './menu.js'
 import {balcony} from './balcony.js'
-import {unlock,music,effect,audio} from './sound.js'
+import {unlock,music,effect,audio,listen} from './sound.js'
 
 const canvas=document.querySelector('canvas'), screen=canvas.getContext('2d',{alpha:false})
 const opening=document.createElement('canvas').getContext('2d')
@@ -101,7 +101,7 @@ function sync(keepKeys=false){
   }
   if(game.mode==='title')add('play',...playButton,'Jugar')
   if(game.mode==='play'&&game.story?.phase==='talk'){
-    add('next',...dialogueBox,lines[game.story.page].join(' ')+' Continuar')
+    add('next',...dialogueBox(game.story.page),lines[game.story.page].join(' ')+' Continuar')
   }
   if(game.mode==='play')add('pause',451,8,21,20,'Pausa (Esc)')
   if(items){
@@ -325,6 +325,7 @@ function event(id){
 function update(){
   if(game.mode==='pause'||game.mode==='exit'||admin.open)return
   time+=DT
+  listen(game,time)
   if(game.mode==='cell'){game.waiting+=DT;return}
   if(game.mode==='vista'||game.mode==='title'){
     const before=game.titleAge

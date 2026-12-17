@@ -2,6 +2,7 @@ import {W,H,START,summit} from './climb.js'
 import {box,sprite} from './stone.js'
 import {cellInterior} from './dungeon.js'
 import {label} from './ui.js'
+import {vow} from './prologue.js'
 
 export const finaleDuration=10.4
 export const cues=[[1.28,'take'],[2.2,'lift'],[3.62,'coronation'],[6.28,'unlock'],[6.53,'gate'],[7.24,'freedom'],[9.52,'victory']]
@@ -226,10 +227,13 @@ export function epilogue(c,t,age){
   const w=Math.round(156+64*zoom),h=Math.round(w*9/16)
   c.globalAlpha=inside
   c.drawImage(cell.canvas,Math.round((220-w)/2),Math.round((124-h)/2),w,h,0,0,W,H)
-  c.globalAlpha=inside*(1-ease(age,7.1,7.55))
+  c.globalAlpha=inside
   box(c,'#100e25',0,0,W,36)
-  box(c,'#100e25',0,H-36,W,36)
-  label(c,'ACUÉRDATE DE LOS DE ABAJO.',W/2,H-26,'#ffeaaa',2)
+  box(c,'#100e25',0,H-52,W,52)
+  label(c,vow[0],W/2,H-43,'#fff2d6',2)
+  // The second half of the elder's prayer arrives as the lock gives way.
+  c.globalAlpha=inside*ease(age,6.28,6.72)
+  label(c,vow[1],W/2,H-22,'#ffda82',2)
   c.globalAlpha=Math.sin(inside*Math.PI)*.74
   box(c,'#fff1c1',0,0,W,H)
   c.restore()

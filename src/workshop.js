@@ -1,5 +1,6 @@
 import {box,line,disk,tile,stamp,glow} from './pixels.js'
 import {train,mesh} from './clockwork.js'
+import {hammerRate} from './acoustics.js'
 
 const ink='#170f22',brass='#a8643f',gold='#ecaa59',light='#ffdf86'
 const tau=Math.PI*2
@@ -74,7 +75,7 @@ export function forge(c,w,h){
   box(c,'#f88636',x-10,y-5,23,3)
   return (c,t)=>{
     turn(c,t)
-    const phase=(t*.51)%1
+    const phase=t*hammerRate%1
     const lift=phase<.72?(1-Math.cos(phase/.72*Math.PI))/2:
       1-((phase-.72)/.28)**2
     const v=y-13-Math.round(41*lift)

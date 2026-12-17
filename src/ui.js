@@ -389,7 +389,7 @@ export function renderUI(c,game,t,buttons,hover){
     panel(c,122,28,236,202,'#17132ef5')
     crest(c,240,29)
     label(c,'VICTORIA',240,50,'#ffda7c',2)
-    label(c,'NO QUEDÓ UNA SOLA CELDA CERRADA.',240,77,'#ffe7a4')
+    label(c,'Y LAS CADENAS CAYERON.',240,77,'#ffe7a4')
     label(c,'CIMA  '+meters(p.y)+' M    RÉCORD  '+record+' M',240,106)
     label(c,p.jumps+(p.jumps===1?' SALTO    ':' SALTOS    ')+Math.floor(p.elapsed/60)+':'+String(Math.floor(p.elapsed%60)).padStart(2,'0'),240,121)
     button('resume',172,153,136,25,'REPETIR')
@@ -407,7 +407,10 @@ export function renderUI(c,game,t,buttons,hover){
   c.globalAlpha=1
 }
 
-export const dialogueBox=[186,249,268,76]
+export function dialogueBox(page){
+  const extra=lines[page].length===3?14:0
+  return [186,249-extra,268,76+extra]
+}
 // Six by nine lettering for dialogue and the menu. Render at native size so the strokes
 // and accents stay crisp between the seven and fourteen pixel HUD sizes.
 const fineGlyphs={
@@ -421,6 +424,7 @@ const fineGlyphs={
   V:'212121212112120c0c',W:'21212121212d2d3321',X:'212112120c12122121',
   Y:'222214140808080808',Z:'3f010204080810203f',
   '¿':'04000404081020211e','?':'1e2101010204080008',
+  '«':'000009122412090000','»':'000024120912240000',
   ',':'0000000000000c0408','.':'000000000000000c0c'
 }
 function fineLabel(c,text,center,y,color='#fff6dc',visible=text.length){
@@ -430,9 +434,12 @@ function fineLabel(c,text,center,y,color='#fff6dc',visible=text.length){
   for(const ch of text.slice(0,visible)){
     const w=advance(ch)
     if(ch!==' '){
-      const base=accents[ch]||ch
+      const base=ch==='Ñ'?'N':accents[ch]||ch
       const code=fineGlyphs[base]||fineGlyphs['?'],left=x+(w-6)/2
-      if(base!==ch)box(c,color,left+3,y-2,2)
+      if(ch==='Ñ'){
+        box(c,color,left,y-2,3)
+        box(c,color,left+3,y-1,3)
+      }else if(base!==ch)box(c,color,left+3,y-2,2)
       for(let j=0;j<9;j++){
         const row=parseInt(code.slice(j*2,j*2+2),16)
         for(let k=0;k<6;k++)if(row&(32>>k))box(c,color,left+k,y+j)
@@ -443,7 +450,7 @@ function fineLabel(c,text,center,y,color='#fff6dc',visible=text.length){
 }
 function dialogue(c,state,t,touch){
   const {page,shown,voice}=state
-  const [x,y,w,h]=dialogueBox,half=w/2
+  const [x,y,w,h]=dialogueBox(page),half=w/2
   c.save()
   c.translate(x+half,y)
   const b=(...args)=>box(c,...args)
@@ -469,12 +476,14 @@ function dialogue(c,state,t,touch){
   label(c,'ANCIANO',11,11,'#ffecab')
   panel(c,-42,0,27,27,'#27203f','#ffcd73')
   sagePortrait(c,-37,3,t,voice)
+  const single=lines[page].length===1
   let remaining=shown
   for(const [i,line] of lines[page].entries()){
     if(remaining<=0)break
-    fineLabel(c,line,0,30+14*i,'#fff6dc',remaining)
+    fineLabel(c,line,0,single?37:30+14*i,single?'#ffda82':'#fff6dc',remaining)
     remaining-=line.length
   }
+  c.translate(0,h-76)
   for(let i=0;i<lines.length;i++){
     const u=-half+15+i*9
     for(let j=-2;j<=2;j++){

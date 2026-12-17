@@ -20,21 +20,33 @@ export function approach(p,age){
 }
 export const stairs=[
   {x:0,y:420,end:152},
-  {x:152,y:390,end:308},
+  {x:152,y:390,end:308,type:'wood'},
   {x:308,y:327,end:376},
   {x:376,y:279,end:496},
-  {x:532,y:260,end:vistaX+320}
+  {x:532,y:260,end:vistaX+320,type:'road'}
 ]
 export const riseTime=1.65
+export const vow=['QUE EL PRIMER CANTO DE TU REINO','SEA EL DE LAS CADENAS AL CAER.']
+const prayer=['«MAÑANA».']
 export const lines=[
-  ['AH... OTRO CABALLERO', 'EN BUSCA DE GLORIA.'],
-  ['HE VISTO PASAR A CIENTOS COMO TÚ.', 'MUY POCOS LLEGARON A LA CIMA.'],
-  ['LOS DEMÁS SE RINDIERON.', 'AUNQUE NINGUNO LO LLAMÓ ASÍ.'],
-  ['YO, POR EJEMPLO, SOLO ME SENTÉ', 'AQUÍ A RECOBRAR EL ALIENTO.'],
-  ['POR ENTONCES, ESTE ROBLE', 'NO ME LLEGABA NI A LA RODILLA.'],
-  ['ANDA, VE. Y SI GANAS LA CORONA...', 'ACUÉRDATE DE LOS DE ABAJO.']
+  ['AH... OTRO CABALLERO','SEDIENTO DE GLORIA.'],
+  ['POR AQUÍ HAN PASADO CIENTOS.','TAN POCOS ALCANZARON LA CIMA','QUE AÚN RECUERDO SUS NOMBRES.'],
+  ['DE AQUELLOS QUE SE RINDIERON,','ESCUCHÉ SIEMPRE','LA MISMA PLEGARIA...'],
+  prayer,
+  ['LA PRIMERA VEZ QUE YO MISMO','LA RECÉ... ESTE ROBLE APENAS','ME ROZABA LAS RODILLAS.'],
+  ['MARCHA, PUES, CABALLERO.','QUE EL PESO DE TUS CAÍDAS','NO DOBLE TU VOLUNTAD.'],
+  ['Y SI ALGÚN DÍA EL ORO DE LA CORONA','CIÑE TUS SIENES...'],
+  vow
 ]
-const speech=lines.map(page=>page.join(''))
+const speech=lines.map(rows=>{
+  let text=''
+  const breaks=[]
+  for(const row of rows){
+    if(text)breaks.push(text.length)
+    text+=row
+  }
+  return {text,breaks,slow:rows===prayer}
+})
 export function dungeon(){
   const p=newRun()
   Object.assign(p,{x:83,y:stairs[0].y,on:stairs[0]})
@@ -46,34 +58,38 @@ function scene(state,phase){
   state.age=0
 }
 export function pageComplete(state){
-  return state.shown===speech[state.page].length
+  return state.shown===speech[state.page].text.length&&state.letterWait<=0
 }
 // Run on the same clock as the scene. Nothing is queued past a pause or skip.
 function speak(state,emit){
   state.voice=Math.max(0,state.voice-DT)
   if(pageComplete(state))return
+  const {text,breaks,slow}=speech[state.page]
   state.letterWait-=DT
-  if(state.letterWait>0)return
-  const text=speech[state.page],i=state.shown++,ch=text[i]
+  if(state.letterWait>0||state.shown===text.length)return
+  const i=state.shown++,ch=text[i]
   if(ch==='.')state.letterWait+=text[i+1]==='.' ? .11 : .28
+  else if(ch==='«'||ch==='»')state.letterWait+=.08
   else if(ch===',')state.letterWait+=.15
   else if(ch===' ')state.letterWait+=.026
   else{
-    state.letterWait+=.04
+    state.letterWait+=slow ? .145 : .04
     // One short syllable spans several letters. Punctuation stays silent.
     if(!state.voice){
       state.voice=.075
       emit('speech',i)
     }
   }
-  if(state.shown===lines[state.page][0].length)state.letterWait+=.08
+  if(breaks.includes(state.shown))state.letterWait+=.08
+  if(state.shown===text.length)state.letterWait=slow ? .62 : 0
 }
 export function advance(state){
   if(state.phase!=='talk')return
+  const done=pageComplete(state)
   state.voice=0
   state.letterWait=0
-  if(!pageComplete(state)){
-    state.shown=speech[state.page].length
+  if(!done){
+    state.shown=speech[state.page].text.length
   }else if(state.page+1<lines.length){
     state.page++
     state.shown=0
