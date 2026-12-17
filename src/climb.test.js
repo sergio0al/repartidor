@@ -5,6 +5,8 @@ import {gallop,dismount} from './gallop.js'
 import {lookout,menuLayout,moveSelection} from './menu.js'
 import {footfall,surroundings} from './acoustics.js'
 import {surface} from './surfaces.js'
+import {encounters,nearby,openEncounter} from './encounters.js'
+import {speak,nextPage,pageComplete} from './dialogue.js'
 import {command} from './admin.js'
 import {hands,mesh} from './clockwork.js'
 import {wings,roomAt,roofAt,roofY} from './architecture.js'
@@ -618,6 +620,49 @@ test('Las botas siguen cada apoyo y cambian de sonido en el camino del roble',as
   for(const stop of [{on:null},{down:true},{charging:true},{flying:true},{respawning:1}]){
     assert.equal(footfall({...walking,...stop},0,p.x-1),false)
   }
+})
+
+test('Se puede pasar junto a los viajeros, leer sus diarios y volver a abrirlos',()=>{
+  assert.equal(encounters.filter(person=>person.entries).length,3)
+  assert.equal(encounters.filter(person=>person.speech).length,1)
+  for(const person of encounters){
+    const {x,on}=person
+    assert.equal(on.type,'passage')
+    assert.ok(x-46>on.x&&x+46<on.x+on.w)
+    const p={...newRun(),on,y:on.y,x:x-65}
+    assert.equal(openEncounter(p),null)
+    for(let i=0;i<80;i++)step(p,1,false)
+    assert.equal(nearby(p),person)
+    const first=openEncounter(p)
+    assert.equal(first.person,person)
+    for(const state of [{on:null},{on:platforms[0]},{flying:true},{down:true},{respawning:1},{charging:true}]){
+      assert.equal(openEncounter({...p,...state}),null)
+    }
+    if(person.entries)assert.equal(person.entries.length,3)
+    assert.notEqual(openEncounter(p),first)
+    for(let i=0;i<90;i++)step(p,1,false)
+    assert.equal(openEncounter(p),null)
+    assert.equal(p.on,on)
+  }
+})
+
+test('Don Lope deja completar cada parlamento sin gastar tiempo de escalada',()=>{
+  const {x,on,speech}=encounters.find(person=>person.speech)
+  const p={...newRun(),on,x,y:on.y,elapsed:73}
+  const before={...p}
+  const reading=openEncounter(p)
+  for(let i=0;i<speech.length;i++){
+    assert.equal(reading.page,i)
+    assert.equal(reading.shown,0)
+    const sounds=[]
+    for(let tick=0;tick<36;tick++)speak(reading,(_,n)=>sounds.push(n))
+    assert.ok(sounds.length)
+    assert.equal(nextPage(reading),false)
+    assert.ok(pageComplete(reading))
+    assert.equal(nextPage(reading),i===speech.length-1)
+  }
+  assert.deepEqual(p,before)
+  assert.equal(openEncounter(p).page,0)
 })
 
 test('El anciano escribe letra a letra, respira entre frases y espera al jugador',async()=>{

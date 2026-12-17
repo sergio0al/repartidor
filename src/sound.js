@@ -46,10 +46,19 @@ export function music(game){
 }
 export function effect(id,index=0){
   if(!context)return
-  if(id==='speech'){
+  if(id==='paper'){
+    if(silent)return
+    for(let i=0;i<5;i++)note(640+115*i,.052,.009,i*.024,'triangle',182)
+  }
+  if(id==='speech'||id==='lope'){
     if(silent||context.state!=='running')return
     // A soft low voice, with a short, brighter edge to each syllable.
     const f=[172,185,158,177,163,192,169][index%7]
+    if(id==='lope'){
+      note(f*.73,.074,.073,0,'triangle',f*.55,.017)
+      note(f*1.49,.062,.015,0,'sawtooth',f*1.3,.014)
+      return
+    }
     note(f,.073,.064,0,'triangle',f*.78,.018)
     note(f*2,.052,.016,0,'square',f*1.6,.01)
     return

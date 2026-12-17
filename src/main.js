@@ -5,13 +5,16 @@ import {drawBridge} from './bridge.js'
 import {homecoming,returnCamera} from './homecoming.js'
 import {dungeonView} from './dungeon.js'
 import {companions,nightLights} from './secrets.js'
+import {nearby,openEncounter} from './encounters.js'
+import {travellers} from './travellers.js'
+import {speak,nextPage} from './dialogue.js'
 import {drawBirds,gusts,pennant} from './weather.js'
 import {newRun,discover,step,DT,terrain,summit,START,W,H,standUp,toggleFlight,teleport,flags,pennants} from './climb.js'
 import {setupAdmin} from './admin.js'
 import {box,drawPlatform,seed,banner} from './stone.js'
 import {finaleDuration,cues,summitView,epilogue} from './finale.js'
 import {knight,openingKnight,coronation} from './knight.js'
-import {renderUI,crown,pauseItems,playButton,titleDelay,winOffset,dialogueBox} from './ui.js'
+import {renderUI,crown,pauseItems,playButton,titleDelay,winOffset,dialogueBox,journalBox} from './ui.js'
 import {menuLayout,moveSelection} from './menu.js'
 import {balcony} from './balcony.js'
 import {unlock,music,effect,audio,listen} from './sound.js'
@@ -40,7 +43,25 @@ function save(key,value){
 const game={mode:'home',waiting:0,story:null,p:newRun(),muted:!!read('mute'),record:read('peak-v2'),touch:matchMedia('(pointer:coarse)').matches}
 
 const keys=new Set(), particles=[]
+let promptButton,aside=0
 let buttons=[], hover='',cam=0, time=0, acc=0, last=performance.now()
+function bounds(btn,x,y,w,h){
+  Object.assign(btn.style,{left:x*100/canvas.width+'%',top:y*100/canvas.height+'%',width:w*100/canvas.width+'%',height:h*100/canvas.height+'%'})
+}
+// Move just this target as the camera settles. Rebuilding the controls
+// here would release the player's keys as soon as they walked past.
+function locatePrompt(){
+  if(!promptButton)return
+  const person=nearby(game.p)
+  promptButton.hidden=!person
+  if(!person){game.prompt=null;return}
+  const w=(person.speech?98:116)+(game.touch?8:0),h=21
+  const x=person.x-w/2,y=Math.max(34,person.on.y-Math.round(cam)-71)
+  if(game.prompt?.person===person&&game.prompt.y===y)return
+  game.prompt={x,y,w,h,person}
+  promptButton.ariaLabel=person.speech?'Hablar con don Lope':'Leer nota de '+person.name
+  bounds(promptButton,x,y-7,w,h+14)
+}
 function clearKeys(){
   keys.clear()
   pad.querySelectorAll('button').forEach(el=>el.classList.remove('active'))
@@ -52,6 +73,7 @@ function clearKeys(){
 }
 function sync(keepKeys=false){
   if(!keepKeys)clearKeys()
+  if(game.mode!=='play'&&game.mode!=='pause')aside=0
   const cover=game.mode==='home'||game.mode==='exit'
   game.menu=cover?menuLayout(innerWidth,innerHeight,game.mode==='exit'):null
   game.items=game.menu?.items??(game.mode==='pause'?pauseItems:null)
@@ -65,7 +87,9 @@ function sync(keepKeys=false){
     buttons=[]
   }
   actions.replaceChildren()
-  pad.hidden=!(game.touch&&game.mode==='play'&&(!game.story||game.story.phase==='climb'))
+  promptButton=null
+  game.prompt=null
+  pad.hidden=!(game.touch&&game.mode==='play'&&!game.reading&&(!game.story||game.story.phase==='climb'))
   audio(game)
   if(game.mode==='cell'){
     const wake=document.createElement('button')
@@ -79,7 +103,7 @@ function sync(keepKeys=false){
   const items=game.items
   function add(id,x,y,w,h,desc,locked=false){
     if(['sound','full','pause'].includes(id))x+=canvas.width-480
-    else if(id!=='next'&&!game.menu){
+    else if(!['next','interact','read','dismiss'].includes(id)&&!game.menu){
       x+=(W-480)/2+(game.mode==='win'?winOffset:0)
       y+=(H-270)/2
     }
@@ -88,8 +112,8 @@ function sync(keepKeys=false){
     btn.ariaLabel=desc
     btn.disabled=locked
     // Keep the full line accessible without spoiling it in a hover tooltip.
-    if(id!=='next')btn.title=locked?desc+' · Próximamente':desc
-    Object.assign(btn.style,{left:x*100/canvas.width+'%',top:y*100/canvas.height+'%',width:w*100/canvas.width+'%',height:h*100/canvas.height+'%'})
+    if(!['next','interact','read'].includes(id))btn.title=locked?desc+' · Próximamente':desc
+    bounds(btn,x,y,w,h)
     btn.onpointerenter=btn.onfocus=()=>{
       if(locked)return
       hover=id
@@ -98,10 +122,24 @@ function sync(keepKeys=false){
     btn.onpointerleave=()=>hover=''
     btn.onclick=()=>action(id)
     actions.append(btn)
+    return btn
   }
   if(game.mode==='title')add('play',...playButton,'Jugar')
   if(game.mode==='play'&&game.story?.phase==='talk'){
-    add('next',...dialogueBox(game.story.page),lines[game.story.page].join(' ')+' Continuar')
+    add('next',...dialogueBox(game.story),lines[game.story.page].join(' ')+' Continuar')
+  }
+  if(game.mode==='play'&&!game.story){
+    const reading=game.reading
+    if(!reading){
+      promptButton=add('interact',0,0,0,0,'Interactuar')
+      locatePrompt()
+    }else if(reading.person.entries){
+      add('read',...journalBox,reading.person.entries.flat().join(' ')+' Cerrar')
+    }else{
+      const rect=dialogueBox(reading)
+      add('read',...rect,reading.pages[reading.page].rows.join(' ')+' Continuar')
+      add('dismiss',rect[0]+rect[2]-26,rect[1]-3,30,30,'Cerrar conversación (Esc)')
+    }
   }
   if(game.mode==='play')add('pause',451,8,21,20,'Pausa (Esc)')
   if(items){
@@ -127,6 +165,23 @@ addEventListener('resize',()=>{
 function action(id){
   if(game.items?.some(item=>item.id===id&&item.locked))return
   unlock()
+  if(id==='interact'){
+    if(game.mode!=='play'||game.story||game.reading)return
+    const reading=openEncounter(game.p)
+    if(!reading)return
+    game.reading=reading
+    game.p.walk=0
+    if(reading.person.entries)effect('paper')
+    sync()
+    return
+  }
+  if(id==='read'||id==='dismiss'){
+    const reading=game.reading
+    if(!reading||game.mode!=='play')return
+    if(id==='dismiss'||reading.person.entries||nextPage(reading))game.reading=null
+    sync()
+    return
+  }
   if(id==='next'){
     advance(game.story)
     sync()
@@ -172,6 +227,7 @@ function action(id){
   }else if(id==='pause')game.mode='pause'
   else if(id==='resume'&&game.mode==='pause')game.mode='play'
   else if(id==='menu'||id==='reset'||id==='resume'){
+    game.reading=null
     cam=0
     particles.length=0
     game.p=newRun()
@@ -188,6 +244,7 @@ function action(id){
 }
 const admin=setupAdmin(({fly,destination})=>{
   unlock()
+  game.reading=null
   if(game.mode==='title'||game.p.won||game.story)game.p=newRun()
   game.story=null
   game.mode='play'
@@ -240,6 +297,13 @@ addEventListener('keydown',e=>{
   if(game.mode==='play'&&game.story?.phase==='talk'&&['Enter','Space','KeyE'].includes(key)){
     action('next')
     return
+  }
+  if(game.mode==='play'&&!game.story){
+    if(game.reading){
+      if(['KeyE','Enter','Space'].includes(key))return action('read')
+      if(key==='Escape')return action('dismiss')
+      if(!['KeyP','KeyM','KeyF'].includes(key))return
+    }else if(key==='KeyE')return action('interact')
   }
   if(items&&(key==='Enter'||key==='Space'))action(game.selection)
   else if(game.mode==='exit'){
@@ -374,6 +438,19 @@ function update(){
     return
   }
   const p=game.p
+  // Give the seated knight room in the shot, without moving the player's
+  // actual foothold. Ease back as soon as the conversation is dismissed.
+  const speaker=game.reading?.person.speech&&game.reading.person
+  const distance=speaker?p.x-speaker.x:0
+  const targetOffset=speaker?(distance>0?1:-1)*Math.max(0,39-Math.abs(distance)):0
+  aside+=Math.max(-180*DT,Math.min(180*DT,targetOffset-aside))
+  if(game.reading){
+    // Keep the music and dialogue clock alive without consuming run time.
+    const reading=game.reading
+    if(reading.person.speech)speak(reading,(_,i)=>effect('lope',i))
+    cam+=(p.y-START-cam)*DT*9
+    return
+  }
   const vertical=held('KeyS','ArrowDown')-held('KeyW','ArrowUp')
   step(p,dir,keys.has('Space'),event,vertical)
   discover(p,DT,effect)
@@ -422,6 +499,7 @@ function sunlight(opacity){
   screen.globalAlpha=1
 }
 function draw(){
+  locatePrompt()
   if(game.story){
     dungeonView(screen,game.story,time,sky[0])
     renderUI(screen,game,time,buttons,hover)
@@ -466,11 +544,17 @@ function draw(){
     if(s===summit&&!game.p.won)crown(c,s.x+s.w/2,s.y-25+Math.round(Math.sin(time*3)*2))
     drawPlatform(c,s,game.p)
   }
+  travellers(c,Math.round(cam),time,game.p,game.reading)
   drawBirds(c,cam,game.p.elapsed)
   c.globalAlpha=1
   if(crossing)openingKnight(c,crossing.actor,time,crossing.turn)
   else if(returning)homecoming(c,game.p,time)
   else if(ending)coronation(c,game.p,time,finaleAge,summit.x+summit.w/2,crown)
+  else if(game.reading?.person.speech||aside){
+    const p=game.p
+    const face=game.reading?p.x<=game.reading.person.x?1:-1:p.face
+    knight(c,{...p,face,x:p.x+aside},time)
+  }
   else knight(c,game.p,time)
   balconyRails(c,cam)
   companions(c,game.p)

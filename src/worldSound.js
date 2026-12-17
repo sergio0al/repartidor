@@ -152,7 +152,7 @@ export function createWorldSound(ctx,output){
         beat=-1
       }
       zone=place
-      const hush=story?.phase==='talk' ? .37 : mode==='home' ? .52 : 1
+      const hush=story?.phase==='talk'||game.reading ? .37 : mode==='home' ? .52 : 1
       const gust=.31*Math.sin(time*.91)+.19*Math.sin(time*1.79)
       air(idle?0:zone.wind*hush*.094*(1+gust),1+gust*.48)
       vault(idle||zone.birds?0:.091,1+.12*Math.sin(time*.69))
@@ -166,7 +166,7 @@ export function createWorldSound(ctx,output){
     }
     oldWalk=p.walk
     oldX=p.x
-    if(time>=detailAt&&story?.phase!=='talk')detailAt=time+detail()
+    if(time>=detailAt&&story?.phase!=='talk'&&!game.reading)detailAt=time+detail()
     return zone.kind
   }
 }

@@ -1,4 +1,6 @@
 import {newRun,DT,charging,launch,fall,RADIUS,wallSpeed} from './climb.js'
+import {script,beginDialogue,speak,nextPage} from './dialogue.js'
+export {pageComplete} from './dialogue.js'
 
 export const oakX=1076,meetingX=oakX-90,vistaX=oakX+150
 // The title looks out from the bridge west of the first flag. The approach
@@ -38,62 +40,19 @@ export const lines=[
   ['Y SI ALGÚN DÍA EL ORO DE LA CORONA','CIÑE TUS SIENES...'],
   vow
 ]
-const speech=lines.map(rows=>{
-  let text=''
-  const breaks=[]
-  for(const row of rows){
-    if(text)breaks.push(text.length)
-    text+=row
-  }
-  return {text,breaks,slow:rows===prayer}
-})
+const speech=script(lines,prayer)
 export function dungeon(){
   const p=newRun()
   Object.assign(p,{x:83,y:stairs[0].y,on:stairs[0]})
   return {p,ground:p.y,index:0,phase:'rise',age:0,standing:0,hit:false,gate:0,open:0,
-    page:0,shown:0,letterWait:0,voice:0}
+    ...beginDialogue(speech)}
 }
 function scene(state,phase){
   state.phase=phase
   state.age=0
 }
-export function pageComplete(state){
-  return state.shown===speech[state.page].text.length&&state.letterWait<=0
-}
-// Run on the same clock as the scene. Nothing is queued past a pause or skip.
-function speak(state,emit){
-  state.voice=Math.max(0,state.voice-DT)
-  if(pageComplete(state))return
-  const {text,breaks,slow}=speech[state.page]
-  state.letterWait-=DT
-  if(state.letterWait>0||state.shown===text.length)return
-  const i=state.shown++,ch=text[i]
-  if(ch==='.')state.letterWait+=text[i+1]==='.' ? .11 : .28
-  else if(ch==='«'||ch==='»')state.letterWait+=.08
-  else if(ch===',')state.letterWait+=.15
-  else if(ch===' ')state.letterWait+=.026
-  else{
-    state.letterWait+=slow ? .145 : .04
-    // One short syllable spans several letters. Punctuation stays silent.
-    if(!state.voice){
-      state.voice=.075
-      emit('speech',i)
-    }
-  }
-  if(breaks.includes(state.shown))state.letterWait+=.08
-  if(state.shown===text.length)state.letterWait=slow ? .62 : 0
-}
 export function advance(state){
-  if(state.phase!=='talk')return
-  const done=pageComplete(state)
-  state.voice=0
-  state.letterWait=0
-  if(!done){
-    state.shown=speech[state.page].text.length
-  }else if(state.page+1<lines.length){
-    state.page++
-    state.shown=0
-  }else scene(state,'sit')
+  if(state.phase==='talk'&&nextPage(state))scene(state,'sit')
 }
 
 function land(state,reached,emit){

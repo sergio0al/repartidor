@@ -1,6 +1,8 @@
-import {lines,guide,pageComplete} from './prologue.js'
+import {guide} from './prologue.js'
+import {pageComplete} from './dialogue.js'
+import {lopePortrait} from './travellers.js'
 import {sagePortrait} from './dungeon.js'
-import {box,sprite} from './stone.js'
+import {box,sprite,seed} from './stone.js'
 import {meters} from './climb.js'
 
 const accents={Í:'I',É:'E',Á:'A',Ó:'O',Ú:'U'}
@@ -378,7 +380,10 @@ export function renderUI(c,game,t,buttons,hover){
       panel(c,88,8,90,22,'#1b1934e8')
       label(c,'VUELO',133,15,'#99f6ff')
     }
-
+    if(game.reading){
+      if(game.reading.person.entries)journal(c,game.reading.person,game.touch)
+      else dialogue(c,game.reading,t,game.touch)
+    }else if(game.prompt)prompt(c,game.prompt,game.touch)
   }else if(mode==='play'){
     storyUI(c,game,t)
   }else if(mode==='pause'){
@@ -407,9 +412,75 @@ export function renderUI(c,game,t,buttons,hover){
   c.globalAlpha=1
 }
 
-export function dialogueBox(page){
-  const extra=lines[page].length===3?14:0
-  return [186,249-extra,268,76+extra]
+export function dialogueBox(state){
+  const extra=state.pages[state.page].rows.length===3?14:0
+  const x=state.person?.x??320
+  return [x-134,(state.person?120:249)-extra,268,76+extra]
+}
+export const journalBox=[144,45,352,270]
+function journal(c,person,touch){
+  const [x,y,w,h]=journalBox
+  const rand=seed(person.on.id)
+  box(c,'#100d21b8',0,0,640,360)
+  c.save()
+  c.translate(x,y)
+  const b=(...args)=>box(c,...args)
+  const paper=c.createLinearGradient(0,0,w,h)
+  paper.addColorStop(0,'#c7925c')
+  paper.addColorStop(.24,'#f1d59d')
+  paper.addColorStop(.69,'#efd198')
+  paper.addColorStop(1,'#c28b56')
+  b('#100d22',-2,0,w+4,h+5)
+  b(paper,0,0,w,h)
+  for(let i=0;i<460;i++)b(i%2?'#9b552421':'#fff4c844',rand(w-4),rand(h),1+rand(4))
+  for(const u of [8,w-9]){
+    b('#99542f',u,0,1,h)
+    b('#a362394d',u+(u<10?2:-2),0,1,h)
+    for(let i=0;i<17;i++)b('#64372277',u<10?0:w-3,rand(h),3,rand(6)+1)
+  }
+  for(const v of [-4,h-7]){
+    b('#211327',-7,v,w+14,13)
+    b('#844029',-5,v+1,w+10,11)
+    b('#ce8950',-4,v+2,w+8,7)
+    b('#f1c483',-3,v+3,w+6,3)
+    for(const u of [9,w-15]){
+      b('#542438',u,v,6,13)
+      b('#b44632',u+1,v+2,4,7)
+      b('#e18b4d',u+1,v+3,4,2)
+    }
+  }
+  fineLabel(c,'DIARIO DE '+person.name,w/2,20,'#60242c')
+  b('#9e6239',74,36,w-148)
+  for(const u of [72,w/2,w-72]){
+    for(let i=-3;i<=3;i++)b('#903634',u-3+Math.abs(i),36+i,7-2*Math.abs(i))
+    b('#ffc873',u,36)
+  }
+  for(const [i,[day,...rows]] of person.entries.entries()){
+    const top=46+i*65
+    fineLabel(c,day,w/2,top,'#913831')
+    rows.forEach((row,j)=>fineLabel(c,row,w/2,top+15+j*13,'#362033'))
+  }
+  label(c,touch?'TOCA PARA CERRAR':'E   CERRAR',w/2,244,'#733731',1,true,false)
+  // Broken wax seal with a small heraldic cross.
+  for(let j=-10;j<=10;j++){
+    const d=Math.round(Math.sqrt(105-j*j))
+    b('#6c2330',w-34-d,245+j,d*2+2,2)
+    if(d>2)b(j<-5?'#db5340':'#a32230',w-33-d,245+j,d*2-2)
+  }
+  b('#ed8751',w-35,239,2,12)
+  b('#ed8751',w-38,242,8,2)
+  c.restore()
+}
+function prompt(c,{x,y,w,h,person},touch){
+  panel(c,x,y,w,h,'#19152df5','#d09256')
+  const mid=x+w/2
+  for(let j=0;j<4;j++)box(c,'#f6c26c',mid-3+j,y+h+j,7-j*2)
+  if(!touch){
+    panel(c,x+5,y+4,15,13,'#763142','#edaf61')
+    label(c,'E',x+13,y+7,'#fff6ca')
+  }
+  const verb=person.speech?'HABLAR':'LEER NOTA'
+  label(c,(touch?'TOCA PARA ':'PARA ')+verb,mid+(touch?0:10),y+7,'#fff0c8')
 }
 // Six by nine lettering for dialogue and the menu. Render at native size so the strokes
 // and accents stay crisp between the seven and fourteen pixel HUD sizes.
@@ -449,8 +520,9 @@ function fineLabel(c,text,center,y,color='#fff6dc',visible=text.length){
   }
 }
 function dialogue(c,state,t,touch){
-  const {page,shown,voice}=state
-  const [x,y,w,h]=dialogueBox(page),half=w/2
+  const {page,pages,shown,voice,person}=state
+  const {rows}=pages[page]
+  const [x,y,w,h]=dialogueBox(state),half=w/2
   c.save()
   c.translate(x+half,y)
   const b=(...args)=>box(c,...args)
@@ -470,21 +542,26 @@ function dialogue(c,state,t,touch){
     c.restore()
   }
   // Enamel nameplate with the same blinking portrait as the speaker.
-  panel(c,-46,5,92,18,'#8e1e3d','#ffc971')
-  b('#c53b48',-43,7,86)
-  b('#5b1835',-42,19,84,2)
-  label(c,'ANCIANO',11,11,'#ffecab')
+  panel(c,-46,5,92,18,person?'#24535c':'#8e1e3d','#ffc971')
+  b(person?'#44938c':'#c53b48',-43,7,86)
+  b(person?'#172d44':'#5b1835',-42,19,84,2)
+  label(c,person?.name??'ANCIANO',11,11,'#ffecab')
   panel(c,-42,0,27,27,'#27203f','#ffcd73')
-  sagePortrait(c,-37,3,t,voice)
-  const single=lines[page].length===1
+  if(person){
+    lopePortrait(c,-37,4,t,voice)
+    panel(c,half-19,4,16,16,'#30203e','#cb8d50')
+    label(c,'X',half-11,8,'#ffe7b0')
+    for(let j=0;j<5;j++)b('#da9d60',j-4,h+j,9-2*j)
+  }else sagePortrait(c,-37,3,t,voice)
+  const single=rows.length===1
   let remaining=shown
-  for(const [i,line] of lines[page].entries()){
+  for(const [i,line] of rows.entries()){
     if(remaining<=0)break
     fineLabel(c,line,0,single?37:30+14*i,single?'#ffda82':'#fff6dc',remaining)
     remaining-=line.length
   }
   c.translate(0,h-76)
-  for(let i=0;i<lines.length;i++){
+  for(let i=0;i<pages.length;i++){
     const u=-half+15+i*9
     for(let j=-2;j<=2;j++){
       const r=2-Math.abs(j)
@@ -492,7 +569,9 @@ function dialogue(c,state,t,touch){
     }
   }
   const ready=pageComplete(state)
-  const hint=(touch?'TOCA PARA ':'ESPACIO  ')+(ready?'SEGUIR':'COMPLETAR')
+  const last=person&&page===pages.length-1
+  const verb=ready?(last?'CERRAR':'SEGUIR'):'COMPLETAR'
+  const hint=(touch?'TOCA PARA ':person?'E  ':'ESPACIO  ')+verb
   label(c,hint,half-22-hint.length*3,61,ready?'#ffda82':'#beaec6')
   if(ready){
     for(let i=0;i<4;i++)b('#ffd265',half-16+i+Math.round(Math.sin(t*5)),61+i,1,7-i*2)
