@@ -105,7 +105,9 @@ function sync(keepKeys=false){
   if(game.mode==='play')add('pause',451,8,21,20,'Pausa (Esc)')
   if(items){
     game.selection=items[0].id
-    for(const item of items)add(item.id,item.x,item.top,item.w,item.h,item.text,item.locked)
+    // Let a tap land in the gap beside a compact button on touchscreens.
+    const padY=game.menu&&game.touch?4:0
+    for(const item of items)add(item.id,item.x,item.top-padY,item.w,item.h+2*padY,item.text,item.locked)
     if(game.mode==='exit')return
   }else if(game.mode==='win'){
     add('resume',172,153,136,25,'Repetir')

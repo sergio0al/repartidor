@@ -1,14 +1,33 @@
-import {platforms,START,W,H} from './climb.js'
+import {platforms,START,H} from './climb.js'
 import {knight} from './knight.js'
 import {box,drawPlatform} from './stone.js'
+import {drawSwallow} from './homecoming.js'
+import {lookout} from './menu.js'
+import {sunset} from './sunset.js'
+
+function visitor(c,age,width,ground,scale){
+  if(age<0||age>7.1)return
+  const landing=width-76*scale,edge=width+24
+  const flight=age<1.6||age>5.1
+  let x=landing,y=ground-7
+  if(flight){
+    // Bank above the outer edge so the flight never crosses a menu item.
+    const u=age<1.6?1-age/1.6:(age-5.1)/2
+    x+=(edge-landing)*u**2.5
+    y-=(61*scale)*Math.sin(u*Math.PI/2)+2*Math.sin(age*19)
+  }else{
+    const hop=Math.max(0,1-Math.abs(age-2.6)/.16)
+    y-=hop*(2-hop)*5
+    box(c,'#2d1d39aa',landing-6,ground,12,2)
+  }
+  drawSwallow(c,x,y,age*33,0,age>=1.55,!flight)
+}
 
 export function balcony(c,p,t,sky){
   const {width,height}=c.canvas
   const offset=height-H
-  c.imageSmoothingEnabled=true
-  c.imageSmoothingQuality='medium'
-  if(sky.naturalWidth)c.drawImage(sky,0,offset,W,H)
-  c.imageSmoothingEnabled=false
+  const watch=lookout(t)
+  sunset(c,sky,t,watch.breeze)
   if(offset>0){
     // Continue the night sky above the bell tower on tall displays.
     const blue=c.createLinearGradient(0,0,0,offset)
@@ -42,15 +61,16 @@ export function balcony(c,p,t,sky){
   }
   // Mirror the gate and knight together, so his plume streams away from
   // the distant tower. The playable platform remains at its normal scale.
-  const scale=offset>0&&height<560?1:2
+  const scale=offset>0&&height<650?1:2
   const ground=height-48*scale
   c.save()
   c.translate(width+63*scale,ground)
   c.scale(-scale,scale)
   c.translate(0,-START)
   drawPlatform(c,platforms[0],p)
-  knight(c,{...p,x:115},t)
+  knight(c,{...p,x:115},t,watch)
   c.restore()
+  visitor(c,watch.visit,width,ground,scale)
   const shade=c.createLinearGradient(0,ground-9,0,height)
   shade.addColorStop(0,'#1b103200')
   shade.addColorStop(1,'#130e33b0')

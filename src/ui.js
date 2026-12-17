@@ -138,14 +138,14 @@ export const pauseItems=[
   w:198*pauseScale,h:28*pauseScale}))
 
 // The same folded crimson ribbon marks the selection in both menus.
-function ribbon(c,x,y,w,h){
+function ribbon(c,x,y,w,h,compact=false){
   const b=(...args)=>box(c,...args)
   for(const sign of [-1,1]){
     c.save()
     c.translate(x+w/2,y)
     c.scale(sign,1)
     for(let i=0;i<h-4;i++){
-      const length=14+Math.floor(Math.abs((h-4)/2-i)*.54)
+      const length=(compact?10:14)+Math.floor(Math.abs((h-4)/2-i)*.54)
       b('#251432',w/2-7,6+i,length+2,2)
       b(i===1||i===h-6?'#ed9c52':'#941536',w/2-7,6+i,length)
       if(i<6)b('#570f31',w/2-7,h-3+i,7-i)
@@ -153,9 +153,9 @@ function ribbon(c,x,y,w,h){
     c.restore()
   }
   panel(c,x,y,w,h,'#b91f39','#ffce6b')
-  b('#fa533e',x+3,y+2,w-6,2)
+  b('#fa533e',x+3,y+2,w-6,compact?1:2)
   b('#721131',x+3,y+h-5,w-6,3)
-  const inset=h===28?8:14
+  const inset=compact?13:8
   for(const u of [x+inset,x+w-inset]){
     for(let d=-3;d<=3;d++)b('#ffcf6a',u-3+Math.abs(d),y+h/2+d,7-2*Math.abs(d))
     b('#fff4b8',u-1,y+h/2-1,3,3)
@@ -310,17 +310,15 @@ function mainMenu(c,game,t){
   }
   for(const {id,text,x,top:y,w,h,locked} of items){
     const active=game.selection===id
-    if(active)ribbon(c,x,y,w,h)
+    if(active)ribbon(c,x,y,w,h,true)
     else{
-      panel(c,x,y,w,h,locked?'#211d36ed':'#261f3f','#af7a62')
-      box(c,locked?'#4b3b58':'#8c5853',x+3,y+2,w-6)
-      box(c,'#17142c',x+3,y+h-5,w-6,3)
+      panel(c,x,y,w,h,locked?'#211d36ed':'#261f3f',locked?'#8f6c68':'#d99e61')
       if(locked){
         sprite(c,x+10,y+h/2-6,badges[id],{w:'#dfbaa3',a:'#957892','#':'#221d36'})
         sprite(c,x+w-20,y+h/2-6,badges.lock,{w:'#f7d38c',a:'#be8b67',d:'#684352','#':'#44304a'})
       }
     }
-    label(c,text.toUpperCase(),center,y+h/2-7,locked?'#bbafc3':active?'#fff5bf':'#ffdf9a',2)
+    fineLabel(c,text.toUpperCase(),center,y+h/2-5,locked?'#c9bdd2':active?'#fff8d5':'#ffdf9a')
   }
 }
 function wakeHint(c,{touch,waiting}){
@@ -410,9 +408,9 @@ export function renderUI(c,game,t,buttons,hover){
 }
 
 export const dialogueBox=[186,249,268,76]
-// Six by nine lettering for speech. Draw at native resolution so the strokes
+// Six by nine lettering for dialogue and the menu. Render at native size so the strokes
 // and accents stay crisp between the seven and fourteen pixel HUD sizes.
-const speech={
+const fineGlyphs={
   A:'0c121221213f212121',B:'3e2121213e2121213e',C:'1e212020202020211e',
   D:'3c222121212121223c',E:'3f2020203e2020203f',F:'3f2020203e20202020',
   G:'1e212020272121211e',H:'212121213f21212121',I:'1c080808080808081c',
@@ -425,18 +423,18 @@ const speech={
   '¿':'04000404081020211e','?':'1e2101010204080008',
   ',':'0000000000000c0408','.':'000000000000000c0c'
 }
-function storyLine(c,text,y){
+function fineLabel(c,text,center,y,color='#fff6dc'){
   const advance=ch=>' .,'.includes(ch)?4:'IÍ'.includes(ch)?6:8
-  let x=-Math.floor([...text].reduce((w,ch)=>w+advance(ch),0)/2)
+  let x=center-Math.floor([...text].reduce((w,ch)=>w+advance(ch),0)/2)
   for(const ch of text){
     const w=advance(ch)
     if(ch!==' '){
       const base=accents[ch]||ch
-      const code=speech[base]||speech['?'],left=x+(w-6)/2
-      if(base!==ch)box(c,'#fff6dc',left+3,y-2,2)
+      const code=fineGlyphs[base]||fineGlyphs['?'],left=x+(w-6)/2
+      if(base!==ch)box(c,color,left+3,y-2,2)
       for(let j=0;j<9;j++){
         const row=parseInt(code.slice(j*2,j*2+2),16)
-        for(let k=0;k<6;k++)if(row&(32>>k))box(c,'#fff6dc',left+k,y+j)
+        for(let k=0;k<6;k++)if(row&(32>>k))box(c,color,left+k,y+j)
       }
     }
     x+=w
@@ -469,7 +467,7 @@ function dialogue(c,page,t,touch){
   label(c,'ANCIANO',11,11,'#ffecab')
   panel(c,-42,0,27,27,'#27203f','#ffcd73')
   sagePortrait(c,-37,3,t)
-  lines[page].forEach((line,i)=>storyLine(c,line,30+14*i))
+  lines[page].forEach((line,i)=>fineLabel(c,line,0,30+14*i))
   for(let i=0;i<lines.length;i++){
     const u=-half+15+i*9
     for(let j=-2;j<=2;j++){

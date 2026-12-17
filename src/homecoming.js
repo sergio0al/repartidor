@@ -37,7 +37,7 @@ const wings=[
   ['.#####....','#sllsb#...','#bsssb#...','#dbbsbs#..','.#slbsb#..','.#bslbs#..','.#dbsbsb#.','..#dbbbs#.','..#dsbbs#.','...#dbbb#.','....##bb#.','......##..']
 ]
 const offsets=[[-4,-13],[1,-10],[2,-7],[2,-3],[2,-2],[2,-2],[1,-1]]
-function bird(c,x,y,beat,glide,turn){
+export function drawSwallow(c,x,y,beat,glide,turn,perched=false){
   c.save()
   c.translate(Math.round(x),Math.round(y))
   c.scale(turn?-1:1,1)
@@ -52,13 +52,15 @@ function bird(c,x,y,beat,glide,turn){
     sprite(c,u,v-2,wings[i],plumage)
     if(far)c.restore()
   }
-  wing(beat+.6,true)
-  const tail=Math.round(Math.sin(beat-.8))
+  if(!perched)wing(beat+.6,true)
+  const tail=perched?1:Math.round(Math.sin(beat-.8))
   sprite(c,6,tail-3,[
     '......####','...###lsb#','###bsbb##.','#sbbd##...','#ddbdbb###','.###bbssb#','....#####.'
   ],plumage)
   sprite(c,-10,-7,swallow,plumage)
-  wing(beat,false)
+  if(perched){
+    sprite(c,0,-1,['.######.','#llsssb#','#sbbsssb#','.##bbdd##','...####..'],plumage)
+  }else wing(beat,false)
   sprite(c,-4,4,['.#..#..','#o##o#.','.##.##.'],plumage)
   c.restore()
 }
@@ -103,7 +105,7 @@ function rescue(c,p,t,age){
   if(age<landAt){
     knight(c,{...p,x:hx,y:hy,on:null,carried:true,swing,release:fold,face:-1,vy:0},t)
   }else land(c,p,t,age)
-  bird(c,bx,by,beat,coast,free>.26)
+  drawSwallow(c,bx,by,beat,coast,free>.26)
   // Two loose blue feathers drift down after the release.
   for(let i=0;i<2;i++){
     const a=age-releaseAt-i*.12

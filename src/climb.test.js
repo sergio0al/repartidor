@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {flags,teleport,RESPAWN_TIME,RETURN_LAND} from './climb.js'
 import {gallop,dismount} from './gallop.js'
-import {menuLayout,moveSelection} from './menu.js'
+import {lookout,menuLayout,moveSelection} from './menu.js'
 import {command} from './admin.js'
 import {hands,mesh} from './clockwork.js'
 import {wings,roomAt,roofAt,roofY} from './architecture.js'
@@ -28,11 +28,27 @@ test('Los botones del menú caben en horizontal y vertical sin solaparse',()=>{
       for(const {x,top,w,h} of items){
         assert.ok(x>0&&x+w<width)
         assert.equal(2*x+w,width)
-        assert.ok(top>bottom&&top+h<height)
+        assert.ok(top-bottom>=8&&top+h+4<height)
         bottom=top+h
       }
     }
   }
+})
+
+test('El caballero descansa entre gestos y saluda a la golondrina cuando se posa',()=>{
+  let rest=0
+  for(let i=0;i<30*60;i++){
+    const {scan,shield,visit,lean,nod,gaze,breeze}=lookout(i/60)
+    const poses=[scan,shield,lean,gaze]
+    assert.ok([...poses,nod,breeze].every(n=>n>=0&&n<=1))
+    assert.ok(poses.filter(Boolean).length<=1)
+    if(!poses.some(Boolean))rest++
+    if(nod)assert.ok(lean===1&&visit>1.6&&visit<5.1)
+  }
+  assert.ok(rest>15*60)
+  assert.equal(lookout(14.2).lean,1)
+  assert.ok(lookout(14.2).nod>.95)
+  assert.deepEqual(lookout(30),lookout(0))
 })
 
 const max=Math.round(CHARGE/DT)

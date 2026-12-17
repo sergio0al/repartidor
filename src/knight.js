@@ -139,20 +139,20 @@ function cloth(c,p,t,x,y,length,curve,thickness,colors,plume=false){
     return (1-wind)*curve(u)+wind*stream+fold*(plume?-14:10)*u
   },u=>thickness(u)+(plume?0:wind*4*Math.sin(Math.PI*u)),colors,direction)
 }
-function cape(c,p,t,x,y){
+function cape(c,p,t,x,y,breeze=0){
   const speed=p.on?(p.walk ? .9 : .35):Math.min(1,Math.abs(p.vx)/150)
   const lift=p.on?0:Math.max(-.55,Math.min(1,p.vy/380))
-  const spread=Math.round((16+speed*10+p.charge*3)*(1-.4*Math.max(0,lift)))
+  const spread=Math.round((16+speed*10+p.charge*3+5*breeze)*(1-.4*Math.max(0,lift)))
   const slope=p.on?Math.min(-y-3,7-7*speed):7-9*speed-23*lift
   cloth(c,p,t,x+2,y,spread,
-    u=>u*slope+Math.sin(6*u-t*7)*u*2.35,
+    u=>u*(slope-7*breeze)+Math.sin(6*u-t*7)*u*2.35,
     u=>1+10*(1-u)**.68+1.5*Math.sin(6*u),
     ['#541536','#aa1236','#e92536','#ff6b40'])
 }
-function plume(c,p,t){
+function plume(c,p,t,breeze=0){
   const tilt=p.on?0:Math.max(-.55,Math.min(1,p.vy/390))
   cloth(c,p,t,-1,-34,19,
-    u=>-4*Math.sin(u*Math.PI)+u*(3-12*tilt)+Math.sin(6*u-t*8)*u*2,
+    u=>-4*Math.sin(u*Math.PI)+u*(3-12*tilt-4*breeze)+Math.sin(6*u-t*8)*u*2,
     u=>1+5*(1-u)+2*Math.sin(Math.PI*u),
     ['#711435','#bd1536','#f22735','#ff8144'],true)
 }
@@ -221,7 +221,18 @@ export function grasp(c,x,y){
   limb(c,x,y+11,x,y+1)
   sprite(c,x-2,y-2,fist,palette)
 }
-export function knight(c,p,t){
+function lookoutPose(rest,{scan,shield,lean,gaze,nod}){
+  let stance=rest
+  // Keep the soles on the parapet as he shades his eyes, adjusts the
+  // buckler, bends towards the swallow or follows it into the sky.
+  if(scan)stance=mix(rest,[1,-1,1,0,-4,0,4,0,-8,-10,11,-24],scan)
+  if(shield)stance=mix(rest,[-1,1,1,1,-4,0,4,0,-3,-14,5,-12],shield)
+  if(lean)stance=mix(rest,[2,4,2,1+nod,-4,0,4,0,-7,-6,12,-7],lean)
+  if(gaze)stance=mix(rest,[-1,-1,-1,-1,-4,0,4,0,-8,-8,6,-11],gaze)
+  return stance
+}
+const closedHelm=helm.map(row=>row.replaceAll('t','#'))
+export function knight(c,p,t,watch){
   const b=(...args)=>box(c,...args)
   c.save()
   c.translate(Math.round(p.x),Math.round(p.y))
@@ -237,7 +248,8 @@ export function knight(c,p,t){
     }
   }
   if(p.down&&fallen(c,p,t)){c.restore();return}
-  const [x,y,hx,hy,bx,by,fx,fy,sx,sy,ax,ay]=pose(p,t).map(Math.round)
+  const rest=pose(p,t)
+  const [x,y,hx,hy,bx,by,fx,fy,sx,sy,ax,ay]=(watch?lookoutPose(rest,watch):rest).map(Math.round)
   if(p.on){
     b('#231b38aa',-10,0,21,2)
     b('#231b38',-6,0,14)
@@ -248,8 +260,12 @@ export function knight(c,p,t){
       b('#fff5ccad',(i%2?1:-1)*(12+i),-16-sign*(len+8),1,len)
     }
   }
-  cape(c,p,t,x-4,y-15)
-  limb(c,x+3,y-12,ax,ay)
+  cape(c,p,t,x-4,y-15,watch?.breeze)
+  if(watch?.scan){
+    const elbowX=ax+1,elbowY=Math.round((ay+y-12)/2+1)
+    limb(c,x+3,y-12,elbowX,elbowY)
+    limb(c,elbowX,elbowY,ax,ay)
+  }else limb(c,x+3,y-12,ax,ay)
   sprite(c,ax-2,ay-2,fist,palette)
   for(const [hip,foot,sole] of [[-3,bx,by],[3,fx,fy]]){
     if(p.mounted&&hip>0)continue
@@ -261,11 +277,19 @@ export function knight(c,p,t){
   }
   sprite(c,x-7,y-18,chest,palette)
   limb(c,x-5,y-13,sx,sy)
-  sprite(c,sx-4,sy-4,guard,palette)
+  if(watch?.shield)part(c,guard,sx,sy,-.36*watch.shield)
+  else sprite(c,sx-4,sy-4,guard,palette)
   c.translate(x+hx,y+hy)
-  plume(c,p,t)
+  const tilt=watch ? .21*watch.lean+.14*watch.nod+.14*watch.shield-.24*watch.gaze : 0
+  const visor=watch?.blink?closedHelm:helm
+  const offset=Math.round(tilt*10)
+  c.translate(offset,0)
+  plume(c,p,t,watch?.breeze)
   sprite(c,-4,-34,['..###.','.#rrr#','#gyyyg','#ggggg'],palette)
-  sprite(c,-8,-31,helm,palette)
+  c.translate(-offset,0)
+  if(tilt)part(c,visor,0,-23,tilt)
+  else sprite(c,-8,-31,visor,palette)
+  if(watch?.scan>.7)sprite(c,ax-x-hx-3,ay-y-hy-2,gauntlet,palette)
   if(t%5<.4)b('#ffffff',-2+Math.floor((t%5)*20),-28,2,2)
   c.restore()
 }
