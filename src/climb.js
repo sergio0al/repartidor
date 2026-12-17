@@ -1,8 +1,17 @@
 import {solid} from './shape.js'
+import {hoofbeat} from './gallop.js'
 export const W=640, H=360, START=271, DT=1/120, CHARGE=0.625
-export const BREAK_TIME=1.15
+export const BREAK_TIME=1.15, REBUILD_TIME=3
 export const FALL_TIME=.28, RISE_TIME=.38
-export const RESPAWN_TIME=2.35
+export const RESPAWN_TIME=2.35, RETURN_LAND=1.93
+export const rescueTypes=['swallow','burrow','climb','horse']
+// Hand contacts relative to the spawn point. The stone courses start 16 pixels
+// below the lip, then repeat every 11 pixels. Finish with both hands on top.
+export const grips=[
+  {at:.11,x:-9,y:82},{at:.26,x:10,y:71},{at:.41,x:-10,y:60},
+  {at:.56,x:9,y:49},{at:.73,x:-9,y:38},{at:.91,x:10,y:27},
+  {at:1.10,x:-10,y:16},{at:1.30,x:9,y:0},{at:1.46,x:-9,y:0}
+]
 const standKeys=new Set(['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'])
 export function standUp(p,key){
   if(!p.down||p.rising||!standKeys.has(key))return false
@@ -208,7 +217,7 @@ export function breakAge(p,s){
 }
 export function missing(p,s){
   const age=breakAge(p,s)
-  return age>=BREAK_TIME && age<BREAK_TIME+3
+  return age>=BREAK_TIME && age<BREAK_TIME+REBUILD_TIME
 }
 // The same paths drive rendering and collisions. A low pass can sweep a
 // bridge, while higher birds leave room to wait under their flight path.
@@ -259,7 +268,7 @@ export function newRun(){
   return {x:105,y:START,vx:0,vy:0,face:1,on:platforms[0],charge:0,charging:false,
     flying:false,assisted:false,slide:0,protectedTime:0,jumps:0,elapsed:0,impact:0,walk:0,won:false,peak:0,aimTime:0,
     locked:false,air:0,power:0,cracks:{},hard:false,recoil:0,fromY:START,down:false,rising:0,wake:false,
-    groundedTime:0,deaths:0,fallX:0,respawning:0,strike:0,struckAt:-1}
+    groundedTime:0,deaths:0,fallX:0,rescue:null,respawning:0,strike:0,struckAt:-1}
 }
 export function teleport(p,s){
   if(s!==summit&&!flags.includes(s))return false
@@ -339,7 +348,7 @@ function fly(p,dir,vertical){
   p.y=Math.max(summit.y-110,Math.min(H-10,p.y+p.vy*DT))
   p.air+=DT
 }
-export function step(p,dir,hold,emit=()=>{},vertical=0){
+export function step(p,dir,hold,emit=()=>{},vertical=0,recordedRescue){
   if(p.won)return
   const prevTime=p.elapsed
   p.elapsed+=DT
@@ -350,10 +359,14 @@ export function step(p,dir,hold,emit=()=>{},vertical=0){
     const before=p.respawning
     p.respawning=before<=DT+EPS?0:before-DT
     const at=seconds=>before>RESPAWN_TIME-seconds&&p.respawning<=RESPAWN_TIME-seconds
-    if(p.deaths%2){
+    if(p.rescue==='swallow'){
       if(at(.36)||at(.75)||at(1.14)||at(1.53)||at(1.92))emit('wing')
-    }else if(at(.29)||at(.64)||at(1.07))emit('dig')
-    if(at(1.93))emit('returnLand')
+    }else if(p.rescue==='burrow'){
+      if(at(.29)||at(.64)||at(1.07))emit('dig')
+    }else if(p.rescue==='horse'){
+      if(hoofbeat(RESPAWN_TIME-before,RESPAWN_TIME-p.respawning))emit('hoof')
+    }else if(grips.some(grip=>at(grip.at)))emit('grip')
+    if(at(RETURN_LAND))emit('returnLand')
     return
   }
   if(p.flying)return fly(p,dir,vertical)
@@ -364,7 +377,7 @@ export function step(p,dir,hold,emit=()=>{},vertical=0){
   for(const s of solids){
     // A broken slab cannot reform inside a falling player.
     if(s.type!=='crack')continue
-    const age=breakAge(p,s)-BREAK_TIME-3
+    const age=breakAge(p,s)-BREAK_TIME-REBUILD_TIME
     if(age>=0&&age<DT+EPS&&overlaps(p,s)){
       p.cracks={...p.cracks,[s.id]:p.cracks[s.id]+DT}
     }
@@ -444,8 +457,9 @@ export function step(p,dir,hold,emit=()=>{},vertical=0){
   if(p.y>H+37){
     // Return to the starting ledge, retaining time and progress.
     const {elapsed,peak,jumps,assisted,cracks,deaths,x}=p
+    const rescue=recordedRescue??rescueTypes[Math.floor(Math.random()*rescueTypes.length)]
     Object.assign(p,newRun(),{elapsed,peak,jumps,assisted,cracks,locked:hold,
-      deaths:deaths+1,fallX:x,respawning:RESPAWN_TIME})
+      deaths:deaths+1,fallX:x,rescue,respawning:RESPAWN_TIME})
     emit('respawn')
     return
   }
@@ -456,7 +470,7 @@ export function step(p,dir,hold,emit=()=>{},vertical=0){
     p.y=s.y
     p.on=s
     p.strike=0
-    if(s.type==='crack'&&(breakAge(p,s)<0||breakAge(p,s)>=BREAK_TIME+3)){
+    if(s.type==='crack'&&(breakAge(p,s)<0||breakAge(p,s)>=BREAK_TIME+REBUILD_TIME)){
       p.cracks={...p.cracks,[s.id]:p.elapsed}
     }
     // A full jump back down one step can be very fast at touchdown.

@@ -160,7 +160,14 @@ export function effect(id,pitch,length){
     note(1048,1.1,.046)
     note(1573,.66,.025)
   }
-  if(id==='break')note(85,.24,.055,0,'sawtooth',32)
+  if(id==='break'){
+    note(85,.24,.055,0,'sawtooth',32)
+    for(let i=0;i<4;i++)note(310-i*49,.09,.05,i*.047,'triangle',64)
+  }
+  if(id==='rebuild'){
+    note(210,.12,.07,0,'triangle',102)
+    note(1175,.31,.029,.035,'sine',1180)
+  }
   if(id==='swallow'){
     note(1670,.16,.038,0,'sine',2220)
     note(1840,.12,.026,.13,'sine',2350)
@@ -171,6 +178,19 @@ export function effect(id,pitch,length){
     note(212,.08,.026,.09,'triangle',91)
   }
   if(id==='burrow')note(86,.65,.16,0,'triangle',44)
+  if(id==='climb')note(95,.26,.072,0,'triangle',182)
+  if(id==='horse'){
+    note(494,.2,.04,0,'sine',659)
+    note(988,.28,.025,.08,'sine',880)
+  }
+  if(id==='hoof'){
+    note(146,.12,.099,0,'triangle',54)
+    note(435,.054,.044,0,'triangle',155)
+  }
+  if(id==='grip'){
+    note(196,.085,.064,0,'triangle',68)
+    note(1230,.065,.016,.018,'sine',860)
+  }
   if(id==='dig'){
     note(103,.18,.12,0,'triangle',45)
     note(320,.12,.045,.06,'triangle',110)

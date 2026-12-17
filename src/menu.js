@@ -11,14 +11,16 @@ const back=[{id:'menu',text:'Volver al menú'}]
 
 // Change the canvas size only while the sky is fully opaque. The brief
 // overlap also covers a device that renders just ten frames per second.
-export function entryFrame(age){
-  const u=Math.max(0,Math.min(1,age/.7,(1.72-age)/.9))
-  return {opacity:u*u*(3-2*u),camp:age>=.76,done:age>=1.72}
+export function menuFrame(age,returning){
+  const duration=1.72
+  const u=Math.max(0,Math.min(1,age/.7,(duration-age)/.9))
+  const skyAge=returning?Math.max(0,duration-age):age
+  return {opacity:u*u*(3-2*u),skyAge,switched:age>=.76,done:age>=duration}
 }
 
 // Give the menu its own wider pixel grid so the lettering, sprites and
 // click targets stay aligned without scaling the gameplay camera.
-export function menuLayout(vw,vh,exit=false){
+export function menuLayout(vw,vh,exit=false,unlocked=false){
   const portrait=vh>vw
   const compact=!portrait&&vh<540
   const width=portrait?464:compact?768:864
@@ -29,7 +31,7 @@ export function menuLayout(vw,vh,exit=false){
   const crestY=portrait?Math.round(height*.115):centerY-(exit?0:6)
   const top=crestY+(exit?215:132)
   const items=(exit?back:choices).map((item,i)=>({
-    ...item,x:(width-w)/2,top:top+i*spacing,w,h
+    ...item,locked:item.id==='ghost'?!unlocked:item.locked,x:(width-w)/2,top:top+i*spacing,w,h
   }))
   return {portrait,width,height,crestY,items}
 }

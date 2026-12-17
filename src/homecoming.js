@@ -1,6 +1,8 @@
-import {RESPAWN_TIME,H} from './climb.js'
+import {RESPAWN_TIME,RETURN_LAND as landAt,grips,H} from './climb.js'
 import {box,sprite} from './stone.js'
-import {knight,grasp} from './knight.js'
+import {knight,grasp,climbingKnight} from './knight.js'
+import {horse} from './horse.js'
+import {dismount} from './gallop.js'
 
 const clamp=u=>Math.min(1,Math.max(0,u))
 const smooth=u=>clamp(u)**2*(3-2*clamp(u))
@@ -80,7 +82,7 @@ function sling(c,x,y,handX,handY,fold,age){
     }
   }
 }
-const releaseAt=1.65,landAt=1.93
+const releaseAt=1.65
 function rescue(c,p,t,age){
   const {x,y,fallX}=p
   const lift=smooth((age-.05)/.84),approach=smooth((age-.38)/1.21)
@@ -167,6 +169,68 @@ function burrow(c,p,t,age){
   dirt(c,x-12,y,age-.59,12,126)
   dirt(c,x,y,age-1.1,31,194)
 }
+// Each hand reaches two courses higher while the other supports the weight.
+function hold(side,age){
+  let x=side*9,y=side<0?104:93
+  for(const grip of grips){
+    if(Math.sign(grip.x)!==side)continue
+    if(age<grip.at){
+      const u=smooth(1+(age-grip.at)/.15)
+      return {x:x+(grip.x-x)*u+side*Math.sin(u*Math.PI),y:y+(grip.y-y)*u}
+    }
+    x=grip.x
+    y=grip.y
+  }
+  return {x,y}
+}
+function climb(c,p,t,age){
+  const top=grips.at(-1).at,vault=top+.28
+  if(age<vault){
+    const hands=[hold(-1,age),hold(1,age)]
+    // The opposite boot follows each reach, then braces for the pull.
+    const feet=[hold(1,age-.025),hold(-1,age-.025)].map(({x,y})=>({x:-x*.61,y:y+14}))
+    const pull=smooth((age-top)/.28),turn=smooth((age-top-.12)/.16)
+    const body={
+      x:(feet[1].y-feet[0].y)*.11+2*Math.sin(pull*Math.PI),
+      y:(hands[0].y+hands[1].y)/2+15-21*pull
+    }
+    // Hook the right knee over the rim before pushing off and turning.
+    feet[1].y-=14*smooth((age-top)/.19)+12*turn
+    feet[0].y-=23*smooth((age-top-.06)/.22)
+    hands[1].y-=26*turn
+    hands[0].y-=16*smooth((age-top-.095)/.18)
+    climbingKnight(c,p,t,body,hands,feet,turn)
+  }else if(age<landAt){
+    const u=(age-vault)/(landAt-vault)
+    const y=p.y-6*(1-u)-30*u*(1-u)
+    knight(c,{...p,y,on:null,air:.3,power:1,vy:(60*u-24)/(landAt-vault)},t)
+  }else land(c,p,t,age)
+  // Tiny chips break loose at the contact point and fall past the boots.
+  for(const grip of grips){
+    const a=age-grip.at
+    if(a<0||a>.41)continue
+    for(let i=0;i<3;i++){
+      const x=p.x+grip.x+Math.sign(grip.x)*(3+a*(9+14*i))
+      const y=p.y+grip.y+1+a*(420*a-27*i)
+      const w=i===1?2:1
+      box(c,'#20192e',x-1,y,w+2,w+1)
+      box(c,i===1?'#e4b996':'#9d8592',x,y,w,w)
+    }
+  }
+}
+function ride(c,p,t,age){
+  const saddle=horse(c,p,t,age)
+  if(age<dismount){
+    knight(c,{...p,...saddle,mounted:true,on:null,vx:160},t)
+  }else if(age<landAt){
+    const duration=landAt-dismount,u=(age-dismount)/duration
+    const x=saddle.x+(p.x-saddle.x)*u
+    const lift=154
+    const y=saddle.y+(p.y-saddle.y)*u-lift*u*(1-u)
+    const vy=(p.y-saddle.y+lift*(2*u-1))/duration
+    knight(c,{...p,x,y,on:null,air:u*duration,power:1,vx:(p.x-saddle.x)/duration,vy},t)
+  }else land(c,p,t,age)
+}
 function land(c,p,t,age){
   const a=age-landAt
   knight(c,{...p,hard:true,impact:Math.max(0,.22-a)},t)
@@ -184,7 +248,16 @@ function land(c,p,t,age){
 // gameplay scale before the controls unlock, keeping the sky and HUD still.
 export function returnCamera(p){
   const age=RESPAWN_TIME-p.respawning
-  const carried=p.deaths%2===1
+  if(p.rescue==='horse'){
+    const pan=Math.round(150*smooth(age/.56)*(1-smooth((age-.56)/1.46)))
+    const zoom=1+1.32*smooth(age/.67)*smooth(p.respawning/.74)
+    return {zoom,pivot:284,pan}
+  }
+  if(p.rescue==='climb'){
+    const swell=smooth(age/.73)*smooth(p.respawning/.78)
+    return {zoom:1+1.5*swell,pivot:H-36*smooth((age-.74)/.91)}
+  }
+  const carried=p.rescue==='swallow'
   const swell=smooth(age/(carried?1.18:.82))*smooth(p.respawning/.74)
   const amount=carried ? .5-.25*smooth((p.fallX-300)/300):.83
   const pivot=carried?92+146*smooth((age-1)/.75):314
@@ -192,6 +265,8 @@ export function returnCamera(p){
 }
 export function homecoming(c,p,t){
   const age=RESPAWN_TIME-p.respawning
-  if(p.deaths%2)rescue(c,p,t,age)
+  if(p.rescue==='horse')ride(c,p,t,age)
+  else if(p.rescue==='climb')climb(c,p,t,age)
+  else if(p.rescue==='swallow')rescue(c,p,t,age)
   else burrow(c,p,t,age)
 }

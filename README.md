@@ -1,12 +1,16 @@
 # The Impossible Crown
 
-Un caballero atraviesa las ruinas de una fortaleza para recuperar la corona que flota sobre las nubes. El recorrido tiene 142 plataformas y la cima está a 1.676 metros. Si caes puedes aterrizar en salientes inferiores. Si caes al vacío, reapareces en la plataforma inicial sin perder el tiempo acumulado, los saltos ni la altura máxima. En la primera caída, una pequeña golondrina azul te lleva de vuelta. En la siguiente, sales de la tierra. Las dos animaciones se alternan durante la partida. Al aterrizar, suelta espacio antes de cargar el siguiente salto.
+Un caballero atraviesa las ruinas de una fortaleza para recuperar la corona que flota sobre las nubes. El recorrido tiene 142 plataformas y la cima está a 1.676 metros. Si caes puedes aterrizar en salientes inferiores. Si caes al vacío, reapareces en la plataforma inicial sin perder el tiempo acumulado, los saltos ni la altura máxima. En cada caída hay cuatro reapariciones igual de probables. Una golondrina puede rescatarte, puedes salir de la tierra, trepar por el muro o llegar a caballo por el camino de piedra. La misma animación puede repetirse. Al aterrizar, suelta espacio antes de cargar el siguiente salto.
 
 ## Jugar
 
 Ejecuta `npm ci` y después `npm run dev`. Abre la dirección de Vite en el navegador y elige **Comenzar partida**. En el Paso del Alba, pulsa espacio, haz clic o toca el paisaje para despertar al caballero. Tras seis segundos de espera aparece una pista.
 
-Usa el ratón, la pantalla táctil o las flechas arriba y abajo y confirma con Intro o espacio. **Modo fantasma**, **Crear sala** y **Clasificaciones** están bloqueados. **Salir del juego** intenta cerrar la pestaña. Si se queda abierta, puedes cerrarla manualmente o volver al menú.
+Usa el ratón, la pantalla táctil o las flechas arriba y abajo y confirma con Intro o espacio. **Crear sala** y **Clasificaciones** están bloqueados. **Salir del juego** intenta cerrar la pestaña. Si se queda abierta, puedes cerrarla manualmente o volver al menú.
+
+Llega a la corona una vez sin usar el vuelo ni los viajes de la consola para desbloquear el **Modo fantasma**. Elígelo en el menú y pulsa **Jugar** para competir directamente en la torre contra la sombra azul de tu mejor subida. La sombra reproduce tus saltos y caídas sin empujarte ni romper tus losas. Si pausas o reinicias, la sombra lo hace contigo.
+
+El navegador guarda los movimientos de tu primera victoria y los sustituye solo cuando mejoras el tiempo en cualquiera de los dos modos. Cuentan las caídas y reapariciones. El prólogo y las pausas quedan fuera del cronómetro. Las versiones anteriores solo guardaban la altura, por lo que hace falta una victoria con esta versión para crear la primera sombra.
 
 La música del Paso del Alba empieza en el menú, continúa al llegar al campamento y también acompaña la escalada. Si el navegador bloquea el audio al abrir la página, pulsa una flecha o toca el paisaje para escucharla. Baja de volumen mientras habla el anciano. Pulsa **M** o toca el icono de sonido de la esquina superior derecha para silenciarla o volver a escucharla. El juego recuerda tu elección.
 
@@ -28,7 +32,7 @@ Al aterrizar en el camino, el caballero camina solo hasta el anciano bajo el rob
 
 El caballero salta automáticamente al completar la carga en 0,625 segundos. Una vez en el aire no puedes corregir el salto con las teclas. Suelta espacio para poder cargar el siguiente salto.
 
-Las plataformas con una gema turquesa se desplazan horizontalmente y te transportan mientras cargas. Las losas con grietas anaranjadas se rompen 1,15 segundos después de pisarlas y reaparecen tres segundos más tarde.
+Las plataformas con una gema turquesa se desplazan horizontalmente y te transportan mientras cargas. Las losas con grietas anaranjadas se resquebrajan y caen en pedazos 1,15 segundos después de pisarlas. Los bloques vuelven a encajar desde abajo. El destello del borde superior indica que ya puedes apoyarte, tres segundos después de la rotura.
 
 Las bases de piedra detienen el ascenso al chocar con el casco. Los laterales devuelven el impulso horizontal. Hay dos torres de rebote en los extremos y cinco interiores. Busca la cadena que une el saliente con la torre y salta hacia el canto metálico. La cadena es decorativa.
 

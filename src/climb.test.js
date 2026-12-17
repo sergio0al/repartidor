@@ -1,25 +1,31 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {flags,teleport,RESPAWN_TIME} from './climb.js'
-import {menuLayout,moveSelection,entryFrame} from './menu.js'
+import {flags,teleport,RESPAWN_TIME,RETURN_LAND} from './climb.js'
+import {gallop,dismount} from './gallop.js'
+import {newTrack,recordInput,newGhost,advanceGhost,finishRun,loadBest,clockText} from './ghost.js'
+import {menuLayout,moveSelection,menuFrame} from './menu.js'
 import {command} from './admin.js'
 import {newRun,discover,step,platforms,summit,meters,DT,CHARGE,leftAt,missing,BREAK_TIME,W,H,HEIGHT,RADIUS,terrain,walls,birds,birdAt,START,overlaps,toggleFlight,standUp,RISE_TIME,FALL_TIME} from './climb.js'
 
-test('La transición cubre el cambio de escena y se desvanece al llegar al campamento',()=>{
-  assert.deepEqual(entryFrame(0),{opacity:0,camp:false,done:false})
-  let prev=entryFrame(0)
-  for(let tick=1;tick<=240;tick++){
-    const frame=entryFrame(tick*DT)
-    assert.ok(frame.opacity>=0&&frame.opacity<=1)
-    assert.ok(frame.camp?frame.opacity<=prev.opacity:frame.opacity>=prev.opacity)
-    if(frame.camp!==prev.camp){
-      assert.equal(frame.opacity,1)
-      assert.equal(prev.opacity,1)
+test('El cielo cubre el cambio de escena tanto al comenzar como al volver al menú',()=>{
+  for(const returning of [false,true]){
+    let prev=menuFrame(0,returning)
+    assert.equal(prev.opacity,0)
+    assert.ok(!prev.switched&&!prev.done)
+    for(let tick=1;tick<=240;tick++){
+      const frame=menuFrame(tick*DT,returning)
+      assert.ok(frame.opacity>=0&&frame.opacity<=1)
+      assert.ok(frame.switched?frame.opacity<=prev.opacity:frame.opacity>=prev.opacity)
+      assert.ok(returning?frame.skyAge<=prev.skyAge:frame.skyAge>=prev.skyAge)
+      if(frame.switched!==prev.switched){
+        assert.equal(frame.opacity,1)
+        assert.equal(prev.opacity,1)
+      }
+      if(frame.done)assert.equal(frame.opacity,0)
+      prev=frame
     }
-    if(frame.done)assert.equal(frame.opacity,0)
-    prev=frame
+    assert.ok(prev.switched&&prev.done)
   }
-  assert.deepEqual(prev,{opacity:0,camp:true,done:true})
 })
 test('El menú mantiene sus cinco opciones y el teclado salta los modos bloqueados',()=>{
   const {items}=menuLayout(1280,720)
@@ -32,6 +38,13 @@ test('El menú mantiene sus cinco opciones y el teclado salta los modos bloquead
     assert.equal(moveSelection(items,'exit',dir),'start')
     assert.equal(moveSelection(menuLayout(1280,720,true).items,'menu',dir),'menu')
   }
+})
+test('Al desbloquear la sombra se puede elegir con las flechas y los demás modos siguen cerrados',()=>{
+  const {items}=menuLayout(1280,720,false,true)
+  assert.deepEqual(items.filter(item=>item.locked).map(item=>item.id),['room','ranking'])
+  assert.equal(moveSelection(items,'start',1),'ghost')
+  assert.equal(moveSelection(items,'exit',-1),'ghost')
+  assert.equal(moveSelection(items,'ghost',1),'exit')
 })
 test('El menú deja margen para el paisaje y conserva botones cómodos en móvil',()=>{
   const desktop=menuLayout(1280,720)
@@ -63,13 +76,19 @@ test('Los botones del menú caben en horizontal y vertical sin solaparse',()=>{
 })
 
 const max=Math.round(CHARGE/DT)
-function tick(p,n,dir=0,hold=false){
-  for(let i=0;i<n;i++)step(p,dir,hold)
+function tick(p,n,dir=0,hold=false,track){
+  for(let i=0;i<n;i++){
+    if(track)recordInput(track,p,dir,hold)
+    step(p,dir,hold)
+  }
+}
+function jumpDirection(origin,target,wall){
+  return wall?.dir??Math.sign(target.x+target.w/2-origin.x)
 }
 function attempt(origin,target,charge){
   const trial={...origin}
   const wall=walls.find(w=>w.base===origin.on.id)
-  const dir=wall?.dir??Math.sign(target.x+target.w/2-trial.x)
+  const dir=jumpDirection(origin,target,wall)
   let bounced=false
   const expected=wall?.pair?['ricochet','double']:wall?['ricochet']:[]
   let hits=0
@@ -108,9 +127,9 @@ function reach(p,target){
           }
           const error=Math.abs(trial.x-leftAt(target,trial.elapsed)-target.w/2)
           if(error<target.w/2-4&&error+ticks*.045<score){
-            best=trial
+            best={trial,wait,walk,ticks,charge}
             score=error+ticks*.045
-            if(score<2)return trial
+            if(score<2)return best
           }
         }
         tick(origin,3,walk)
@@ -121,25 +140,79 @@ function reach(p,target){
   }
 }
 
-test('Se puede subir todo el recorrido incluyendo los cuatro dobles rebotes',()=>{
+test('Se puede subir todo el recorrido y la sombra reproduce incluso los cuatro dobles rebotes',()=>{
   assert.equal(platforms.length,142)
   assert.equal(meters(summit.y),1676)
   const route=platforms.slice(1).filter(s=>s.type!=='pier')
   for(const delay of [0,.65,1.95,3.9]){
-    let p=newRun()
-    tick(p,Math.round(delay/DT))
+    const p=newRun(),track=newTrack()
+    const run=(n,dir,hold)=>tick(p,n,dir,hold,track)
+    run(Math.round(delay/DT))
     let small=0
     for(const target of route){
       const next=reach(p,target)
       assert.ok(next,'Salto imposible de '+p.on.id+' a '+target.id+' con espera '+delay)
-      if(next.power<.55)small++
-      p=next
+      const {trial,wait,walk,ticks,charge}=next
+      run(wait)
+      run(ticks,walk)
+      const dir=jumpDirection(p,target,walls.find(w=>w.base===p.on.id))
+      run(charge,dir,true)
+      if(p.on)run(1,dir,false)
+      run(Math.round(trial.elapsed/DT)-track.ticks)
+      assert.equal(p.on,target)
+      if(p.power<.55)small++
     }
     assert.ok(small>=10)
     assert.ok(p.won&&!p.assisted)
     assert.equal(p.peak,meters(summit.y))
     assert.equal(p.jumps,route.length)
+    const ghost=newGhost(JSON.parse(JSON.stringify(track)))
+    for(let i=0;i<track.ticks;i++)advanceGhost(ghost)
+    assert.deepEqual(ghost.p,p)
   }
+})
+test('La sombra reproduce la cancelación de una carga y la reaparición de su propia partida',()=>{
+  const p=newRun(),track=newTrack()
+  tick(p,39,1,true,track)
+  Object.assign(p,{locked:false,charge:0,charging:false,aimTime:0})
+  tick(p,24,1,true,track)
+  for(let i=0;i<440;i++){
+    recordInput(track,p,0,false)
+    step(p,0,false,id=>{
+      if(id==='respawn')track.falls.push(p.rescue)
+    },0,'horse')
+  }
+  assert.deepEqual(track.falls,['horse'])
+  assert.equal(p.respawning,0)
+  const ghost=newGhost(track)
+  for(let i=0;i<track.ticks;i++)advanceGhost(ghost)
+  assert.deepEqual(ghost.p,p)
+  assert.notEqual(ghost.p.cracks,p.cracks)
+})
+test('Solo las victorias sin ayudas mejoran la sombra y se conserva la más rápida al recargar',t=>{
+  const store=new Map()
+  const old=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+  const storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}
+  Object.defineProperty(globalThis,'localStorage',{value:storage,configurable:true})
+  t.after(()=>{
+    if(old)Object.defineProperty(globalThis,'localStorage',old)
+    else delete globalThis.localStorage
+  })
+  const save=(ticks,props={})=>finishRun({won:true,elapsed:ticks*DT,...props},
+    {ticks,changes:[0,1],falls:[]},loadBest())
+  assert.equal(save(20000,{won:false}),null)
+  assert.equal(save(20000,{assisted:true}),null)
+  const first=save(20000)
+  assert.deepEqual(loadBest(),first)
+  assert.deepEqual(save(21500),first)
+  assert.deepEqual(save(17000,{assisted:true}),first)
+  assert.equal(save(19000).ticks,19000)
+  assert.equal(loadBest().ticks,19000)
+  assert.equal(clockText(19000*DT),'2:38.33')
+  for(const key of store.keys())store.set(key,'{"ticks":5,"changes":[0,1,7,9],"falls":[]}')
+  assert.equal(loadBest(),null)
+  storage.setItem=()=>{throw Error('Storage disabled')}
+  assert.ok(save(21000).sessionOnly)
 })
 test('La coronación se dispara una sola vez y conserva las cifras del aterrizaje',()=>{
   for(const x of [summit.x-2,summit.x+summit.w/2,summit.x+summit.w+2]){
@@ -224,7 +297,7 @@ test('Soltar antes permite saltar menos y conserva la dirección',()=>{
   tick(p,5,-1,false)
   assert.equal(p.vx,vx)
 })
-test('Caer al vacío devuelve al caballero a la bandera sin interrumpir la partida',()=>{
+test('Caer al vacío devuelve al caballero al inicio sin interrumpir la partida',()=>{
   const p={...newRun(),jumps:7,peak:68,assisted:true}
   const events=[]
   for(let i=0;i<300&&!events.includes('respawn');i++)step(p,1,false,id=>events.push(id))
@@ -242,14 +315,22 @@ test('Caer al vacío devuelve al caballero a la bandera sin interrumpir la parti
   while(!p.on)step(p,0,false)
   assert.equal(p.on,platforms[1])
 })
-test('La golondrina y la salida de la tierra se alternan solo al caer al vacío',()=>{
+test('Cada caída sortea una sola reaparición entre cuatro y permite repetirla',t=>{
   const p={...newRun(),jumps:11,peak:127}
-  for(const [index,x] of [180,380,612].entries()){
+  const cases=[
+    [0,'swallow','wing',5],[.25,'burrow','dig',3],[.499,'burrow','dig',3],
+    [.5,'climb','grip',9],[.749,'climb','grip',9],[.75,'horse','hoof',21],
+    [.999,'horse','hoof',21],[.249,'swallow','wing',5]
+  ]
+  const draw=t.mock.method(Math,'random',()=>cases[p.deaths][0])
+  for(const [index,[,rescue,cue,count]] of cases.entries()){
+    const x=180+index*60
     const events=[],old=p.elapsed
     Object.assign(p,{x,y:H+40,on:null,vy:350})
     const update=()=>step(p,-1,true,id=>events.push(id))
     update()
     assert.equal(p.deaths,index+1)
+    assert.equal(p.rescue,rescue)
     assert.equal(p.fallX,x)
     assert.equal(p.respawning,RESPAWN_TIME)
     for(let i=0;i<Math.round(RESPAWN_TIME/DT);i++)update()
@@ -259,14 +340,30 @@ test('La golondrina y la salida de la tierra se alternan solo al caer al vacío'
     assert.equal(p.jumps,11)
     assert.equal(p.peak,127)
     assert.ok(p.elapsed>old+RESPAWN_TIME)
-    assert.equal(events.filter(id=>id==='wing').length,index===1?0:5)
-    assert.equal(events.filter(id=>id==='dig').length,index===1?3:0)
-    assert.equal(events.at(-1),'returnLand')
+    assert.equal(draw.mock.callCount(),index+1)
+    assert.deepEqual(events.filter(id=>id!==cue),['respawn','returnLand'])
+    assert.equal(events.filter(id=>id===cue).length,count)
     tick(p,max,0,true)
     assert.ok(!p.charging&&p.locked&&p.jumps===11)
     tick(p,1)
   }
   assert.equal(newRun().deaths,0)
+})
+test('El caballo entra por la izquierda, gira sin jinete y sale antes de recuperar el control',()=>{
+  const spawn=newRun().x
+  assert.ok(spawn+gallop(0).x<0)
+  assert.equal(gallop(dismount).turn,0)
+  assert.ok(spawn+gallop(dismount).x>0&&gallop(dismount).x<0)
+  assert.equal(gallop(RETURN_LAND).turn,1)
+  assert.ok(spawn+gallop(RESPAWN_TIME).x+45<0)
+  for(let age=DT;age<RESPAWN_TIME;age+=DT){
+    const {x,speed,turn}=gallop(age)
+    const dx=x-gallop(age-DT).x
+    assert.ok(Math.abs(dx)<=216*DT+1e-8)
+    if(turn>0&&turn<1)assert.equal(speed,0)
+    if(age<dismount)assert.ok(dx>0)
+    if(age>RETURN_LAND)assert.ok(dx<0)
+  }
 })
 test('Un salto de vuelta a la plataforma anterior no derriba al caballero',()=>{
   for(const n of [20,40,60,max]){

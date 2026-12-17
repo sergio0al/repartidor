@@ -1,4 +1,4 @@
-import {terrain,platforms,START,BREAK_TIME,breakAge,leftAt,missing} from './climb.js'
+import {terrain,platforms,START,BREAK_TIME,REBUILD_TIME,breakAge,leftAt,missing} from './climb.js'
 
 export function seed(n){
   let a=1000+n
@@ -450,6 +450,18 @@ export function drawRoad(c,{x,y,end}){
   c.drawImage(road,x-20,y-40)
 }
 
+// Extend the same solid garden wall west of the first ledge for the rider.
+let approach
+export function drawApproach(c){
+  if(!approach){
+    approach=document.createElement('canvas')
+    approach.width=192
+    approach.height=START+platforms[0].depth
+    drawRoad(approach.getContext('2d'),{x:0,y:START,end:approach.width})
+  }
+  c.drawImage(approach,-approach.width,0)
+}
+
 // Hang the return bridge from the tower, behind the path of the jump.
 // The same attachment points are used on the mirrored ruins.
 export function suspension(c,s,t,bridge=platforms[s.base+1],drop=0){
@@ -537,6 +549,54 @@ export function reboundGems(c,s,lit){
   }
 }
 
+// Cut the actual slab art into staggered courses. Each chip keeps its
+// original texture, including the orange rim, so the last frame fits exactly.
+function fragments(c,s,x,y,age){
+  const left=REBUILD_TIME-age
+  const rebuilding=left<=.92
+  if(!rebuilding&&age>.72)return
+  const image=art.get(s),rand=seed(721+s.id)
+  c.save()
+  for(let row=0;row<3;row++){
+    const top=row*5
+    for(let i=0;i<s.w;){
+      const w=Math.min(s.w-i,4+rand(4))
+      const mid=(i+w/2)/s.w-.5
+      const spread=mid*46+rand(23)-11
+      const first=i===0?2:0,last=i+w===s.w?3:0
+      const above=row===0?9:0
+      const v=rand(48)+12
+      let dx,dy,light
+      if(rebuilding){
+        // The base assembles first. The last row seals the landing edge.
+        const delay=row*.19+(1-2*Math.abs(mid))*.09+rand(6)/100
+        const u=Math.min(1,Math.max(0,(left-delay)/.4))
+        if(u>=1){i+=w;continue}
+        dx=spread*u*u
+        dy=(24+v*.45)*u*u+(row===0?2:0)
+        c.globalAlpha=1-u*u
+        light=Math.max(0,1-Math.abs(left-delay)*10)
+      }else{
+        const t=Math.max(0,age-rand(6)*.01)
+        dx=spread*t*1.6
+        dy=265*t*t-(v+18-row*18)*t
+        c.globalAlpha=Math.min(1,(.72-age)*3)
+        light=Math.max(0,1-t*6)
+      }
+      const u=x+i+Math.round(dx),v0=y+top+Math.round(dy)
+      c.drawImage(image,20+i-first,40+top-above,w+first+last,5+above,
+        u-first,v0-above,w+first+last,5+above)
+      if(light>0){
+        c.globalAlpha*=light
+        box(c,rebuilding?'#fff7b2':'#ffb15a',u,v0,w)
+        box(c,'#ffdb85',u+1,v0-2-Math.round(6*(1-light)),1,2)
+      }
+      i+=w
+    }
+  }
+  c.restore()
+}
+
 export function drawPlatform(c,s,p){
   const x=Math.round(leftAt(s,p.elapsed)),y=s.y
   if(s.type==='spring'){
@@ -577,21 +637,32 @@ export function drawPlatform(c,s,p){
   if(s.type==='crack'){
     const age=breakAge(p,s)
     if(missing(p,s)){
-      const fall=age-BREAK_TIME
-      if(fall<.55){
-        c.globalAlpha=1-fall/.55
-        for(let i=0;i<s.w;i+=5){
-          const dx=i-s.w/2
-          box(c,i%2?stone[2]:stone[4],x+i+dx*fall,y+(190+i%7*29)*fall*fall,4,6)
-        }
-        c.globalAlpha=1
-      }
+      fragments(c,s,x,y,age-BREAK_TIME)
       return
     }
     if(age>=0&&age<BREAK_TIME){
-      const shake=Math.round(Math.sin(age*62)*age*2)
+      const stress=age/BREAK_TIME
+      const shake=Math.round(Math.sin(age*62)*stress*stress*2)
       c.drawImage(art.get(s),x-20+shake,y-40)
-      for(let i=0;i<age*8;i++)box(c,'#ffb873',x+4+(i*11)%(s.w-8),y+13+(age*34+i*3)%14,2,2)
+      for(const root of [.25,.65]){
+        for(let j=0;j<Math.floor(stress*15);j++){
+          const dx=Math.floor(s.w*root)+Math.round(Math.sin(j*.76)*1.6)+Math.floor(j/6)
+          box(c,stress>.8?'#fff7a4':'#ffb654',x+shake+dx,y+j,1,1)
+        }
+      }
+      for(let i=0;i<stress*9;i++){
+        const u=(age*2+i*.34)%1
+        box(c,'#ffb873',x+4+(i*11)%(s.w-8),y+13+21*u*u,2,2)
+      }
+      return
+    }
+    const glint=age-BREAK_TIME-REBUILD_TIME
+    if(glint>=0&&glint<.22){
+      c.drawImage(art.get(s),x-20,y-40)
+      c.save()
+      c.globalAlpha=1-glint/.22
+      box(c,'#fff9c1',x,y,s.w,2)
+      c.restore()
       return
     }
   }

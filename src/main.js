@@ -1,15 +1,17 @@
 import {newPrologue,advance,progress,lines,vistaX} from './prologue.js'
 import {homecoming,returnCamera} from './homecoming.js'
+import {newTrack,recordInput,newGhost,advanceGhost,finishRun,loadBest} from './ghost.js'
 import {passView} from './pass.js'
 import {companions,nightLights} from './secrets.js'
 import {drawBirds,gusts,pennant} from './weather.js'
-import {newRun,discover,step,DT,terrain,summit,START,W,H,standUp,toggleFlight,teleport,flags,pennants} from './climb.js'
+import {newRun,discover,step,DT,terrain,summit,START,W,H,standUp,toggleFlight,teleport,flags,pennants,BREAK_TIME,REBUILD_TIME} from './climb.js'
 import {setupAdmin} from './admin.js'
-import {box,drawPlatform,seed,banner} from './stone.js'
+import {box,drawPlatform,drawApproach,seed,banner} from './stone.js'
 import {finaleDuration,cues,summitView,floatingCrown} from './finale.js'
 import {knight,openingKnight,coronation} from './knight.js'
-import {renderUI,crown,pauseItems,playButton,titleDelay,winOffset,dialogueBox} from './ui.js'
-import {menuLayout,moveSelection,entryFrame} from './menu.js'
+import {drawGhost} from './shadow.js'
+import {renderUI,crown,pauseItems,playButton,backButton,titleDelay,winOffset,dialogueBox} from './ui.js'
+import {menuLayout,moveSelection,menuFrame} from './menu.js'
 import {balcony,twilight} from './balcony.js'
 import {unlock,music,effect,audio} from './sound.js'
 
@@ -26,6 +28,7 @@ function smooth(t){
 }
 const actions=document.querySelector('#actions'), pad=document.querySelector('#touch')
 const layers=[...terrain].reverse()
+const slabs=terrain.filter(s=>s.type==='crack')
 const sky=['alba','ocaso','luna'].map(name=>{
   const img=new Image()
   img.src='/'+name+'.png'
@@ -38,6 +41,8 @@ function save(key,value){
   try{localStorage.setItem('cima-'+key,value)}catch{}
 }
 const game={mode:'home',waiting:0,story:null,p:newRun(),muted:!!read('mute'),record:read('peak-v2'),touch:matchMedia('(pointer:coarse)').matches}
+game.best=loadBest()
+game.track=newTrack()
 // Autoplay can be suspended until the first gesture. Keep that separate
 // from the player's saved mute preference.
 const soundtrack=unlock(false)
@@ -54,7 +59,7 @@ canvas.addEventListener('click',()=>{
 
 const INTRO_TIME=2.3
 const keys=new Set(), particles=[]
-let entry=null
+let transition=null
 let buttons=[], hover='',cam=0, time=0, acc=0, last=performance.now()
 function clearKeys(){
   keys.clear()
@@ -72,7 +77,7 @@ function soundLabel(){
 function sync(keepKeys=false){
   if(!keepKeys)clearKeys()
   const cover=game.mode==='home'||game.mode==='exit'
-  game.menu=cover?menuLayout(innerWidth,innerHeight,game.mode==='exit'):null
+  game.menu=cover?menuLayout(innerWidth,innerHeight,game.mode==='exit',!!game.best):null
   game.items=game.menu?.items??(game.mode==='pause'?pauseItems:null)
   const {width=W,height=H,portrait=false}=game.menu??{}
   canvas.parentElement.classList.toggle('portrait-menu',portrait)
@@ -109,7 +114,7 @@ function sync(keepKeys=false){
     const btn=document.createElement('button')
     btn.ariaLabel=desc
     btn.disabled=locked
-    if(id!=='next')btn.title=locked?desc+' · Próximamente':desc
+    if(id!=='next')btn.title=locked?desc+(id==='ghost'?' · Llega a la cima sin ayudas':' · Próximamente'):desc
     Object.assign(btn.style,{left:x*100/canvas.width+'%',top:y*100/canvas.height+'%',width:w*100/canvas.width+'%',height:h*100/canvas.height+'%'})
     btn.onpointerenter=btn.onfocus=()=>{
       if(locked)return
@@ -120,7 +125,10 @@ function sync(keepKeys=false){
     btn.onclick=()=>action(id)
     actions.append(btn)
   }
-  if(game.mode==='title')add('play',...playButton,'Jugar')
+  if(game.mode==='title'){
+    add('play',...playButton,'Jugar')
+    if(game.ghost)add('menu',...backButton,'Volver al menú')
+  }
   if(game.mode==='play'&&game.story?.phase==='talk'){
     add('next',...dialogueBox,lines[game.story.page].join(' ')+' Continuar')
   }
@@ -143,8 +151,17 @@ addEventListener('resize',()=>{
   sync()
   game.selection=selected
 })
+function resetRun(racing=false){
+  cam=0
+  particles.length=0
+  game.p=newRun()
+  game.track=newTrack()
+  game.ghost=racing?newGhost(game.best):null
+  game.newBest=game.unlocked=false
+  game.hudStart=null
+}
 function action(id){
-  if(entry!==null&&id!=='sound')return
+  if(transition&&id!=='sound')return
   if(game.items?.some(item=>item.id===id&&item.locked))return
   const listen=game.listen
   unlock()
@@ -175,12 +192,14 @@ function action(id){
     if(window.opener||history.length===1)window.close()
     return
   }
-  if(id==='start'){
-    entry=0
+  if(id==='start'||id==='menu'||id==='ghost'){
+    if(id==='ghost'&&!game.best)return
+    transition={age:0,target:id==='start'?'camp':id==='ghost'?'title':'home'}
     actions.inert=true
     entrySky.canvas.style.opacity=0
-    canvas.after(entrySky.canvas)
-    effect('play')
+    // Cover the pause panel too. It has its own canvas above the world.
+    canvas.parentElement.append(entrySky.canvas)
+    if(id!=='menu')effect('play')
     return
   }else if(id==='wake'){
     game.mode='play'
@@ -191,18 +210,11 @@ function action(id){
     effect('play')
   }else if(id==='pause')game.mode='pause'
   else if(id==='resume'&&game.mode==='pause')game.mode='play'
-  else if(id==='menu'||id==='reset'||id==='resume'){
-    cam=0
-    particles.length=0
-    game.p=newRun()
-    game.story=id!=='menu'&&game.story?newPrologue():null
-    game.hudStart=null
-    if(id==='menu'){
-      game.mode='home'
-    }else{
-      game.mode='play'
-      effect(game.story?'rise':'play')
-    }
+  else if(id==='reset'||id==='resume'){
+    resetRun(!!game.ghost)
+    if(game.story)game.story=newPrologue()
+    game.mode='play'
+    effect(game.story?'rise':'play')
   }
   sync()
 }
@@ -225,7 +237,7 @@ const admin=setupAdmin(({fly,destination})=>{
 })
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return
-  if(entry!==null){
+  if(transition){
     if(e.code==='KeyM'&&!e.repeat)action('sound')
     return
   }
@@ -236,6 +248,10 @@ addEventListener('keydown',e=>{
   }
   if(admin.open)return
   const key=e.code
+  if(game.mode==='title'&&game.ghost&&key==='Escape'){
+    action('menu')
+    return
+  }
   if(game.mode==='home'&&!game.muted&&!['KeyM','Enter','Space'].includes(key))unlock()
   if(game.mode==='celebrate'||game.mode==='vista'){
     if(key==='KeyM'&&!e.repeat)action('sound')
@@ -304,17 +320,22 @@ document.addEventListener('visibilitychange',()=>{
 })
 function event(id){
   const {p}=game
-  if(id==='wing'||id==='dig'||id==='returnLand')return effect(id)
-  if(id==='respawn')effect(p.deaths%2?'swallow':'burrow')
-  else effect(id==='victory'?'arrival':id)
+  if(id==='wing'||id==='dig'||id==='grip'||id==='hoof'||id==='returnLand')return effect(id)
+  if(id==='respawn')effect(p.rescue)
+  else if(id!=='break')effect(id==='victory'?'arrival':id)
   if(!p.assisted&&p.peak>game.record){game.record=p.peak;save('peak-v2',p.peak)}
   if(id==='respawn'){
+    if(!p.assisted)game.track.falls.push(p.rescue)
     clearKeys()
     cam=0
     particles.length=0
     return
   }
   if(id==='victory'){
+    const previous=game.best
+    game.best=finishRun(p,game.track,previous)
+    game.newBest=game.best===game.track
+    game.unlocked=game.newBest&&!previous
     particles.length=0
     game.mode='celebrate'
     game.arrival=time
@@ -348,20 +369,24 @@ function event(id){
   }
 }
 function update(){
-  if(game.mode==='pause'||game.mode==='exit'||admin.open)return
-  time+=DT
+  if(admin.open)return
+  const frozen=game.mode==='pause'||game.mode==='exit'
+  if(frozen&&!transition)return
+  if(!frozen)time+=DT
   music(game)
-  if(entry!==null){
-    entry+=DT
-    const {camp,done}=entryFrame(entry)
-    if(camp&&game.mode==='home'){
-      game.story=newPrologue()
+  if(transition){
+    transition.age+=DT
+    const {switched,done}=menuFrame(transition.age,transition.target==='home')
+    if(switched&&game.mode!==transition.target){
+      game.mode=transition.target
+      resetRun(game.mode==='title')
+      if(game.mode==='title')game.titleAge=titleDelay+1
+      game.story=game.mode==='camp'?newPrologue():null
       game.waiting=0
-      game.mode='camp'
       sync()
     }
     if(done){
-      entry=null
+      transition=null
       entrySky.canvas.remove()
       actions.inert=false
     }
@@ -416,7 +441,18 @@ function update(){
   }
   const p=game.p
   const vertical=held('KeyS','ArrowDown')-held('KeyW','ArrowUp')
+  if(!p.assisted)recordInput(game.track,p,dir,keys.has('Space'))
+  if(game.ghost)advanceGhost(game.ghost)
+  const before=p.elapsed
   step(p,dir,keys.has('Space'),event,vertical)
+  // The slab can break behind the player after a successful jump.
+  for(const s of slabs){
+    if(s.y<cam||s.y>cam+H||p.cracks[s.id]===undefined)continue
+    const broken=p.cracks[s.id]+BREAK_TIME
+    const solid=broken+REBUILD_TIME
+    if(before<broken&&p.elapsed>=broken)effect('break')
+    if(before<solid&&p.elapsed>=solid)effect('rebuild')
+  }
   discover(p,DT,effect)
   // Hold the view during takeoff, then follow without jerking at the apex.
   const target=p.flying?p.y-H*.58:p.on?p.y-START:Math.min(p.y-205,Math.max(cam,p.y-266))
@@ -484,6 +520,7 @@ function draw(){
   // Compose opaque pixel art at integer coordinates. Fractionally scaled
   // fillRects otherwise leave translucent seams between adjacent pixels.
   const returning=game.p.respawning>0
+  const camera=returning?returnCamera(game.p):null
   const ending=game.p.won
   const finaleAge=ending?time-game.arrival:0
   let c=intro||returning||ending?opening:screen
@@ -491,7 +528,8 @@ function draw(){
   c.save()
   const shock=game.p.down?Math.max(0,game.p.impact-.10):0
   const shake=Math.round(shock*16*Math.sin(shock*113))
-  c.translate(0,shake-Math.round(cam))
+  c.translate(camera?.pan??0,shake-Math.round(cam))
+  if(camera?.pan)drawApproach(c)
   gusts(c,cam,game.p.elapsed)
   nightLights(c,cam,game.p.elapsed+finaleAge)
   for(const s of layers){
@@ -504,6 +542,7 @@ function draw(){
   }
   drawBirds(c,cam,game.p.elapsed)
   c.globalAlpha=1
+  if(game.ghost&&!intro&&!ending)drawGhost(c,game.ghost.p,cam)
   if(intro)openingKnight(c,game.p,time,smooth((progress-.16)/.84))
   else if(returning)homecoming(c,game.p,time)
   else if(ending)coronation(c,game.p,time,finaleAge,summit.x+summit.w/2,crown)
@@ -525,7 +564,7 @@ function draw(){
     screen.drawImage(c.canvas,-Math.round(extra*game.p.x),y,Math.round(W*zoom),Math.round(H*zoom))
     c=screen
   }else if(returning){
-    const {zoom,pivot}=returnCamera(game.p)
+    const {zoom,pivot}=camera
     screen.drawImage(c.canvas,0,Math.round(pivot*(1-zoom)),Math.round(W*zoom),Math.round(H*zoom))
     c=screen
   }else if(ending){
@@ -558,9 +597,10 @@ function frame(now){
   last=now
   while(acc>=DT){update();acc-=DT}
   draw()
-  if(entry!==null){
-    twilight(entrySky,time,entry)
-    entrySky.canvas.style.opacity=entryFrame(entry).opacity
+  if(transition){
+    const {opacity,skyAge}=menuFrame(transition.age,transition.target==='home')
+    twilight(entrySky,time,skyAge)
+    entrySky.canvas.style.opacity=opacity
   }
   requestAnimationFrame(frame)
 }

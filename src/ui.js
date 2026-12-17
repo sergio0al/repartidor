@@ -1,6 +1,7 @@
 import {lines,guide} from './prologue.js'
 import {box,sprite} from './stone.js'
-import {meters} from './climb.js'
+import {meters,DT} from './climb.js'
+import {clockText} from './ghost.js'
 
 const glyphs={
  A:'0e11111f111111',B:'1e11111e11111e',C:'0f10101010100f',D:'1e11111111111e',
@@ -236,6 +237,7 @@ function crest(c,x,y,unfurl=1){
 export const winOffset=147
 export const titleDelay=3.48
 export const playButton=[186,103,108,27]
+export const backButton=[186,165,108,19]
 const lettering=document.createElement('canvas').getContext('2d')
 lettering.canvas.width=360
 lettering.canvas.height=112
@@ -310,6 +312,9 @@ const badges={
   ranking:['..wwwwwww..','wwwaaaaawww','w.waaaaaw.w','w.waaaaaw.w','.wwaaaaaww.','..wwaaaww..','...wwaww...','....www....','.....a.....','....aaa....','..wwwwwww..'],
   lock:['...www...','..w...w..','.wa...aw.','.wa...aw.','.wa...aw.','wwwwwwwww','aaaaaaaaa','aaa###aaa','aaaa#aaaa','aaaa#aaaa','aaaaaaaaa','ddddddddd']
 }
+function ghostBadge(c,x,y){
+  sprite(c,x,y,badges.ghost,{w:'#caffff',a:'#47becf','#':'#163155'})
+}
 function mainMenu(c,game,t){
   const exit=game.mode==='exit'
   const {width,height,crestY,items}=game.menu
@@ -333,7 +338,8 @@ function mainMenu(c,game,t){
         sprite(c,x+w-20,y+h/2-6,badges.lock,{w:'#f7d38c',a:'#be8b67',d:'#684352','#':'#44304a'})
       }
     }
-    label(c,text.toUpperCase(),center,y+h/2-7,locked?'#bbafc3':active?'#fff5bf':'#ffdf9a',2)
+    if(id==='ghost'&&!locked)ghostBadge(c,x+22,y+h/2-6)
+    label(c,text.toUpperCase(),center,y+h/2-7,locked?'#bbafc3':active?'#fff5bf':id==='ghost'?'#9dfbff':'#ffdf9a',2)
   }
 }
 
@@ -411,6 +417,12 @@ export function renderUI(c,game,t,buttons,hover){
     c.save()
     c.translate((width-480)/2,(height-270)/2)
     revealTitle(c,game.titleAge,t,button)
+    if(game.ghost){
+      panel(c,135,136,210,21,'#141932eb','#7de5f4')
+      ghostBadge(c,143,141)
+      label(c,'MODO FANTASMA   '+clockText(game.ghost.track.ticks*DT),248,143,'#abfbff')
+      button('menu',...backButton,'VOLVER AL MENÚ')
+    }
     c.restore()
     c.globalAlpha=Math.min(1,Math.max(0,(game.titleAge-titleDelay)/.32))
   }else if(mode==='play'&&!game.story){
@@ -420,6 +432,11 @@ export function renderUI(c,game,t,buttons,hover){
     if(p.flying){
       panel(c,88,8,90,22,'#1b1934e8')
       label(c,'VUELO',133,15,'#99f6ff')
+    }else if(game.ghost){
+      panel(c,88,8,157,22,'#151931e8','#8ee9fa')
+      ghostBadge(c,95,13)
+      label(c,clockText(p.elapsed),112,15,'#fff5cc',1,false)
+      label(c,'/ '+clockText(game.ghost.track.ticks*DT),176,15,'#8efaff',1,false)
     }
 
   }else if(mode==='play'){
@@ -432,9 +449,14 @@ export function renderUI(c,game,t,buttons,hover){
     panel(c,122,28,236,202,'#17132ef5')
     crest(c,240,29)
     label(c,'VICTORIA',240,50,'#ffda7c',2)
-    label(c,'LA CORONA ES TUYA.',240,77,'#ffe7a4')
+    const message=game.unlocked?'MODO FANTASMA DESBLOQUEADO':game.newBest?'NUEVO RÉCORD DE TIEMPO':'LA CORONA ES TUYA.'
+    label(c,message,240,77,game.newBest?'#8efaff':'#ffe7a4')
     label(c,'CIMA  '+meters(p.y)+' M    RÉCORD  '+record+' M',240,106)
-    label(c,p.jumps+(p.jumps===1?' SALTO    ':' SALTOS    ')+Math.floor(p.elapsed/60)+':'+String(Math.floor(p.elapsed%60)).padStart(2,'0'),240,121)
+    label(c,p.jumps+(p.jumps===1?' SALTO    ':' SALTOS    ')+clockText(p.elapsed),240,121)
+    if(game.best&&!p.assisted){
+      const text=game.best.sessionOnly?'FANTASMA SOLO EN ESTA SESIÓN':'MEJOR TIEMPO  '+clockText(game.best.ticks*DT)
+      label(c,text,240,136,'#8efaff')
+    }
     button('resume',172,153,136,25,'REPETIR')
     button('menu',172,187,136,18,'MENÚ PRINCIPAL')
     c.restore()

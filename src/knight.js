@@ -2,7 +2,7 @@ import {FALL_TIME,RISE_TIME,windAt} from './climb.js'
 import {box,sprite} from './stone.js'
 import {floatingCrown,rite} from './finale.js'
 
-const palette={
+export const palette={
   '#':'#15132c',s:'#393755',b:'#586089',l:'#93aaca',a:'#cde3ed',
   w:'#ffffeb',g:'#ec983c',y:'#ffdb65',f:'#fff7a4',r:'#bf1835',
   d:'#791435',o:'#ff403d',p:'#ff8a50',t:'#42edff'
@@ -66,6 +66,7 @@ const run=[
 ]
 const mix=(a,b,q)=>a.map((v,i)=>v+(b[i]-v)*Math.max(0,Math.min(1,q)))
 function pose(p,t){
+  if(p.mounted)return [0,0,2,1,2,1,2,1,-6,-10,11,-11]
   if(p.carried){
     const kick=2*Math.sin(t*11),lean=Math.round(p.swing*.33)
     const hold=[0,0,lean,2,-5-lean,-2+kick,4-lean,-2-kick,-10,-21,10,-21]
@@ -259,8 +260,10 @@ export function knight(c,p,t){
   limb(c,x+3,y-12,ax,ay)
   sprite(c,ax-2,ay-2,fist,palette)
   for(const [hip,foot,sole] of [[-3,bx,by],[3,fx,fy]]){
-    const knee=hip+Math.round((foot-hip)*.6)+Math.max(0,Math.round((y-sole)*.5))
+    if(p.mounted&&hip>0)continue
+    const knee=p.mounted?5:hip+Math.round((foot-hip)*.6)+Math.max(0,Math.round((y-sole)*.5))
     leg(c,x+hip,y-7,knee,sole-5,foot,sole)
+    if(p.mounted)b('#ffcf70',foot-3,sole,7)
   }
   sprite(c,x-7,y-18,chest,palette)
   limb(c,x-5,y-13,sx,sy)
@@ -273,8 +276,7 @@ export function knight(c,p,t){
   c.restore()
 }
 
-// The rear plates and the three-quarter visor are only visible during
-// the turn. All poses share the same helmet pivot, boots and plume.
+// The opening turn and wall climb share the rear plates and visor.
 const backHelm=[
   '.....#######.....',
   '...##laawwaa##...',
@@ -328,18 +330,70 @@ const mantle=[
   '####dgggggggggggd####',
   '....#############....'
 ]
-function backCape(c,t,y,turn){
+function backCape(c,t,y,turn,tuck=0){
   for(let j=0;j<mantle.length;j++){
     const u=j/(mantle.length-1)
     const ripple=u*u*(3+1.6*Math.sin(5*u-t*3))
     const center=Math.round(-ripple-turn*(4+9*u))
-    const row=y+j-Math.round(4*turn*u)
+    const row=y+j-Math.round((4*turn+tuck)*u)
     const width=1-turn
     for(let i=0;i<mantle[j].length;i++){
       const color=palette[mantle[j][i]]
       if(color)box(c,color,center+(i-10)*width,row)
     }
   }
+}
+
+const shoulder=['.####..','#laaw#.','#bllla#','#sbblb#','.####..']
+const gauntlet=['.#####.','#lawwa#','#blaal#','#sbbbl#','.gyyg#.','.###...']
+function turningCape(c,t,y,turn){
+  if(turn>.08)ribbon(c,-2,y-15,Math.round(20*turn),
+    u=>u*4+Math.sin(6*u-t*7)*u*2.35,
+    u=>1+10*(1-u)**.68+1.5*Math.sin(6*u),
+    ['#541536','#aa1236','#e92536','#ff6b40'])
+}
+function turnedHelm(c,p,t,progress){
+  plume(c,p,t)
+  sprite(c,-4,-34,plumeBase,palette)
+  sprite(c,-8,-31,progress<.32?backHelm:progress<.63?turningHelm:helm,palette)
+}
+
+// The farthest stone can be just out of reach, especially at the lip.
+// Limit the wrist and ankle travel to the proportions of the normal sprite.
+function reach(x,y,target,length){
+  const dx=target.x-x,dy=target.y-y
+  const scale=length/Math.max(length,Math.hypot(dx,dy))
+  return {x:x+dx*scale,y:y+dy*scale}
+}
+export function climbingKnight(c,p,t,body,hands,feet,turn){
+  const {x,y}=body
+  c.save()
+  c.translate(p.x,p.y)
+  turningCape(c,t,y,turn)
+  for(const [i,side] of [-1,1].entries()){
+    const ankle=reach(x+3*side,y-8,{x:feet[i].x,y:feet[i].y-3},6)
+    const hand=reach(x+5*side,y-13,hands[i],8)
+    const knee=ankle.x+side*1.5
+    const bent=(y-8+ankle.y)/2-1
+    limb(c,x+3*side,y-8,knee,bent)
+    limb(c,knee,bent,ankle.x,ankle.y)
+    box(c,palette.l,knee-1,bent-1,3)
+    sprite(c,ankle.x-3,ankle.y-2,boot,palette)
+    const elbowX=(x+5*side+hand.x)/2+side*2
+    const elbowY=(y-13+hand.y)/2+1.5
+    limb(c,x+5*side,y-13,elbowX,elbowY)
+    limb(c,elbowX,elbowY,hand.x,hand.y)
+    box(c,palette.l,elbowX-1,elbowY-1,3)
+    sprite(c,hand.x-3,hand.y-2,gauntlet,palette)
+    if(side<0)sprite(c,elbowX-4,elbowY-4,guard,palette)
+    sprite(c,x+side*7-3,y-16,shoulder,palette)
+  }
+  c.translate(Math.round(x),Math.round(y))
+  sprite(c,-7,-18,chest,palette)
+  if(turn<.94)backCape(c,t,-17,turn,3)
+  c.translate(Math.round(2*turn),0)
+  turnedHelm(c,p,t,turn)
+  c.restore()
 }
 
 export function openingKnight(c,p,t,progress){
@@ -362,24 +416,19 @@ export function openingKnight(c,p,t,progress){
     limb(c,sign*3,y-7,foot,-3-step)
     sprite(c,foot-3,-5-step,boot,palette)
   }
-  if(turn>.08)ribbon(c,-2,y-15,Math.round(20*turn),
-    u=>u*4+Math.sin(6*u-t*7)*u*2.35,
-    u=>1+10*(1-u)**.68+1.5*Math.sin(6*u),
-    ['#541536','#aa1236','#e92536','#ff6b40'])
+  turningCape(c,t,y,turn)
   sprite(c,-7,y-18,chest,palette)
   for(const side of [-1,1]){
     const handX=side*Math.round(9-2*turn)
     const handY=y-8-(side>0?Math.round(2*turn):0)
     limb(c,side*5,y-13,handX,handY)
     sprite(c,handX-2,handY-2,fist,palette)
-    if(turn<.6)sprite(c,side*7-3,y-16,['.####..','#laaw#.','#bllla#','#sbblb#','.####..'],palette)
+    if(turn<.6)sprite(c,side*7-3,y-16,shoulder,palette)
     if(side<0)sprite(c,handX-4,handY-4,guard,palette)
   }
   if(turn<.94)backCape(c,t,y-17,turn)
   c.translate(headX,y)
-  plume(c,p,t)
-  sprite(c,-4,-34,plumeBase,palette)
-  sprite(c,-8,-31,progress<.32?backHelm:progress<.63?turningHelm:helm,palette)
+  turnedHelm(c,p,t,progress)
   c.restore()
 }
 
