@@ -12,7 +12,7 @@ const boots={
 }
 const random=(a,b)=>a+Math.random()*(b-a)
 
-export function createWorldSound(ctx,output){
+export function createWorldSound(ctx,{ambient,effects,music}){
   // One short noise buffer supplies both the looping air and the transients.
   const noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
   const samples=noise.getChannelData(0)
@@ -31,7 +31,7 @@ export function createWorldSound(ctx,output){
     const {source,filter}=filtered(freq,q,true)
     const gain=ctx.createGain()
     gain.gain.value=0
-    filter.connect(gain).connect(output)
+    filter.connect(gain).connect(ambient)
     source.start(0,random(0,2))
     return (volume,shift=1)=>{
       filter.frequency.setTargetAtTime(freq*shift,ctx.currentTime,.45)
@@ -40,39 +40,41 @@ export function createWorldSound(ctx,output){
   }
   const air=bed(345,1.45),vault=bed(155,1.7),water=bed(1150,.9),embers=bed(230,.8)
   let room,zone,detailAt=0,beat=0,nextMix=0,oldWalk=0,oldX=0
-  function envelope(node,at,duration,volume,attack){
+  function envelope(node,at,duration,volume,attack,target){
     const gain=ctx.createGain()
     gain.gain.setValueAtTime(0,at)
     gain.gain.linearRampToValueAtTime(volume,at+attack)
     gain.gain.exponentialRampToValueAtTime(.00001,at+duration)
-    node.connect(gain).connect(room)
+    node.connect(gain).connect(target)
   }
-  function tone(freq,duration,volume,end=freq,delay=0,attack=.011){
+  function tone(freq,duration,volume,end=freq,delay=0,attack=.011,target=room){
     const voice=ctx.createOscillator(),at=ctx.currentTime+delay
     voice.frequency.setValueAtTime(freq,at)
     voice.frequency.exponentialRampToValueAtTime(end,at+duration)
-    envelope(voice,at,duration,volume,attack)
+    envelope(voice,at,duration,volume,attack,target)
     voice.start(at)
     voice.stop(at+duration)
   }
-  function rustle(freq,duration,volume,delay=0){
+  function rustle(freq,duration,volume,delay=0,target=room){
     const {source,filter}=filtered(freq,.95)
     const at=ctx.currentTime+delay
-    envelope(filter,at,duration,volume,.005)
+    envelope(filter,at,duration,volume,.005,target)
     source.start(at,random(0,2))
     source.stop(at+duration)
   }
   function step(material){
+    const hit=(hz,d,v,end,delay)=>tone(hz,d,v,end,delay,.011,effects)
+    const scuff=(hz,d,v,delay)=>rustle(hz,d,v,delay,effects)
     const [pitch,freq,gain,length]=boots[material]
     const f=pitch*random(.91,1.09)
     const soft=['grass','carpet','earth'].includes(material)
-    tone(f,length,soft ? .047 : .079,f*.46)
-    rustle(freq*random(.84,1.16),length,gain)
-    if(material==='grass')rustle(2100,.114,.046,.039)
-    else if(material==='earth')rustle(1420,.072,.084,.026)
-    else if(material==='wood')tone(f*2.15,.095,.026,f*1.8,.021)
-    else if(!soft)tone(f*3.1,.063,.017,f*2.9,.016)
-    if(!zone.birds)rustle(freq*.62,.155,gain*.19,.07)
+    hit(f,length,soft ? .047 : .079,f*.46)
+    scuff(freq*random(.84,1.16),length,gain)
+    if(material==='grass')scuff(2100,.114,.046,.039)
+    else if(material==='earth')scuff(1420,.072,.084,.026)
+    else if(material==='wood')hit(f*2.15,.095,.026,f*1.8,.021)
+    else if(!soft)hit(f*3.1,.063,.017,f*2.9,.016)
+    if(!zone.birds)scuff(freq*.62,.155,gain*.19,.07)
   }
   function birds(onBalcony){
     const f=random(1560,2550)
@@ -147,7 +149,7 @@ export function createWorldSound(ctx,output){
         // Fade the previous room's ringing metal or birds even mid-phrase.
         if(room)room.gain.setTargetAtTime(0,ctx.currentTime,.09)
         room=ctx.createGain()
-        room.connect(output)
+        room.connect(place.kind==='shrine'?music:ambient)
         detailAt=time+(mode==='home'?random(4,7):random(.32,1.24))
         beat=-1
       }

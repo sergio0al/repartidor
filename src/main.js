@@ -17,9 +17,9 @@ import {ceremony,cues} from './ceremony.js'
 import {knight,openingKnight,coronation} from './knight.js'
 import {renderUI,crown,pauseItems,playButton,winOffset,dialogueBox,journalBox} from './ui.js'
 import {titleDelay} from './score.js'
-import {menuLayout,moveSelection} from './menu.js'
+import {menuLayout,settingsLayout,moveSelection} from './menu.js'
 import {balcony} from './balcony.js'
-import {unlock,effect,audio,listen,waitingForAudio} from './sound.js'
+import {unlock,effect,audio,listen,waitingForAudio,levels,setVolume} from './sound.js'
 
 const canvas=document.querySelector('canvas'), screen=canvas.getContext('2d',{alpha:false})
 const opening=document.createElement('canvas').getContext('2d')
@@ -42,7 +42,7 @@ function read(key){
 function save(key,value){
   try{localStorage.setItem('cima-'+key,value)}catch{}
 }
-const game={mode:'home',waiting:0,story:null,p:newRun(),muted:!!read('mute'),record:read('peak-v2'),touch:matchMedia('(pointer:coarse)').matches}
+const game={mode:'home',waiting:0,story:null,p:newRun(),settings:null,levels,muted:!!read('mute'),record:read('peak-v2'),touch:matchMedia('(pointer:coarse)').matches}
 
 const keys=new Set(), particles=[]
 let promptButton,speakerButton,aside=0
@@ -57,7 +57,7 @@ function updateSpeaker(){
   const pending=game.mode==='home'&&waitingForAudio()
   game.audioPending=pending
   const {x,y}=buttons.find(b=>b.id==='sound')
-  const extra=pending?110:0
+  const extra=pending||(game.settings&&game.muted)?110:0
   bounds(speakerButton,x-extra,y,21+extra,20)
   speakerButton.ariaLabel=speakerButton.title=pending?'Escuchar música':game.muted?'Activar sonido (M)':'Silenciar (M)'
   speakerButton.onclick=pending?unlock:()=>action('sound')
@@ -85,13 +85,36 @@ function clearKeys(){
   game.p.aimTime=0
   game.p.charging=false
 }
-function sync(keepKeys=false){
+function addSlider(item){
+  const {id,text,x,top,w,h}=item
+  const slider=document.createElement('input')
+  slider.type='range'
+  slider.min=0
+  slider.max=100
+  slider.value=levels[id]
+  slider.ariaLabel=text
+  slider.setAttribute('aria-valuetext',levels[id]+'%')
+  bounds(slider,x,top,w,h)
+  slider.onfocus=slider.onpointerenter=slider.onpointerdown=()=>{game.selection=id}
+  slider.oninput=()=>{
+    game.selection=id
+    setVolume(id,slider.valueAsNumber)
+    slider.setAttribute('aria-valuetext',slider.value+'%')
+  }
+  slider.onchange=()=>{
+    if(id==='effects'&&levels.effects)effect('jump')
+  }
+  item.input=slider
+  actions.append(slider)
+}
+function sync(keepKeys=false,showSettings=!!game.settings){
   if(!keepKeys)clearKeys()
   if(game.mode!=='play'&&game.mode!=='pause')aside=0
   const cover=game.mode==='home'||game.mode==='exit'
   game.menu=cover?menuLayout(innerWidth,innerHeight,game.mode==='exit'):null
-  game.items=game.menu?.items??(game.mode==='pause'?pauseItems:null)
   const {width=W,height=H,portrait=false}=game.menu??{}
+  game.settings=showSettings?settingsLayout(width,height,game.touch):null
+  game.items=game.settings?.items??game.menu?.items??(game.mode==='pause'?pauseItems:null)
   canvas.parentElement.classList.toggle('portrait-menu',portrait)
   if(canvas.width!==width)canvas.width=width
   if(canvas.height!==height)canvas.height=height
@@ -119,7 +142,7 @@ function sync(keepKeys=false){
   const items=game.items
   function add(id,x,y,w,h,desc,locked=false){
     if(['sound','full','pause'].includes(id))x+=canvas.width-480
-    else if(!['next','interact','read','dismiss'].includes(id)&&!game.menu){
+    else if(!['next','interact','read','dismiss'].includes(id)&&!game.menu&&!game.settings){
       x+=(W-480)/2+(game.mode==='win'?winOffset:0)
       y+=(H-270)/2
     }
@@ -161,8 +184,11 @@ function sync(keepKeys=false){
   if(items){
     game.selection=items[0].id
     // Let a tap land in the gap beside a compact button on touchscreens.
-    const padY=game.menu&&game.touch?4:0
-    for(const item of items)add(item.id,item.x,item.top-padY,item.w,item.h+2*padY,item.text,item.locked)
+    const padY=game.touch?(game.menu?4:2):0
+    for(const item of items){
+      if(item.slider)addSlider(item)
+      else add(item.id,item.x,item.top-padY,item.w,item.h+2*padY,item.text,item.locked)
+    }
     if(game.mode==='exit')return
   }else if(game.mode==='win'){
     add('resume',172,153,136,25,'Repetir')
@@ -185,6 +211,11 @@ addEventListener('resize',()=>{
 function action(id){
   if(game.items?.some(item=>item.id===id&&item.locked))return
   unlock()
+  if(id==='settings'||id==='back'){
+    sync(false,id==='settings')
+    if(id==='back')game.selection='settings'
+    return
+  }
   if(id==='interact'){
     if(game.mode!=='play'||game.story||game.reading)return
     const reading=openEncounter(game.p)
@@ -286,6 +317,33 @@ const admin=setupAdmin(({fly,destination})=>{
 })
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return
+  if(game.settings){
+    const row=game.items.find(item=>item.id===game.selection)
+    const key=e.code
+    if(key==='Escape'||key==='KeyP'){
+      e.preventDefault()
+      if(!e.repeat)action('back')
+      return
+    }
+    if(key==='F2')return
+    if(row?.slider&&e.target.tagName!=='BUTTON'){
+      if(key==='Enter'||key==='Space'){
+        e.preventDefault()
+        if(!e.repeat)action('back')
+        return
+      }
+      const step=e.shiftKey?1:5
+      const value=levels[row.id]
+      const positions={ArrowLeft:value-step,KeyA:value-step,ArrowRight:value+step,KeyD:value+step,Home:0,End:100}
+      if(key in positions){
+        e.preventDefault()
+        row.input.value=positions[key]
+        row.input.oninput()
+        if(!e.repeat)row.input.onchange()
+        return
+      }
+    }
+  }
   if(e.code==='F2'){
     e.preventDefault()
     if(!e.repeat)admin.toggle()
@@ -412,7 +470,11 @@ function event(id){
   }
 }
 function update(){
-  if(game.mode==='pause'||game.mode==='exit'||admin.open)return
+  if(game.mode==='exit'||admin.open)return
+  if(game.mode==='pause'){
+    if(game.settings)listen(game,time)
+    return
+  }
   time+=DT
   listen(game,time)
   if(game.mode==='home'&&game.audioPending!==waitingForAudio())updateSpeaker()
@@ -527,7 +589,7 @@ function draw(){
     renderUI(screen,game,time,buttons,hover)
     const {entered=-1,fadeOut=0}=game.story
     const age=time-entered
-    if(age<fadeOut+.58){
+    if(age<fadeOut+.58&&game.mode!=='pause'){
       if(age<fadeOut)screen.drawImage(opening.canvas,0,0)
       screen.globalAlpha=age<fadeOut?smooth(age/fadeOut):1-smooth((age-fadeOut)/.58)
       box(screen,'#100e21',0,0,W,H)

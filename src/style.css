@@ -40,6 +40,10 @@ canvas:not([hidden]) { display:block; image-rendering:pixelated; width:100%; hei
 button { cursor:pointer; padding:0; border:0; color:transparent; background:transparent; position:absolute }
 button:focus-visible { outline:3px solid #fff4bf; outline-offset:3px }
 button:disabled { cursor:default }
+/* The canvas paints the track and thumb. Keep native drag, touch and accessibility. */
+#actions input[type=range] { position:absolute; margin:0; padding:0; opacity:0; cursor:pointer; appearance:none }
+#actions input[type=range]::-webkit-slider-thumb { appearance:none; width:1px; height:100% }
+#actions input[type=range]::-moz-range-thumb { border:0; width:1px }
 #touch { position:absolute; bottom:max(10px,env(safe-area-inset-bottom)); width:100%; padding:0 4%; pointer-events:none }
 #touch button { position:static; pointer-events:auto; background:#15132ac9; color:#ffe7a4; border:2px solid #facc83; border-radius:6px; font:bold 17px monospace; box-shadow:0 4px #18152a; height:clamp(44px,11vh,68px); width:clamp(54px,15vw,94px) }
 #touch button:last-child { float:right; width:clamp(92px,22vw,140px) }

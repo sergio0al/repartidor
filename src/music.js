@@ -95,7 +95,7 @@ export function orchestra(ctx,output){
   const conduct=sequencer((note,delay)=>{
     if(level)play(note,ctx.currentTime+delay)
   })
-  return (game,time,room)=>{
+  return (game,time,room,previewTime=0)=>{
     const score=musicFor(game)
     const next=score===menuScore?balcony:score===coronationScore?ending:climb
     if(active!==next){
@@ -116,11 +116,12 @@ export function orchestra(ctx,output){
     }
     const bridge=game.mode==='vista'||game.mode==='title'
     const elapsed=bridge?game.titleAge:active===ending?time-game.arrival:null
-    conduct(score,time,elapsed)
+    conduct(score,time+previewTime,elapsed)
   }
 }
 
-export function musicFor({mode,story}){
+export function musicFor({mode,story,settings}){
+  if(mode==='pause'&&settings)mode='play'
   if(mode==='home')return menuScore
   if(mode==='celebrate'||mode==='win')return coronationScore
   if(story)return story.phase==='sit'||story.phase==='leave'?farewell:crypt

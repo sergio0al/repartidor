@@ -20,7 +20,7 @@ const glyphs={
  '6':'0e10101e11110e','7':'1f010204080808','8':'0e11110e11110e','9':'0e11110f01010e',
  ':':'00040400040400','-':'0000001f000000','/':'01010204081010','?':'0e110102040004',
  '¿':'0400040810110e','←':'0004081f080400',',':'00000000000408','.':'00000000000404','+':'0004041f040400','→':'0004021f020400',
- '«':'00050a140a0500','»':'00140a050a1400'
+ '«':'00050a140a0500','»':'00140a050a1400','%':'19190204081313'
 }
 export function label(c,str,x,y,col='#fff6d5',size=1,center=true,shadow=true){
   if(center)x-=Math.floor((str.length*6-1)*size/2)
@@ -124,7 +124,7 @@ export function panel(c,x,y,w,h,fill='#1d1934',rim='#ffe29a'){
 }
 // Keep the menu at its own pixel resolution so smaller lettering isn't
 // resampled twice. Its screen area and the pointer targets share a scale.
-const pauseScale=matchMedia('(pointer:coarse)').matches ? .68 : .58
+const pauseScale=matchMedia('(pointer:coarse)').matches ? .92 : .58
 const pauseLayer=document.createElement('canvas').getContext('2d')
 pauseLayer.canvas.width=480
 pauseLayer.canvas.height=270
@@ -136,9 +136,10 @@ Object.assign(pauseLayer.canvas.style,{
 })
 document.querySelector('#world').after(pauseLayer.canvas)
 export const pauseItems=[
-  {id:'resume',text:'Seguir',y:119},
-  {id:'reset',text:'Reiniciar',y:154},
-  {id:'menu',text:'Menú principal',y:189}
+  {id:'resume',text:'Seguir',y:107},
+  {id:'reset',text:'Reiniciar',y:142},
+  {id:'settings',text:'Ajustes',y:177},
+  {id:'menu',text:'Menú principal',y:212}
 ].map(item=>({...item,x:240-99*pauseScale,top:135+(item.y-135)*pauseScale,
   w:198*pauseScale,h:28*pauseScale}))
 
@@ -173,8 +174,8 @@ function pauseMenu(screen,selection){
   shade.addColorStop(1,'#0e10286e')
   box(screen,shade,0,0,640,360)
   c.clearRect(0,0,480,270)
-  c.drawImage(pauseTitle,60,61)
-  crest(c,240,46)
+  c.drawImage(pauseTitle,60,49)
+  crest(c,240,34)
   for(const {id,text,y} of pauseItems){
     const active=selection===id
     if(active)ribbon(c,141,y,198,28)
@@ -303,6 +304,63 @@ function mainMenu(c,game,t){
     fineLabel(c,text.toUpperCase(),center,y+h/2-5,locked?'#c9bdd2':active?'#fff8d5':'#ffdf9a')
   }
 }
+const audioIcons={
+  music:['....#######','....#######','....#.....#','....#.....#','....#.....#','....#..####','....#.#####','.####.####.','#####......','####.......'],
+  effects:['........###','.......#w##','......#w##.','.....#w##..','#...#w##...','.#.#w##....','..###......','..##.#.....','.#....#....','##.........'],
+  ambient:['......###..','.....#...#.','.........#.','..#######..','...........','##########.','..........#','...####...#','.......#.#.','....###....']
+}
+function settingsPanel(c,game){
+  const {x,y,w,h,items}=game.settings
+  const mid=x+w/2
+  box(c,'#100d2685',0,0,c.canvas.width,c.canvas.height)
+  const fill=c.createLinearGradient(0,y,0,y+h)
+  fill.addColorStop(0,'#37203f')
+  fill.addColorStop(.45,'#211b37')
+  fill.addColorStop(1,'#14132b')
+  panel(c,x,y,w,h,fill,'#d79655')
+  box(c,'#ffec9b',x+6,y+1,w-12)
+  for(const side of [-1,1]){
+    const edge=mid+side*(w/2-5)
+    for(let i=0;i<6;i++){
+      box(c,'#ffdd8a',edge-side*i,y+9-i)
+      box(c,'#e1a259',edge-side*i,y+h-10+i)
+    }
+    const u=mid+side*57
+    box(c,'#b17151',u,y+25,side*52)
+    for(let i=-2;i<=2;i++)box(c,'#ffd479',u-2+Math.abs(i),y+25+i,5-2*Math.abs(i))
+  }
+  crest(c,mid,y)
+  label(c,'AJUSTES',mid,y+18,'#ffdf8a',2)
+  for(const item of items){
+    const {id,text,x:left,top,w:span,h:height}=item
+    const active=game.selection===id
+    if(!item.slider){
+      if(active)ribbon(c,left,top,span,height,true)
+      else panel(c,left,top,span,height,'#682039','#df9c61')
+      fineLabel(c,'VOLVER',mid,top+9,'#ffedbc')
+      continue
+    }
+    const value=game.levels[id],ink=active?'#ffe697':'#dda762'
+    const line=top+height/2,knob=left+Math.round(span*value/100)
+    const size=height>30?2:1,baseline=top-(size===2?14:11)
+    if(active)panel(c,left-14,top-19,span+28,height+21,'#3f2744','#92505a')
+    sprite(c,left-3,top-13,audioIcons[id],{'#':ink,w:'#fff9cf'})
+    label(c,text.toUpperCase(),left+16,baseline,active?'#fff5ce':'#ede1ce',size,false)
+    const percent=value+'%'
+    label(c,percent,left+span-percent.length*6*size,baseline,ink,size,false)
+    panel(c,left-4,line-4,span+8,8,'#100f26',active?'#bd835f':'#694a60')
+    box(c,'#a82443',left,line-2,knob-left,4)
+    box(c,'#ff9348',left,line-2,knob-left)
+    for(let i=1;i<10;i++)box(c,'#171124a6',left+span*i/10,line-2,1,4)
+    for(let i=-7;i<=7;i++){
+      const r=7-Math.abs(i)
+      box(c,'#140f29',knob-r,line+i,2*r+1)
+      if(r>0)box(c,ink,knob-r+1,line+i,2*r-1)
+      if(r>2)box(c,active?'#ed4250':'#962845',knob-r+3,line+i,2*r-5)
+    }
+    box(c,'#fff6bb',knob-1,line-2,2,2)
+  }
+}
 function wakeHint(c,{touch,waiting}){
   const age=waiting-6
   c.save()
@@ -325,7 +383,7 @@ function wakeHint(c,{touch,waiting}){
 export function renderUI(c,game,t,buttons,hover){
   const {p,mode,muted,record}=game
   const {width,height}=c.canvas
-  pauseLayer.canvas.hidden=mode!=='pause'
+  pauseLayer.canvas.hidden=mode!=='pause'||!!game.settings
   if(mode==='cell'){
     if(game.waiting>6)wakeHint(c,game)
     return
@@ -344,7 +402,9 @@ export function renderUI(c,game,t,buttons,hover){
     }
     label(c,txt,x+w/2+(primary?5:0),y+(primary?5:6),hot?'#ffffff':'#fff4c4',primary?2:1)
   }
-  if(mode==='home'||mode==='exit'){
+  if(game.settings){
+    settingsPanel(c,game)
+  }else if(mode==='home'||mode==='exit'){
     mainMenu(c,game,t)
   }else if(mode==='title'||mode==='vista'||mode==='intro'){
     c.save()
@@ -386,9 +446,9 @@ export function renderUI(c,game,t,buttons,hover){
   }
   for(const {id,x,y} of buttons){
     if(!icons[id])continue
-    if(id==='sound'&&game.audioPending){
+    if(id==='sound'&&(game.audioPending||(game.settings&&muted))){
       panel(c,x-110,y,108,20,'#1c1936d9','#d99e61')
-      label(c,'ESCUCHAR MÚSICA',x-56,y+7,'#ffecab')
+      label(c,muted?'ACTIVAR SONIDO':'ESCUCHAR MÚSICA',x-56,y+7,'#ffecab')
     }
     panel(c,x,y,21,20,hover===id?'#4c436b':'#1c1936d9')
     sprite(c,x+5,y+5,icons[id==='sound'&&muted?'mute':id],{'#':'#fff0c1'})

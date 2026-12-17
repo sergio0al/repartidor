@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {flags,teleport,RESPAWN_TIME,RETURN_LAND} from './climb.js'
 import {gallop,dismount} from './gallop.js'
-import {lookout,menuLayout,moveSelection} from './menu.js'
+import {lookout,menuLayout,settingsLayout,moveSelection} from './menu.js'
+import {clampLevel,createChannels,readLevels} from './volume.js'
 import {footfall,surroundings} from './acoustics.js'
 import {surface} from './surfaces.js'
 import {encounters,nearby,openEncounter} from './encounters.js'
@@ -108,16 +109,44 @@ test('La corona cae con la campana y el tema continúa al pulsar Jugar sin repet
   assert.deepEqual(times(ascent.events[0]),[ms(impact),ms(impact+ascent.duration)])
   assert.equal(notes.filter(n=>n.at<impact+ascent.duration-.001).length,dawn.events.length+ascent.events.length)
 })
-test('El menú mantiene sus cinco opciones y el teclado salta los modos bloqueados',()=>{
+test('El menú incluye ajustes y el teclado salta los modos bloqueados',()=>{
   const {items}=menuLayout(1280,720)
   assert.deepEqual(items.map(item=>item.text),[
-    'Comenzar partida','Modo fantasma','Crear sala','Clasificaciones','Salir del juego'
+    'Comenzar partida','Modo fantasma','Crear sala','Clasificaciones','Ajustes','Salir del juego'
   ])
   assert.deepEqual(items.filter(item=>item.locked).map(item=>item.id),['ghost','room','ranking'])
-  for(const dir of [-1,1]){
-    assert.equal(moveSelection(items,'start',dir),'exit')
-    assert.equal(moveSelection(items,'exit',dir),'start')
-    assert.equal(moveSelection(menuLayout(1280,720,true).items,'menu',dir),'menu')
+  for(const [from,to] of [['start','settings'],['settings','exit'],['exit','start']]){
+    assert.equal(moveSelection(items,from,1),to)
+    assert.equal(moveSelection(items,to,-1),from)
+  }
+  assert.equal(moveSelection(menuLayout(1280,720,true).items,'menu',1),'menu')
+})
+test('Los tres volúmenes conservan el cero y usan salidas distintas antes del silencio general',()=>{
+  assert.deepEqual(readLevels(()=>null),{music:100,effects:100,ambient:100})
+  const saved={music:'0',effects:'43',ambient:'200'}
+  const levels=readLevels(id=>saved[id])
+  assert.deepEqual(levels,{music:0,effects:43,ambient:100})
+  assert.equal(clampLevel(-2),0)
+  const ctx={createGain:()=>({gain:{},connect(node){this.output=node}})}
+  const master={}
+  const buses=createChannels(ctx,master,levels)
+  assert.equal(new Set(Object.values(buses)).size,3)
+  for(const bus of Object.values(buses))assert.equal(bus.output,master)
+  assert.deepEqual(Object.values(buses).map(bus=>bus.gain.value),[0,.43,1])
+  assert.equal(musicFor({mode:'pause',settings:true}),ascent)
+  assert.equal(musicFor({mode:'pause',settings:true,story:{phase:'talk'}}),crypt)
+})
+test('Las barras de ajustes y Volver caben en la pausa y en el menú vertical y horizontal',()=>{
+  for(const [width,height,touch] of [[640,360,false],[640,360,true],[400,500,true],[400,900,true]]){
+    const {x,y,w,h,items}=settingsLayout(width,height,touch)
+    assert.ok(x>0&&y>20&&x+w<width&&y+h<height)
+    assert.deepEqual(items.map(item=>item.id),['music','effects','ambient','back'])
+    let bottom=y
+    for(const item of items){
+      assert.ok(item.top>bottom&&item.x>x&&item.x+item.w<x+w)
+      bottom=item.top+item.h
+    }
+    assert.ok(bottom<y+h)
   }
 })
 test('Los botones del menú caben en horizontal y vertical sin solaparse',()=>{

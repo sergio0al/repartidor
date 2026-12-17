@@ -1,7 +1,18 @@
 import {createWorldSound} from './worldSound.js'
 import {orchestra} from './music.js'
+import {clampLevel,createChannels,readLevels} from './volume.js'
+import {DT} from './climb.js'
 
-let context, channel, silent=false, environment, music
+let context, channel, buses, silent=false, environment, music, previewTime=0
+export const levels=readLevels(id=>{
+  try{return localStorage.getItem('cima-volume-'+id)}catch{return null}
+})
+export function setVolume(id,value){
+  const level=clampLevel(value)
+  levels[id]=level
+  if(buses)buses[id].gain.setTargetAtTime(level/100,context.currentTime,.015)
+  try{localStorage.setItem('cima-volume-'+id,String(level))}catch{}
+}
 export function unlock(){
   if(!window.AudioContext)return
   if(!context){
@@ -9,6 +20,7 @@ export function unlock(){
     channel=context.createGain()
     channel.gain.value=silent?0:1
     channel.connect(context.destination)
+    buses=createChannels(context,channel,levels)
   }
   if(context.state==='suspended')context.resume().catch(()=>{})
 }
@@ -17,9 +29,11 @@ export function waitingForAudio(){
 }
 export function listen(game,time){
   if(!context||silent||context.state!=='running')return
-  environment??=createWorldSound(context,channel)
-  music??=orchestra(context,channel)
-  music(game,time,environment(game,time))
+  environment??=createWorldSound(context,buses)
+  music??=orchestra(context,buses.music)
+  // Only the music clock advances while auditioning the paused scene.
+  if(game.mode==='pause')previewTime+=DT
+  music(game,time,environment(game,time),previewTime)
 }
 function note(f,length,volume,delay=0,wave='sine',end=f,hold=0){
   const o=context.createOscillator(), v=context.createGain(), a=context.currentTime+delay
@@ -30,12 +44,12 @@ function note(f,length,volume,delay=0,wave='sine',end=f,hold=0){
   v.gain.exponentialRampToValueAtTime(volume,a+.015)
   if(hold)v.gain.setValueAtTime(volume,a+.015+hold)
   v.gain.exponentialRampToValueAtTime(.0001,a+length)
-  o.connect(v).connect(channel)
+  o.connect(v).connect(buses.effects)
   o.start(a)
   o.stop(a+length)
 }
 export function audio(game){
-  silent=game.muted||game.mode==='pause'||game.mode==='exit'||game.consoleOpen||document.hidden
+  silent=game.muted||(game.mode==='pause'&&!game.settings)||game.mode==='exit'||game.consoleOpen||document.hidden
   if(!silent&&game.mode==='home'&&!context)unlock()
   if(!context)return
   channel.gain.setTargetAtTime(silent?0:1,context.currentTime,.015)
