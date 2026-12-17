@@ -1,4 +1,4 @@
-import {crypt,farewell,dawn,ascent,coronationBeat,coronationScore} from './score.js'
+import {menuScore,descent,crypt,farewell,dawn,ascent,coronationBeat,coronationScore} from './score.js'
 
 // Harmonic amplitudes for the bowed, plucked and wind voices.
 const timbres={
@@ -35,8 +35,7 @@ export function orchestra(ctx,output){
     const harmonics=new Float32Array([0,...partials])
     waves[name]=ctx.createPeriodicWave(new Float32Array(harmonics.length),harmonics)
   }
-  // The landing can interrupt any chord. Give the two parts separate
-  // faders but keep the same stereo positions and reverberation.
+  // Fade each scene independently while its notes ring in the same hall.
   function group(){
     const bus=ctx.createGain(),seats={}
     bus.connect(volume)
@@ -49,8 +48,8 @@ export function orchestra(ctx,output){
     }
     return {gain:bus.gain,seats}
   }
-  const climb=group(),ending=group()
-  let active=climb
+  const balcony=group(),climb=group(),ending=group()
+  let active
   function play({voice,key,level,length},at){
     const frequency=440*2**((key-69)/12)
     function part(ratio,strength,attack,hold,release,cents=0){
@@ -98,11 +97,16 @@ export function orchestra(ctx,output){
   })
   return (game,time,room)=>{
     const score=musicFor(game)
-    const next=score===coronationScore?ending:climb
+    const next=score===menuScore?balcony:score===coronationScore?ending:climb
     if(active!==next){
-      active.gain.setTargetAtTime(0,ctx.currentTime,.22)
+      const leavingMenu=active===balcony
+      const now=ctx.currentTime
+      if(active)active.gain.setTargetAtTime(0,now,leavingMenu ? .56 : .22)
       active=next
-      active.gain.setValueAtTime(1,ctx.currentTime)
+      if(leavingMenu||active===balcony){
+        active.gain.setValueAtTime(0,now)
+        active.gain.setTargetAtTime(1,now,leavingMenu ? .44 : .22)
+      }else active.gain.setValueAtTime(1,now)
     }
     const reading=game.reading||game.story?.phase==='talk'
     const mix=!score||room==='shrine'?0:reading ? .24 : 1
@@ -117,6 +121,7 @@ export function orchestra(ctx,output){
 }
 
 export function musicFor({mode,story}){
+  if(mode==='home')return menuScore
   if(mode==='celebrate'||mode==='win')return coronationScore
   if(story)return story.phase==='sit'||story.phase==='leave'?farewell:crypt
   return ['vista','title','intro','play'].includes(mode)?ascent:null
@@ -125,15 +130,17 @@ export function musicFor({mode,story}){
 // Keep one continuous clock from the first view of the bridge through
 // the climb. Starting the game midway through a phrase never cuts it off.
 export function sequencer(schedule){
-  let section,origin,barStart,index,leadIn
+  let section,origin,barStart,index,leadIn,prelude
   return (score,time,elapsed)=>{
     // A second visit to the summit may start while the results are up.
     const replay=score===coronationScore&&time-elapsed>origin+.001
     if(section!==score||replay){
-      section=score
       const bridge=score===ascent&&elapsed!=null
+      const entering=score===crypt&&(section===menuScore||!section)
+      prelude=bridge?dawn.events:entering?descent:[]
+      section=score
       origin=time-(elapsed??0)
-      leadIn=bridge?0:dawn.events.length
+      leadIn=0
       barStart=bridge?coronationBeat:0
       index=0
     }
@@ -144,8 +151,8 @@ export function sequencer(schedule){
     const queue=(event,due)=>{
       if(due>=age-.09)schedule(event,Math.max(0,due-age))
     }
-    while(leadIn<dawn.events.length&&dawn.events[leadIn].at<=age+.11){
-      const event=dawn.events[leadIn++]
+    while(leadIn<prelude.length&&prelude[leadIn].at<=age+.11){
+      const event=prelude[leadIn++]
       queue(event,event.at)
     }
     while(index<score.events.length&&barStart+score.events[index].at<=age+.11){

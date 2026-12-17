@@ -8,7 +8,7 @@ import {surface} from './surfaces.js'
 import {encounters,nearby,openEncounter} from './encounters.js'
 import {speak,nextPage,pageComplete} from './dialogue.js'
 import {musicFor,sequencer} from './music.js'
-import {ascent,crypt,farewell,dawn,coronationBeat,titleDelay,coronationScore} from './score.js'
+import {menuScore,descent,ascent,crypt,farewell,dawn,coronationBeat,titleDelay,coronationScore} from './score.js'
 import {ceremony} from './ceremony.js'
 import {command} from './admin.js'
 import {hands,mesh} from './clockwork.js'
@@ -18,9 +18,10 @@ import {newRun,discover,step,platforms,summit,meters,DT,CHARGE,leftAt,missing,BR
 test('La despedida sigue al anciano y la partitura de la cima continúa en los resultados',()=>{
   for(const phase of ['rise','climb','talk'])assert.equal(musicFor({mode:'play',story:{phase}}),crypt)
   for(const phase of ['sit','leave'])assert.equal(musicFor({mode:'play',story:{phase}}),farewell)
-  assert.equal(musicFor({mode:'home'}),null)
+  assert.equal(musicFor({mode:'home'}),menuScore)
+  assert.equal(musicFor({mode:'exit'}),null)
   for(const mode of ['celebrate','win'])assert.equal(musicFor({mode}),coronationScore)
-  for(const {events,duration} of [crypt,farewell,dawn,ascent,coronationScore]){
+  for(const {events,duration} of [menuScore,crypt,farewell,dawn,ascent,coronationScore]){
     let previous=0
     for(const {at,key,length,level} of events){
       assert.ok(at>=previous&&at<(duration??Infinity))
@@ -28,6 +29,32 @@ test('La despedida sigue al anciano y la partitura de la cima continúa en los r
       assert.ok(length>0&&level>0)
       previous=at
     }
+  }
+})
+test('El menú toca la melodía principal más despacio y vuelve al primer compás',()=>{
+  const solo=menuScore.events.filter(n=>n.voice==='harp'&&n.key>=67).slice(0,4)
+  const theme=ascent.events.filter(n=>n.voice==='flute').slice(0,4)
+  assert.deepEqual(solo.map(n=>n.key),theme.map(n=>n.key))
+  assert.ok(solo.at(-1).at>theme.at(-1).at)
+  const heard=[]
+  const play=sequencer(note=>heard.push(note))
+  for(let t=0;t<menuScore.duration+.1;t+=DT)play(menuScore,t)
+  assert.deepEqual(heard.slice(0,menuScore.events.length),menuScore.events)
+  assert.equal(heard[menuScore.events.length],menuScore.events[0])
+})
+test('Comenzar enlaza el menú con la celda una sola vez, incluso al despertar de inmediato',()=>{
+  for(const start of [0,.15,9.37,menuScore.duration+2]){
+    const heard=[]
+    const play=sequencer(note=>heard.push(note))
+    for(let t=0;t<start;t+=DT)play(menuScore,t)
+    heard.length=0
+    for(let age=0;age<7;age+=DT){
+      const mode=age<.5?'cell':'play'
+      play(musicFor({mode,story:{phase:age<2?'rise':'climb'}}),start+age)
+    }
+    assert.deepEqual(heard.filter(n=>descent.includes(n)),descent)
+    assert.equal(heard.filter(n=>n===crypt.events[0]).length,1)
+    assert.ok(!heard.some(n=>menuScore.events.includes(n)))
   }
 })
 test('La coronación recupera la melodía del título y sigue el aterrizaje desde cualquier compás',()=>{

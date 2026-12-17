@@ -386,6 +386,10 @@ export function renderUI(c,game,t,buttons,hover){
   }
   for(const {id,x,y} of buttons){
     if(!icons[id])continue
+    if(id==='sound'&&game.audioPending){
+      panel(c,x-110,y,108,20,'#1c1936d9','#d99e61')
+      label(c,'ESCUCHAR MÚSICA',x-56,y+7,'#ffecab')
+    }
     panel(c,x,y,21,20,hover===id?'#4c436b':'#1c1936d9')
     sprite(c,x+5,y+5,icons[id==='sound'&&muted?'mute':id],{'#':'#fff0c1'})
   }

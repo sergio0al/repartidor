@@ -85,6 +85,40 @@ function arrange(){
 }
 export const ascent=arrange()
 
+// On the balcony the same 6/8 melody has room to breathe. The harp
+// introduces it alone, the flute replies, then the lower strings take over.
+const balconyPulse=.375
+const balconyPhrases=[0,1,2,3,4,5,6,7,8,9,10,11,24,25,30,31]
+function arrangeMenu(){
+  const events=[]
+  for(const [i,index] of balconyPhrases.entries()){
+    const [name,melody]=phrases[index],chord=harmony[name]
+    const section=Math.floor(i/4)
+    const solo=['harp','flute','viola','harp'][section]
+    const notes=[
+      ['strings',0,chord[0],12,.027],
+      ['strings',1,chord[2],10,.017],
+      ['harp',0,chord[1],11,.032],
+      ['harp',3,chord[3],9,.024],
+      ['harp',6,chord[2],10,.029]
+    ]
+    if(section===1||section===2)notes.push(['harp',8,chord[4],8,.019])
+    if(i===2||i===12)notes.push(['glass',.15,chord[4]+12,13,.012])
+    if(section===3)notes.push(['viola',1,chord[3],8,.019])
+    for(const [beat,key,length] of melody){
+      const pluck=solo==='harp'
+      notes.push([solo,beat,key,pluck?11:length,pluck ? .044 : .031])
+    }
+    events.push(...cue(notes,i*12*balconyPulse,balconyPulse))
+  }
+  return {events,duration:balconyPhrases.length*12*balconyPulse}
+}
+export const menuScore=arrangeMenu()
+
+// A final, lower answer spans the first E minor chord in the cell.
+export const descent=cue(promise.map(([beat,key,length],i)=>
+  ['viola',beat,key-12,length,.032-i*.004]))
+
 // The farewell starts when the elder sits down. The bridge starts a new
 // measure at the cut to daylight, regardless of how long the player read.
 function cue(notes,start=0,step=pulse){

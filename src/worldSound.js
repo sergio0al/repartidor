@@ -74,9 +74,9 @@ export function createWorldSound(ctx,output){
     else if(!soft)tone(f*3.1,.063,.017,f*2.9,.016)
     if(!zone.birds)rustle(freq*.62,.155,gain*.19,.07)
   }
-  function birds(){
+  function birds(onBalcony){
     const f=random(1560,2550)
-    const v=random(.012,.025)
+    const v=random(.012,.025)*(onBalcony ? .33 : 1)
     tone(f,.146,v,f*1.57,0,.048)
     tone(f*1.4,.102,v*.8,f*.87,.122,.025)
     if(Math.random()<.75){
@@ -84,10 +84,10 @@ export function createWorldSound(ctx,output){
       tone(f*1.35,.174,v*.62,f*.77,.415,.04)
     }
   }
-  function detail(){
+  function detail(onBalcony){
     if(zone.birds){
-      birds()
-      return random(2.7,7.2)
+      birds(onBalcony)
+      return onBalcony?random(9,16):random(2.7,7.2)
     }
     switch(zone.kind){
       case 'dungeon':case 'cistern':{
@@ -148,11 +148,11 @@ export function createWorldSound(ctx,output){
         if(room)room.gain.setTargetAtTime(0,ctx.currentTime,.09)
         room=ctx.createGain()
         room.connect(output)
-        detailAt=time+random(.32,1.24)
+        detailAt=time+(mode==='home'?random(4,7):random(.32,1.24))
         beat=-1
       }
       zone=place
-      const hush=story?.phase==='talk'||game.reading ? .37 : mode==='home' ? .52 : 1
+      const hush=story?.phase==='talk'||game.reading ? .37 : mode==='home' ? .22 : 1
       const gust=.31*Math.sin(time*.91)+.19*Math.sin(time*1.79)
       air(idle?0:zone.wind*hush*.094*(1+gust),1+gust*.48)
       vault(idle||zone.birds?0:.091,1+.12*Math.sin(time*.69))
@@ -166,7 +166,7 @@ export function createWorldSound(ctx,output){
     }
     oldWalk=p.walk
     oldX=p.x
-    if(time>=detailAt&&story?.phase!=='talk'&&!game.reading)detailAt=time+detail()
+    if(time>=detailAt&&story?.phase!=='talk'&&!game.reading)detailAt=time+detail(mode==='home')
     return zone.kind
   }
 }

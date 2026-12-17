@@ -19,7 +19,7 @@ import {renderUI,crown,pauseItems,playButton,winOffset,dialogueBox,journalBox} f
 import {titleDelay} from './score.js'
 import {menuLayout,moveSelection} from './menu.js'
 import {balcony} from './balcony.js'
-import {unlock,effect,audio,listen} from './sound.js'
+import {unlock,effect,audio,listen,waitingForAudio} from './sound.js'
 
 const canvas=document.querySelector('canvas'), screen=canvas.getContext('2d',{alpha:false})
 const opening=document.createElement('canvas').getContext('2d')
@@ -45,10 +45,22 @@ function save(key,value){
 const game={mode:'home',waiting:0,story:null,p:newRun(),muted:!!read('mute'),record:read('peak-v2'),touch:matchMedia('(pointer:coarse)').matches}
 
 const keys=new Set(), particles=[]
-let promptButton,aside=0
+let promptButton,speakerButton,aside=0
 let buttons=[], hover='',cam=0, time=0, acc=0, last=performance.now()
 function bounds(btn,x,y,w,h){
   Object.assign(btn.style,{left:x*100/canvas.width+'%',top:y*100/canvas.height+'%',width:w*100/canvas.width+'%',height:h*100/canvas.height+'%'})
+}
+// In a fresh tab sound may need a gesture. Expand the existing speaker
+// target until playback starts, without changing the saved mute setting.
+function updateSpeaker(){
+  if(!speakerButton)return
+  const pending=game.mode==='home'&&waitingForAudio()
+  game.audioPending=pending
+  const {x,y}=buttons.find(b=>b.id==='sound')
+  const extra=pending?110:0
+  bounds(speakerButton,x-extra,y,21+extra,20)
+  speakerButton.ariaLabel=speakerButton.title=pending?'Escuchar música':game.muted?'Activar sonido (M)':'Silenciar (M)'
+  speakerButton.onclick=pending?unlock:()=>action('sound')
 }
 // Move just this target as the camera settles. Rebuilding the controls
 // here would release the player's keys as soon as they walked past.
@@ -90,6 +102,8 @@ function sync(keepKeys=false){
   }
   actions.replaceChildren()
   promptButton=null
+  speakerButton=null
+  game.audioPending=false
   game.prompt=null
   pad.hidden=!(game.touch&&game.mode==='play'&&!game.reading&&(!game.story||game.story.phase==='climb'))
   audio(game)
@@ -155,9 +169,13 @@ function sync(keepKeys=false){
     add('menu',172,187,136,18,'Menú principal')
   }
   const right=game.mode==='play'?425:451
-  add('sound',right-26,8,21,20,game.muted?'Activar sonido (M)':'Silenciar (M)')
+  speakerButton=add('sound',right-26,8,21,20,'Sonido')
+  updateSpeaker()
   if(document.fullscreenEnabled)add('full',right,8,21,20,'Pantalla completa (F)')
 }
+canvas.addEventListener('click',()=>{
+  if(game.mode==='home'&&!game.muted)unlock()
+})
 addEventListener('resize',()=>{
   if(!game.menu)return
   const selected=game.selection
@@ -192,12 +210,9 @@ function action(id){
   if(id==='sound'){
     game.muted=!game.muted
     save('mute',+game.muted)
-    const el=actions.children[buttons.findIndex(b=>b.id==='sound')]
-    if(el){
-      el.ariaLabel=el.title=game.muted?'Activar sonido (M)':'Silenciar (M)'
-      el.blur()
-    }
     audio(game)
+    updateSpeaker()
+    speakerButton?.blur()
     return
   }
   if(id==='full'){
@@ -215,7 +230,16 @@ function action(id){
     return
   }
   if(id==='start'){
+    // Keep the last balcony frame for a short fade through shadow.
+    // A portrait menu changes aspect ratio, so only fade in the cell there.
+    if(!game.menu.portrait){
+      game.audioPending=false
+      draw()
+      opening.drawImage(canvas,0,0)
+    }
     game.story=dungeon()
+    game.story.entered=time
+    game.story.fadeOut=game.menu.portrait?0:.32
     game.waiting=0
     game.mode='cell'
   }else if(id==='wake'){
@@ -282,6 +306,7 @@ addEventListener('keydown',e=>{
   const items=game.items
   if(items&&['ArrowUp','ArrowDown','KeyW','KeyS'].includes(key)){
     e.preventDefault()
+    if(game.audioPending)unlock()
     const dir=key==='ArrowUp'||key==='KeyW'?-1:1
     document.activeElement?.blur()
     game.selection=moveSelection(items,game.selection,dir)
@@ -390,6 +415,7 @@ function update(){
   if(game.mode==='pause'||game.mode==='exit'||admin.open)return
   time+=DT
   listen(game,time)
+  if(game.mode==='home'&&game.audioPending!==waitingForAudio())updateSpeaker()
   if(game.mode==='cell'){game.waiting+=DT;return}
   if(game.mode==='vista'||game.mode==='title'){
     game.titleAge+=DT
@@ -499,6 +525,14 @@ function draw(){
   if(game.story){
     dungeonView(screen,game.story,time,sky[0])
     renderUI(screen,game,time,buttons,hover)
+    const {entered=-1,fadeOut=0}=game.story
+    const age=time-entered
+    if(age<fadeOut+.58){
+      if(age<fadeOut)screen.drawImage(opening.canvas,0,0)
+      screen.globalAlpha=age<fadeOut?smooth(age/fadeOut):1-smooth((age-fadeOut)/.58)
+      box(screen,'#100e21',0,0,W,H)
+      screen.globalAlpha=1
+    }
     if(game.mode==='play'&&game.story.phase==='leave'){
       sunlight(smooth(1-(vistaX-game.story.p.x)/75))
     }

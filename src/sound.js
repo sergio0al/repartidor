@@ -10,7 +10,10 @@ export function unlock(){
     channel.gain.value=silent?0:1
     channel.connect(context.destination)
   }
-  if(context.state==='suspended')context.resume()
+  if(context.state==='suspended')context.resume().catch(()=>{})
+}
+export function waitingForAudio(){
+  return !silent&&context?.state==='suspended'
 }
 export function listen(game,time){
   if(!context||silent||context.state!=='running')return
@@ -33,6 +36,7 @@ function note(f,length,volume,delay=0,wave='sine',end=f,hold=0){
 }
 export function audio(game){
   silent=game.muted||game.mode==='pause'||game.mode==='exit'||game.consoleOpen||document.hidden
+  if(!silent&&game.mode==='home'&&!context)unlock()
   if(!context)return
   channel.gain.setTargetAtTime(silent?0:1,context.currentTime,.015)
 }
