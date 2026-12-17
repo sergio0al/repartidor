@@ -1,6 +1,23 @@
 import {newRun,DT,charging,launch,fall,RADIUS,wallSpeed} from './climb.js'
 
 export const oakX=1076,meetingX=oakX-90,vistaX=oakX+150
+// The title looks out from the bridge west of the first flag. The approach
+// is cinematic: the climb clock and the hero's actual spawn stay untouched.
+export const bridgeWidth=528,approachTime=3.35
+export function approach(p,age){
+  const turnTime=.62
+  const turn=Math.min(1,age/turnTime)
+  const u=Math.min(1,Math.max(0,(age-turnTime)/(approachTime-turnTime)))
+  // Ramp up to a steady run, slowing down over the last few stones.
+  const ramp=.13
+  const ease=t=>t*t/(2*ramp)
+  const travel=(u<ramp?ease(u):u>1-ramp?1-ramp-ease(1-u):u-ramp/2)/(1-ramp)
+  const center=240,from=center-bridgeWidth
+  const x=Math.round(from+(p.x-from)*travel)
+  const focus=Math.round(center+(p.x-center)*u*u*(3-2*u))
+  const walk=u>0&&u<1?(x-from)/94:0
+  return {pan:focus-x,actor:{...p,x,walk},turn}
+}
 export const stairs=[
   {x:0,y:420,end:152},
   {x:152,y:390,end:308},

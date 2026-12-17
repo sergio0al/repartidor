@@ -1,6 +1,7 @@
 import {drawTower} from './tower.js'
 import {balconyRails,hearthLight} from './rooms.js'
-import {dungeon,advance,progress,lines,vistaX} from './prologue.js'
+import {dungeon,advance,progress,lines,vistaX,approach,approachTime} from './prologue.js'
+import {drawBridge} from './bridge.js'
 import {homecoming,returnCamera} from './homecoming.js'
 import {dungeonView} from './dungeon.js'
 import {companions,nightLights} from './secrets.js'
@@ -36,7 +37,6 @@ function save(key,value){
 }
 const game={mode:'cell',waiting:0,story:dungeon(),p:newRun(),muted:!!read('mute'),record:read('peak-v2'),touch:matchMedia('(pointer:coarse)').matches}
 
-const INTRO_TIME=2.3
 const keys=new Set(), particles=[]
 let buttons=[], hover='',cam=0, time=0, acc=0, last=performance.now()
 function clearKeys(){
@@ -298,7 +298,7 @@ function update(){
     return
   }
   if(game.mode==='intro'){
-    if(time-game.opened>=INTRO_TIME){
+    if(time-game.opened>=approachTime){
       game.mode='play'
       game.hudStart=time
       sync(true)
@@ -393,7 +393,8 @@ function draw(){
   background(screen)
   const leaving=game.mode==='intro'
   const intro=leaving||game.mode==='vista'||game.mode==='title'
-  const progress=leaving?(time-game.opened)/INTRO_TIME:0
+  const age=leaving?time-game.opened:0
+  const crossing=intro?approach(game.p,age):null
   // Compose opaque pixel art at integer coordinates. Fractionally scaled
   // fillRects otherwise leave translucent seams between adjacent pixels.
   const returning=game.p.respawning>0
@@ -404,14 +405,14 @@ function draw(){
   c.save()
   const shock=game.p.down?Math.max(0,game.p.impact-.10):0
   const shake=Math.round(shock*16*Math.sin(shock*113))
-  c.translate(0,shake-Math.round(cam))
+  c.translate(crossing?.pan??0,shake-Math.round(cam))
+  if(crossing)drawBridge(c)
   gusts(c,cam,game.p.elapsed)
   nightLights(c,cam,game.p.elapsed)
   drawTower(c,Math.round(cam),game.p)
   hearthLight(c,cam,game.p.elapsed)
   for(const s of layers){
     if(s.y-cam>450||s.y+s.depth<cam-44)continue
-    c.globalAlpha=game.mode==='vista'&&s.id>2?smooth(game.titleAge/1.1):1
     if(pennants.has(s.id))pennant(c,s.x+5,s.y,time)
     else if(flags.includes(s)){
       banner(c,s.x+(s.id===0?56:Math.floor(s.w*.66)),s.y,time)
@@ -421,7 +422,7 @@ function draw(){
   }
   drawBirds(c,cam,game.p.elapsed)
   c.globalAlpha=1
-  if(intro)openingKnight(c,game.p,time,smooth((progress-.16)/.84))
+  if(crossing)openingKnight(c,crossing.actor,time,crossing.turn)
   else if(returning)homecoming(c,game.p,time)
   else if(ending)coronation(c,game.p,time,finaleAge,summit.x+summit.w/2,crown)
   else knight(c,game.p,time)
@@ -435,12 +436,13 @@ function draw(){
     }else box(c,'#ffeeb8',q.x,q.y,q.life>.16?2:1,1)
   }
   c.restore()
-  if(intro){
-    const pullback=smooth(progress)
+  if(crossing){
+    const pullback=smooth(age/approachTime)
     const extra=game.mode==='vista' ? .16*(1-smooth((game.titleAge-.7)/2.26)):0
     const zoom=1+(W/480-1)*(1-pullback)+extra
-    const y=Math.round((208*H/270-START)*(1-pullback)+START*(1-zoom))
-    screen.drawImage(c.canvas,-Math.round(extra*game.p.x),y,Math.round(W*zoom),Math.round(H*zoom))
+    const y=Math.round((H*.82-START)*(1-pullback)+START*(1-zoom))
+    const focus=crossing.pan+crossing.actor.x
+    screen.drawImage(c.canvas,-Math.round(extra*focus),y,Math.round(W*zoom),Math.round(H*zoom))
     c=screen
   }else if(returning){
     const {zoom,pivot}=returnCamera(game.p)

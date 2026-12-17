@@ -581,6 +581,27 @@ test('Cuatro saltos en la mazmorra, conversación y salida sin afectar al récor
   }
 })
 
+test('El título encuadra el puente y la cámara entrega el control en la primera bandera',async()=>{
+  const {approach,approachTime,bridgeWidth}=await import('./prologue.js')
+  const p=newRun()
+  let frame=approach(p,0)
+  assert.equal(frame.pan,bridgeWidth)
+  assert.ok(frame.pan>480) // Width visible at the title's initial zoom.
+  assert.equal(frame.actor.x+frame.pan,240)
+  for(let t=DT;t<approachTime;t+=DT){
+    const next=approach(p,t)
+    assert.ok(next.pan>=0&&next.pan<=frame.pan)
+    assert.ok(next.actor.x>=frame.actor.x&&next.actor.x<=p.x)
+    assert.equal(next.actor.y,START)
+    frame=next
+  }
+  const end=approach(p,approachTime)
+  assert.equal(end.pan,0)
+  assert.equal(end.turn,1)
+  assert.deepEqual(end.actor,p)
+  assert.deepEqual(p,newRun())
+})
+
 test('La reja exige un rebote y caer al agua permite repetir solo el último salto',async()=>{
   const {dungeon,progress,stairs}=await import('./prologue.js')
   const state=dungeon(),events=[]

@@ -30,7 +30,12 @@ const courts=[
   [608,727,3830,4117,1,'sky'],
   [24,617,4128,4462,2,'sky'],
   [497,636,4515,4884,1,'slit'],
-  [11,626,4939,5048,5,'shade'],
+  // Two open bays in the covered passage between cistern and archive.
+  [11,134,4939,5048,1,'shade'],
+  [134,257,4939,5048,1,'sky'],
+  [257,380,4939,5048,1,'shade'],
+  [380,503,4939,5048,1,'sky'],
+  [503,626,4939,5048,1,'shade'],
   [606,739,5060,5354,1,'sky'],
   [151,514,5387,5675,2,'sky'],
   [536,622,5418,5658,1,'slit'],
@@ -86,7 +91,7 @@ export function curtainWall(c,top,bottom,palette){
     const frost=mode==='frost',random=seed(left+crown)
     const tint=c.createLinearGradient(0,crown,0,sill)
     tint.addColorStop(0,open?'#191328ad':'#0d0e1cef')
-    tint.addColorStop(.52,mode==='sky'?'#22203736':open?'#271e3e83':'#1c1a31fa')
+    tint.addColorStop(.52,mode==='sky'?'#22203718':open?'#271e3e62':'#1c1a31fa')
     tint.addColorStop(1,open?'#1a142da8':'#0c0c1a')
     for(let i=0;i<width;i++){
       const u=Math.abs((i+.5)/r-1)

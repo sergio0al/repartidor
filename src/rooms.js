@@ -122,7 +122,7 @@ function chamber(c,room,p){
       b(k%7?p[4]:p[2],x+k,v-6,1,4)
       if(Math.abs(k)>=rad-3)continue
       c.clearRect(x+k,v,1,end-v)
-      b('#29204651',x+k,v,1,end-v)
+      b(mullions?'#2920463a':'#29204628',x+k,v,1,end-v)
       if(mullions&&k%14===0){
         b(ink,x+k,v,2,end-v)
         b(p[4],x+k,v,1,end-v)
@@ -132,6 +132,36 @@ function chamber(c,room,p){
       for(let j=y+Math.ceil(rad*1.35);j<end;j+=26)b(ink,x-rad+2,j,rad*2-4,2)
     }
     cornice(x-rad-3,end,rad*2+7)
+  }
+  // Two lancets sharing a central mullion under a small round light.
+  // Keep the tracery and the sill in the shadow plane behind the player.
+  function lancets(x,y,end){
+    window(x,y,49,end)
+    for(let i=-45;i<=45;i++){
+      const u=Math.abs(Math.abs(i)-22)/23
+      const v=y+40+Math.round(35*(1-Math.sqrt(1-u*u)))
+      b(ink,x+i,v-4,1,6)
+      b(p[3],x+i,v-3,1,2)
+    }
+    b(ink,x-3,y+63,7,end-y-63)
+    b(p[4],x-2,y+65,2,end-y-65)
+    // The transom also takes the brackets of the shelf by the organ.
+    b(dark,x-47,y+73,95,8)
+    b(p[3],x-46,y+74,93,3)
+    for(const dx of [-44,0,44])b(p[4],x+dx-1,y+75,3,3)
+    circle(x,y+40,13,13,ink,5)
+    circle(x+1,y+41,13,13,p[4],2)
+    for(let i=0;i<4;i++){
+      const a=i*Math.PI/2
+      circle(x+2+5*Math.sin(a),y+42+5*Math.cos(a),5,5,ink,2)
+    }
+  }
+  function oculus(x,y,r){
+    for(let i=-r;i<=r;i++){
+      const v=Math.floor(Math.sqrt(r*r-i*i))
+      c.clearRect(x+i,y-v,1,2*v)
+      b('#28164e4a',x+i,y-v,1,2*v)
+    }
   }
   function wall(){
     b(dark,0,0,w,h+4)
@@ -582,6 +612,13 @@ function chamber(c,room,p){
     }
     if(kind==='loggia')drapes()
   }else if(kind==='clock'){
+    // Let the sky silhouette the gear train on either side of the dial.
+    for(const x of [89,w-89])window(x,83,52,h-34)
+    for(const v of [99,245]){
+      b(dark,32,v-5,115,13)
+      b(p[3],34,v-4,111,3)
+      for(const x of [34,140])b(brass,x,v-2,4,4)
+    }
     for(const [x,y,r] of [[98,99,51],[m-23,173,68],[m+69,202,26],[88,245,65],[m+62,298,58]])wheel(x,y,r)
     dial(m+7,88,74)
     for(const x of [44,w-68]){
@@ -602,9 +639,10 @@ function chamber(c,room,p){
         b('#a2dde3',k,6,1,n+3)
       }
     }else{
+      for(const x of [90,w-90])lancets(x,54,h-53)
       pipeOrgan(m,ground)
       drapes()
-      for(const x of [90,w-90])chandelier(x,62)
+      for(const x of [156,w-156])chandelier(x,62)
     }
     b(brass,m-3,29,7,88)
     b(gold,m-24,59,49,6)
@@ -626,11 +664,7 @@ function chamber(c,room,p){
     chandelier(m,76)
   }else if(kind==='stars'){
     const cy=146,r=112
-    for(let i=-r;i<=r;i++){
-      const v=Math.floor(Math.sqrt(r*r-i*i))
-      c.clearRect(m+i,cy-v,1,2*v)
-      b('#28164e4a',m+i,cy-v,1,2*v)
-    }
+    oculus(m,cy,r)
     for(let i=0;i<8;i++){
       const a=i*Math.PI/4,x=m+Math.cos(a)*r,y=cy+Math.sin(a)*r
       line(dark,m,cy,x,y,4)
@@ -648,6 +682,9 @@ function chamber(c,room,p){
   }else if(kind==='orrery'){
     for(let j=0;j<110;j++)b('#ffce8fa3',18+rand(w-36),9+rand(h-34))
     const y=151
+    oculus(m,y,105)
+    circle(m,y,108,108,dark,5)
+    circle(m+1,y+1,108,108,p[4],2)
     b(brass,m-4,y+22,9,h-y-28)
     for(const a of [23,65,112]){
       circle(m,y,a,104,brass,3)
