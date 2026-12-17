@@ -1,6 +1,6 @@
 import {oak} from './oak.js'
 import {foundations,reflections} from './masonry.js'
-import {stairs,riseTime,guide,oakX,meetingX} from './prologue.js'
+import {stairs,riseTime,guide,oakX,meetingX,pageComplete} from './prologue.js'
 import {seed,box,sprite,banner} from './stone.js'
 import {knight,wakeKnight} from './knight.js'
 
@@ -456,16 +456,20 @@ const sleeve=[
   '..#####d#vvv##...',
   '.......#####.....'
 ]
-export function sagePortrait(c,x,y,t){
+export function sagePortrait(c,x,y,t,voice=0){
   sprite(c,x,y,oldFace,sageColors)
   if(t%3.8<.16)box(c,sageColors.f,x+3,y+9,3)
+  if(voice>.025){
+    box(c,sageColors['#'],x+6,y+13,3,2)
+    box(c,sageColors.r,x+7,y+14,2)
+  }
 }
 function sage(c,t,state){
   const standing=smooth(state.standing),sit=1-standing
   const push=Math.sin(standing*Math.PI)
   const x=oakX-34+Math.round(sit*12-push*4),y=exit.y
   const bob=Math.round(.63*Math.sin(t*2.7))
-  const talking=state.phase==='talk'
+  const talking=state.phase==='talk'&&!pageComplete(state)
   const nod=talking?Math.round(.7*Math.sin(t*5)):0
   const bend=Math.round(6*sit+3*push)
   const draw=(u,v,rows)=>sprite(c,x+u,y+v,rows,sageColors)
@@ -496,8 +500,7 @@ function sage(c,t,state){
   draw(grip-x-3,-17+Math.round(bend*.55),sleeve)
   const head=-35+bob+nod+bend+Math.round(2*sit)
   const lean=Math.round(2*sit-2*push)
-  sagePortrait(c,x-16+lean,y+head,t)
-  if(talking&&Math.sin(t*19)>.12)box(c,sageColors['#'],x-9,y+head+14,2)
+  sagePortrait(c,x-16+lean,y+head,t,state.voice)
 }
 const world=document.createElement('canvas').getContext('2d')
 world.canvas.width=cache.canvas.width

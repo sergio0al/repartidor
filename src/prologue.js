@@ -27,25 +27,57 @@ export const stairs=[
 ]
 export const riseTime=1.65
 export const lines=[
-  ['¿VISTE LAS RAYAS EN TU CELDA?', 'LAS HICE YO. UNA POR INVIERNO.'],
-  ['AL SALIR, JURÉ QUE UN DÍA', 'ABRIRÍA TODAS ESAS PUERTAS.'],
-  ['LUEGO ME HICIERON REY...', 'Y SE ME OLVIDÓ.'],
-  ['DEJÉ MI CORONA EN LA CIMA.', 'SI QUIERES SER REY, VE A POR ELLA.'],
-  ['Y CUANDO TENGAS LA LLAVE...', 'ACUÉRDATE DE LOS DE ABAJO.']
+  ['AH... OTRO CABALLERO', 'EN BUSCA DE GLORIA.'],
+  ['HE VISTO PASAR A CIENTOS COMO TÚ.', 'MUY POCOS LLEGARON A LA CIMA.'],
+  ['LOS DEMÁS SE RINDIERON.', 'AUNQUE NINGUNO LO LLAMÓ ASÍ.'],
+  ['YO, POR EJEMPLO, SOLO ME SENTÉ', 'AQUÍ A RECOBRAR EL ALIENTO.'],
+  ['POR ENTONCES, ESTE ROBLE', 'NO ME LLEGABA NI A LA RODILLA.'],
+  ['ANDA, VE. Y SI GANAS LA CORONA...', 'ACUÉRDATE DE LOS DE ABAJO.']
 ]
+const speech=lines.map(page=>page.join(''))
 export function dungeon(){
   const p=newRun()
   Object.assign(p,{x:83,y:stairs[0].y,on:stairs[0]})
-  return {p,ground:p.y,index:0,phase:'rise',age:0,page:0,standing:0,hit:false,gate:0,open:0}
+  return {p,ground:p.y,index:0,phase:'rise',age:0,standing:0,hit:false,gate:0,open:0,
+    page:0,shown:0,letterWait:0,voice:0}
 }
 function scene(state,phase){
   state.phase=phase
   state.age=0
 }
+export function pageComplete(state){
+  return state.shown===speech[state.page].length
+}
+// Run on the same clock as the scene. Nothing is queued past a pause or skip.
+function speak(state,emit){
+  state.voice=Math.max(0,state.voice-DT)
+  if(pageComplete(state))return
+  state.letterWait-=DT
+  if(state.letterWait>0)return
+  const text=speech[state.page],i=state.shown++,ch=text[i]
+  if(ch==='.')state.letterWait+=text[i+1]==='.' ? .11 : .28
+  else if(ch===',')state.letterWait+=.15
+  else if(ch===' ')state.letterWait+=.026
+  else{
+    state.letterWait+=.04
+    // One short syllable spans several letters. Punctuation stays silent.
+    if(!state.voice){
+      state.voice=.075
+      emit('speech',i)
+    }
+  }
+  if(state.shown===lines[state.page][0].length)state.letterWait+=.08
+}
 export function advance(state){
   if(state.phase!=='talk')return
-  if(state.page+1<lines.length)state.page++
-  else scene(state,'sit')
+  state.voice=0
+  state.letterWait=0
+  if(!pageComplete(state)){
+    state.shown=speech[state.page].length
+  }else if(state.page+1<lines.length){
+    state.page++
+    state.shown=0
+  }else scene(state,'sit')
 }
 
 function land(state,reached,emit){
@@ -152,6 +184,7 @@ export function progress(state,dir,hold,emit){
     if(!state.standing)scene(state,'leave')
     return
   }
+  if(phase==='talk')speak(state,emit)
   if(phase==='climb')climb(state,dir,hold,emit)
 }
 

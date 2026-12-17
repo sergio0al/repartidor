@@ -1,4 +1,4 @@
-import {lines,guide} from './prologue.js'
+import {lines,guide,pageComplete} from './prologue.js'
 import {sagePortrait} from './dungeon.js'
 import {box,sprite} from './stone.js'
 import {meters} from './climb.js'
@@ -423,10 +423,11 @@ const fineGlyphs={
   '¿':'04000404081020211e','?':'1e2101010204080008',
   ',':'0000000000000c0408','.':'000000000000000c0c'
 }
-function fineLabel(c,text,center,y,color='#fff6dc'){
+function fineLabel(c,text,center,y,color='#fff6dc',visible=text.length){
   const advance=ch=>' .,'.includes(ch)?4:'IÍ'.includes(ch)?6:8
+  // Measure the full line so letters already on screen never shift.
   let x=center-Math.floor([...text].reduce((w,ch)=>w+advance(ch),0)/2)
-  for(const ch of text){
+  for(const ch of text.slice(0,visible)){
     const w=advance(ch)
     if(ch!==' '){
       const base=accents[ch]||ch
@@ -440,7 +441,8 @@ function fineLabel(c,text,center,y,color='#fff6dc'){
     x+=w
   }
 }
-function dialogue(c,page,t,touch){
+function dialogue(c,state,t,touch){
+  const {page,shown,voice}=state
   const [x,y,w,h]=dialogueBox,half=w/2
   c.save()
   c.translate(x+half,y)
@@ -466,8 +468,13 @@ function dialogue(c,page,t,touch){
   b('#5b1835',-42,19,84,2)
   label(c,'ANCIANO',11,11,'#ffecab')
   panel(c,-42,0,27,27,'#27203f','#ffcd73')
-  sagePortrait(c,-37,3,t)
-  lines[page].forEach((line,i)=>fineLabel(c,line,0,30+14*i))
+  sagePortrait(c,-37,3,t,voice)
+  let remaining=shown
+  for(const [i,line] of lines[page].entries()){
+    if(remaining<=0)break
+    fineLabel(c,line,0,30+14*i,'#fff6dc',remaining)
+    remaining-=line.length
+  }
   for(let i=0;i<lines.length;i++){
     const u=-half+15+i*9
     for(let j=-2;j<=2;j++){
@@ -475,13 +482,22 @@ function dialogue(c,page,t,touch){
       b(i===page?'#ffda82':'#68536a',u-r,64+j,2*r+1)
     }
   }
-  label(c,touch?'TOCA':'INTRO',half-38,61,'#ffda82')
-  for(let i=0;i<4;i++)b('#ffd265',half-16+i+Math.round(Math.sin(t*5)),61+i,1,7-i*2)
+  const ready=pageComplete(state)
+  const hint=(touch?'TOCA PARA ':'ESPACIO  ')+(ready?'SEGUIR':'COMPLETAR')
+  label(c,hint,half-22-hint.length*3,61,ready?'#ffda82':'#beaec6')
+  if(ready){
+    for(let i=0;i<4;i++)b('#ffd265',half-16+i+Math.round(Math.sin(t*5)),61+i,1,7-i*2)
+  }else{
+    for(let i=0;i<3;i++){
+      const rise=voice>.025?1+i%2:0
+      b('#ffda82',half-18+i*3,64-rise,1,1+2*rise)
+    }
+  }
   c.restore()
 }
 function storyUI(c,game,t){
-  const {phase,page,index,p}=game.story
-  if(phase==='talk')return dialogue(c,page,t,game.touch)
+  const {phase,index,p}=game.story
+  if(phase==='talk')return dialogue(c,game.story,t,game.touch)
   if(phase!=='climb')return
   panel(c,8,8,116,22,'#181631ed')
   label(c,'MAZMORRA  '+index+' / 4',66,15,'#ffe29a')

@@ -1,4 +1,4 @@
-let context, next=0, beat=0, channel
+let context, next=0, beat=0, channel, silent=false
 export function unlock(){
   if(!window.AudioContext)return
   if(!context){
@@ -8,21 +8,23 @@ export function unlock(){
   }
   if(context.state==='suspended')context.resume()
 }
-function note(f,length,volume,delay=0,wave='sine',end=f){
+function note(f,length,volume,delay=0,wave='sine',end=f,hold=0){
   const o=context.createOscillator(), v=context.createGain(), a=context.currentTime+delay
   o.type=wave
   o.frequency.setValueAtTime(f,a)
   o.frequency.exponentialRampToValueAtTime(end,a+length)
   v.gain.setValueAtTime(.0001,a)
   v.gain.exponentialRampToValueAtTime(volume,a+.015)
+  if(hold)v.gain.setValueAtTime(volume,a+.015+hold)
   v.gain.exponentialRampToValueAtTime(.0001,a+length)
   o.connect(v).connect(channel)
   o.start(a)
   o.stop(a+length)
 }
 export function audio(game){
+  silent=game.muted||game.mode==='pause'||game.mode==='exit'||game.consoleOpen||document.hidden
   if(!context)return
-  channel.gain.setTargetAtTime(game.muted||game.mode==='pause'||game.mode==='exit'||game.consoleOpen||document.hidden?0:1,context.currentTime,.015)
+  channel.gain.setTargetAtTime(silent?0:1,context.currentTime,.015)
 }
 export function music(game){
   if(!context||game.muted||game.mode!=='play'||context.currentTime<next)return
@@ -34,8 +36,16 @@ export function music(game){
   note(freq(root+motifs[chord%4][i%8]),1.35,.043,0,'triangle')
   if(i%4===0)note(freq(root+24+(game.p.peak>210?7:0)),2,.032,.06)
 }
-export function effect(id){
+export function effect(id,index=0){
   if(!context)return
+  if(id==='speech'){
+    if(silent||context.state!=='running')return
+    // A soft low voice, with a short, brighter edge to each syllable.
+    const f=[172,185,158,177,163,192,169][index%7]
+    note(f,.073,.064,0,'triangle',f*.78,.018)
+    note(f*2,.052,.016,0,'square',f*1.6,.01)
+    return
+  }
   if(id==='crash'){
     note(130,.32,.23,0,'triangle',30)
     note(260,.16,.08,.02,'square',66)

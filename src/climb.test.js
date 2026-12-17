@@ -582,6 +582,42 @@ test('Los secretos suenan una vez y el reposo se interrumpe al cargar',()=>{
   assert.ok(!newRun().moth&&!newRun().cat)
 })
 
+test('El anciano escribe letra a letra, respira entre frases y espera al jugador',async()=>{
+  const {dungeon,progress,advance,lines,pageComplete}=await import('./prologue.js')
+  const state=dungeon()
+  state.phase='talk'
+  for(const [page,rows] of lines.entries()){
+    const text=rows.join('')
+    assert.equal(state.page,page)
+    assert.equal(state.shown,0)
+    const sounds=[],times=[]
+    const emit=(id,i)=>{
+      assert.equal(id,'speech')
+      assert.equal(i,state.shown-1)
+      assert.match(text[i],/[A-ZÁÉÍÓÚÑ]/)
+      sounds.push(i)
+    }
+    for(let i=0;i<5/DT&&!pageComplete(state);i++){
+      const before=state.shown
+      progress(state,0,false,emit)
+      if(state.shown!==before){
+        assert.equal(state.shown,before+1)
+        times.push(i*DT)
+      }
+    }
+    assert.equal(times.length,text.length)
+    assert.ok(sounds.length>0&&sounds.length<text.length)
+    assert.ok(times[rows[0].length]-times[rows[0].length-1]>.1)
+    const pause=text.indexOf('...')
+    if(pause>=0)assert.ok(times[pause+3]-times[pause+2]>.25)
+    for(let i=0;i<120;i++)progress(state,0,false,()=>assert.fail('Voz tras terminar la frase'))
+    assert.equal(state.voice,0)
+    assert.equal(state.phase,'talk')
+    advance(state)
+  }
+  assert.equal(state.phase,'sit')
+})
+
 test('Cuatro saltos en la mazmorra, conversación y salida sin afectar al récord',async()=>{
   const {dungeon,progress,advance,stairs,lines,guide,meetingX,vistaX}=await import('./prologue.js')
   for(const walk of [0,30,200]){
@@ -626,9 +662,17 @@ test('Cuatro saltos en la mazmorra, conversación y salida sin afectar al récor
     for(let page=0;page<lines.length;page++){
       assert.equal(state.page,page)
       assert.equal(state.phase,'talk')
-      if(page+1<lines.length)advance(state)
+      run(3)
+      // The first press reveals the remaining text, even on the last page.
+      assert.ok(state.shown>0&&state.shown<lines[page].join('').length)
+      advance(state)
+      assert.equal(state.shown,lines[page].join('').length)
+      assert.equal(state.voice,0)
+      assert.equal(state.page,page)
+      assert.equal(state.phase,'talk')
+      progress(state,0,false,()=>assert.fail('Voz al saltar el texto'))
+      advance(state)
     }
-    advance(state)
     const elder=state.p.x
     assert.equal(state.phase,'sit')
     run(60,1)

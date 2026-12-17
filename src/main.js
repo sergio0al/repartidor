@@ -87,7 +87,8 @@ function sync(keepKeys=false){
     const btn=document.createElement('button')
     btn.ariaLabel=desc
     btn.disabled=locked
-    btn.title=locked?desc+' · Próximamente':desc
+    // Keep the full line accessible without spoiling it in a hover tooltip.
+    if(id!=='next')btn.title=locked?desc+' · Próximamente':desc
     Object.assign(btn.style,{left:x*100/canvas.width+'%',top:y*100/canvas.height+'%',width:w*100/canvas.width+'%',height:h*100/canvas.height+'%'})
     btn.onpointerenter=btn.onfocus=()=>{
       if(locked)return
