@@ -1,9 +1,11 @@
 import {platforms,H} from './climb.js'
 import {box,seed} from './stone.js'
 import {ashlar,shaft,archHead} from './stonework.js'
+import {coveredWalk} from './gallery.js'
+import {glassDome} from './glass.js'
 import {wings,roofY} from './architecture.js'
 import {greatClock} from './clockwork.js'
-import {belfry,forge,waterworks} from './workshop.js'
+import {belfry,forge,smithTools,waterworks} from './workshop.js'
 import {flame,supper,mouse,manuscript,astrolabe,standard,snowfall,incense,garden,planets,rose,organ} from './ambience.js'
 
 const dark='#121028',ink='#1c1730',brass='#a56546',gold='#e4ab64',wax='#ffdf95'
@@ -35,13 +37,14 @@ export function hearthLight(c,cam,t){
 
 // Put only the side rails in front of the knight. The middle of the
 // balcony and the silhouettes of all special surfaces stay readable.
-const rails=platforms.filter(s=>s.type==='balcony'||(s.type==='tower'&&s.w>=48&&!s.join&&s.id!==1))
+const rails=platforms.filter(s=>s.type==='balcony'||s.type==='gallery'||
+  (s.type==='tower'&&s.w>=48&&!s.join&&s.id!==1))
 export function balconyRails(c,cam){
   for(const s of rails){
     if(s.y<cam-4||s.y>cam+H+24)continue
     for(const dir of [-1,1]){
       const x=dir>0?s.x+1:s.x+s.w-2,y=s.y
-      const len=Math.floor(s.w*.28)
+      const len=s.type==='gallery'?21:Math.floor(s.w*.28)
       box(c,dark,x-1,y-14,3,17)
       box(c,brass,x,y-13,1,14)
       box(c,brass,x-2,y-14,5,3)
@@ -95,7 +98,10 @@ function chamber(c,front,room,p){
   function candle(x,y,n=8){
     b('#773b3a',x-2,y-n,5,n)
     b('#f3b577',x-1,y-n,2,n)
+    b('#fff5b3',x-1,y-n,1,Math.min(4,n))
+    b('#d88046',x+1,y-n,1,Math.ceil(n/2))
     b(brass,x-3,y-2,7,2)
+    b(gold,x-2,y-2,3)
     motion.push(flame(x,y-n))
     light(x,y-n-2,22,'#ff912a60')
   }
@@ -104,10 +110,19 @@ function chamber(c,front,room,p){
       b(dark,x-1,k,4,5)
       b(brass,x,k,2,2)
     }
+    for(const d of [-1,1]){
+      line(dark,x,y-18,x+20*d,y+1,2)
+      line(brass,x,y-18,x+20*d,y+1)
+      for(let j=1;j<=4;j++)b(gold,x+4*j*d,y-18+4*j,2,2)
+    }
     for(let i=-20;i<=20;i++){
       const v=y+9-Math.round(i*i/50)
       b(ink,x+i,v,1,4)
       b(gold,x+i,v+1)
+      if(i%10===0){
+        b(brass,x+i-1,v+3,3,4)
+        b(wax,x+i,v+5,1,3)
+      }
       if(i%10===0)candle(x+i,v+1,7)
     }
     b(brass,x-2,y-9,5,26)
@@ -122,6 +137,8 @@ function chamber(c,front,room,p){
       const v=y+Math.round(rad*1.35*(1-Math.sqrt((1-t)*(1+.52*t))))
       b(dark,x+k,v-8,1,end-v+9)
       b(k%7?p[4]:p[2],x+k,v-6,1,4)
+      b(k%7?p[3]:ink,x+k,v-4,1,2)
+      if(k%7===1)b(p[5],x+k,v-6,1,2)
       if(Math.abs(k)>=rad-3)continue
       c.clearRect(x+k,v,1,end-v)
       b(mullions?'#2920463a':'#29204628',x+k,v,1,end-v)
@@ -131,7 +148,17 @@ function chamber(c,front,room,p){
       }
     }
     if(mullions){
-      for(let j=y+Math.ceil(rad*1.35);j<end;j+=26)b(ink,x-rad+2,j,rad*2-4,2)
+      for(let j=y+Math.ceil(rad*1.35);j<end;j+=26){
+        b(ink,x-rad+2,j,rad*2-4,2)
+        for(let i=-Math.floor((rad-5)/14);i<=Math.floor((rad-5)/14);i++){
+          const u=x+i*14
+          b(p[3],u-1,j-1,4,4)
+          b(p[5],u,j,2,2)
+          if(j+20>end||u+14>=x+rad-3)continue
+          line('#abf2ff35',u+3,j+11,u+11,j+3,2)
+          line('#e0ffff4a',u+4,j+15,u+9,j+10)
+        }
+      }
     }
     cornice(x-rad-3,end,rad*2+7)
   }
@@ -208,8 +235,17 @@ function chamber(c,front,room,p){
       }
       b('#794239',x-2,y+j+15,width+4,3)
       b('#ba7550',x-2,y+j+15,width+4)
+      for(let i=4;i<width-7;i+=13)b('#e89e60',x+i,y+j+15,4)
     }
-    for(const u of [x-4,x+width])b('#754136',u,y-3,3,height+4)
+    for(const u of [x-4,x+width]){
+      b('#754136',u,y-3,3,height+4)
+      b('#bf7751',u,y,1,height)
+      for(let j=1;j<height-5;j+=34){
+        b(ink,u-1,y+j,5,5)
+        b(brass,u,y+j+1,3,3)
+        b(wax,u+1,y+j+1)
+      }
+    }
     b(brass,x-5,y-5,width+10,3)
   }
   function ivy(x,y,n){
@@ -300,11 +336,19 @@ function chamber(c,front,room,p){
       const r=Math.round(n*.34+2*Math.sin(j*Math.PI/n))
       b(dark,x-r-1,y-n+j,2*r+2)
       b('#67352c',x-r,y-n+j,2*r)
-      for(let i=-r;i<r;i+=5)b('#a25735',x+i,y-n+j)
-      if(j===4||j===n-6){
-        b('#262033',x-r-2,y-n+j,2*r+4,3)
-        b('#90817b',x-r-1,y-n+j,2*r+2)
+      b('#974b31',x-r+1,y-n+j,r-2)
+      b('#452131',x+Math.floor(r/2),y-n+j,Math.floor(r/2))
+      for(let i=-r;i<r;i+=5){
+        b('#35192b',x+i,y-n+j)
+        if((i+j)%4)b('#c47740',x+i+1,y-n+j)
       }
+    }
+    for(const j of [3,n-7]){
+      const r=Math.round(n*.34)+2
+      b('#17172e',x-r-1,y-n+j,2*r+2,4)
+      b('#645361',x-r,y-n+j+1,2*r,2)
+      b('#bd9674',x-r+1,y-n+j+1,r)
+      for(const d of [-1,1])b(gold,x+d*Math.floor(r*.6),y-n+j+1,1,2)
     }
   }
   function desk(x,y){
@@ -346,6 +390,11 @@ function chamber(c,front,room,p){
       b(tint,u,y-height+1,7,height-1)
       b(tint,u+2,y-height-4,3,7)
       b('#d49458',u+1,y-height-5,5,2)
+      b('#29173177',u+5,y-height+1,2,height-1)
+      b('#ffdf9a',u+1,y-height-5,2)
+      b('#d6fff2',u+1,y-height+1,2)
+      b('#edd493',u+1,y-5,5,3)
+      b('#a95b3a',u+3,y-4,2)
       b('#ffdfa488',u+1,y-height+2,1,4)
     }
   }
@@ -429,11 +478,24 @@ function chamber(c,front,room,p){
     }
   }
   function conduit(x,y,u,v){
-    for(const [color,n] of [['#131321',12],['#476875',8],['#a57764',3]]){
-      line(color,x,y,x,v,n)
-      line(color,x,v,u,v,n)
+    for(const [color,k,n] of [[dark,0,12],['#36505d',1,10],['#52818a',2,5],['#b28a6a',3,2]]){
+      b(color,x+k,y,n,v-y+12-k)
+      b(color,x+k,v+k,u-x+12-2*k,n)
     }
-    for(let i=y;i<v;i+=29)b('#75534c',x-2,i,16,5)
+    for(let i=y;i<=v;i+=29){
+      b(dark,x-2,i,16,6)
+      b('#75534c',x-1,i+1,14,4)
+      b(brass,x-1,i+1,14)
+      b(gold,x+1,i+2,2,2)
+      b(gold,x+9,i+2)
+    }
+    for(const j of [x,u]){
+      b(ink,j-1,v-1,14,14)
+      b(brass,j,v,12,12)
+      b('#704043',j+1,v+1,11,11)
+      b('#415869',j+3,v+3,6,6)
+      for(const dx of [1,9])for(const dy of [1,9])b(gold,j+dx,v+dy,2,2)
+    }
   }
   function pipeOrgan(x,y){
     for(let i=-10;i<=10;i++){
@@ -497,15 +559,11 @@ function chamber(c,front,room,p){
     }else{
       conduit(w-174,1,w-62,59)
       motion.push(forge(c,w,h))
-      for(let i=0;i<5;i++)keg(185+23*i,ground,25+rand(8))
+      for(let i=0;i<5;i++)keg(195+25*i,ground,25+rand(8))
       conduit(37,7,82,42)
-      beam(135,64,130)
-      for(let k=0;k<4;k++){
-        const u=177+k*22
-        b('#a9623b',u,67,3,33)
-        b('#685667',u-5,91,14,9)
-        b('#bda18b',u-4,92,12,2)
-      }
+      beam(135,64,44)
+      beam(169,16,114)
+      smithTools(c,187,23)
       light(w-125,h-65,110,'#ff601e40')
     }
   }else if(kind==='library'||kind==='archive'){
@@ -740,44 +798,32 @@ function chamber(c,front,room,p){
 }
 const slates={
   clay:['#251929','#512536','#70303a','#904330','#bc6747'],
-  copper:['#13182c','#1c3240','#245055','#336565','#67a08a'],
-  glass:['#112538','#143747','#246356','#368977','#86b48c']
+  copper:['#13182c','#1c3240','#245055','#336565','#67a08a']
 }
-function rooftop(c,a){
-  const {l,r,ridge,top,rise,roof}=a
-  const p=slates[roof],b=(...args)=>box(c,...args),rand=seed(129+a.first)
+function tiledRoof(c,{l,r,ridge,rise,roof},rand){
+  const p=slates[roof],b=(...args)=>box(c,...args)
   // Stagger the courses, keeping both slopes darker than the playable caps.
-  c.save()
-  c.translate(ridge,top-rise)
-  const glass=roof==='glass'
-  const step=glass?22:9
-  const pitch=t=>glass?Math.sqrt(t*(2-t)):t
+  const step=9
   for(let y=0;y<rise;y+=step){
-    const t=pitch(y/rise),x=Math.round((l-ridge)*t),end=Math.round((r-ridge)*t)
+    const t=y/rise,x=Math.round((l-ridge)*t),end=Math.round((r-ridge)*t)
     const n=Math.min(rise-y,step)
     b(p[0],x,y,end-x,n)
     for(let i=x;i<end;){
-      const size=Math.min(end-i,glass?26:11+rand(8))
+      const size=Math.min(end-i,11+rand(8))
       if(size>4&&n>3){
-        if(glass){
-          c.clearRect(i+1,y+1,size-2,n-2)
-          b('#236d7e88',i+1,y+1,size-2,n-2)
-        }else{
-          b(p[1+rand(2)],i+1,y,size-1,n-1)
-          b(p[1],i+3,y+n-2,size-4,2)
-          b(p[3],i+2,y+n-3,size-3)
-          b(p[3],i+1,y+1,2,n-3)
-          if(rand(4)===0)b(p[4],i+2,y+n-4,3)
-        }
-        if(glass)b('#6ecbcd99',i+2,y+2,2,n-3)
+        b(p[1+rand(2)],i+1,y,size-1,n-1)
+        b(p[1],i+3,y+n-2,size-4,2)
+        b(p[3],i+2,y+n-3,size-3)
+        b(p[3],i+1,y+1,2,n-3)
+        if(rand(4)===0)b(p[4],i+2,y+n-4,3)
       }
       i+=size
     }
   }
   for(const end of [l-ridge,r-ridge]){
     for(let i=0;i<rise;i++){
-      const n=Math.round(end*pitch(i/rise))
-      const u=Math.round(end*pitch(Math.floor(i/step)*step/rise))
+      const n=Math.round(end*i/rise)
+      const u=Math.round(end*Math.floor(i/step)*step/rise)
       const x=Math.min(u,n)
       b(p[2],x-1,i,Math.abs(n-u)+3)
       b(p[0],n-4,i,9)
@@ -789,11 +835,19 @@ function rooftop(c,a){
   b(p[0],-6,-6,13,rise+6)
   b(p[3],-4,-6,8,rise+6)
   b(p[4],-3,-5,2,rise)
+}
+function rooftop(c,a){
+  const {l,r,ridge,top,rise,roof}=a
+  const p=slates[roof],b=(...args)=>box(c,...args),rand=seed(129+a.first)
+  c.save()
+  c.translate(ridge,top-rise)
+  if(roof==='glass')glassDome(c,a)
+  else tiledRoof(c,a,rand)
   b(brass,-1,-27,3,23)
   b(gold,-6,-19,13,2)
   b(wax,-1,-28,3,4)
   // Recessed dormers face the player, below the traversable ridge.
-  if(!glass&&rise>96){
+  if(roof!=='glass'&&rise>96){
     for(let x=l+48;x<r-35;x+=76+rand(17)){
       const clearance=top-Math.max(roofY(a,x-21),roofY(a,x+21))
       if(clearance<76||Math.abs(x-ridge)<26)continue
@@ -822,6 +876,11 @@ function rooftop(c,a){
 function mount(c,s,a,p,ceiling,sill){
   const mid=Math.round(s.x+s.w/2),y=s.y+6
   const b=(...args)=>box(c,...args)
+  if(s.type==='gallery'){
+    coveredWalk(c,s,platforms[s.id+1],platforms[s.id+2],a,p)
+    return
+  }
+  if(s.type==='lintel')return
   const half=Math.floor(s.w*.42)+s.travel
   if(s.travel){
     for(const k of [y,y+5]){
@@ -860,7 +919,12 @@ function mount(c,s,a,p,ceiling,sill){
       const u=mid+side*(half-4)
       const anchor=a.top+ceiling(u-a.l)
       b(dark,u-1,anchor,4,y-anchor+5)
-      for(let v=anchor+5;v<y;v+=5)b(brass,u,v,2,3)
+      for(let v=anchor+5;v<y;v+=6){
+        b(brass,u-1,v,4,4)
+        b(ink,u,v+1,2,2)
+        b(gold,u-1,v,2)
+        b('#9b765c',u,v+3,1,3)
+      }
       b(dark,u-5,anchor-3,12,8)
       b(p[4],u-4,anchor-2,10,3)
       b(brass,u-1,anchor+1,4,2)

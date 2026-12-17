@@ -27,7 +27,7 @@ export const wings=plan.map(([first,last,l,r,eaves,kind],i)=>{
   const entrance=platforms[first],exit=platforms[last],floor=entrance.y,top=START-eaves
   const [roof,ridge,peak]=roofs[kind]??[null,(l+r)/2,eaves]
   const end=plan[i+1]?.[0]??129
-  const fire=kind==='kitchen'?r-102:kind==='foundry'?l+111:null
+  const fire=kind==='kitchen'?r-48:kind==='foundry'?l+111:null
   return {first,last,l,r,ridge,rise:peak-eaves,kind,roof,top,floor,h:floor-top,fire,
     entrance,exit,terraces:platforms.slice(last+1,end),...profile(kind,r-l,floor-top)}
 })
@@ -46,12 +46,12 @@ function profile(kind,w,h){
       case 'library':return x<118?45:0
       case 'foundry':return t>.66?Math.round(150*(t-.66)):0
       case 'bells':return vault(122,.24)
-      case 'clock':return vault(145,.59)
-      case 'chapel':return vault(93,.62)
+      case 'clock':return vault(145,.72)
+      case 'chapel':return vault(93,.65)
       case 'garden':return 0
-      case 'cistern':return x<182?97:x<289?46:0
+      case 'cistern':return x<132?97:x<232?25:0
       case 'archive':return t<.24?63:0
-      case 'orrery':return vault(155,.61)
+      case 'orrery':return vault(118,.75)
       case 'stars':return vault(152,.68)
       case 'shrine':return vault(81,.66)
       default:return 0

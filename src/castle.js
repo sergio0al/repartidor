@@ -133,19 +133,39 @@ export function curtainWall(c,top,bottom,palette){
     b(p[5],mid,crown-8,1,3)
     if(mode==='hall'||slit||frost){
       b(shade,left+5,sill-16,width-10,3)
-      for(let x=left+8;x<right-6;x+=8)b(shade,x,sill-14,3,14)
+      b(p[4],left+6,sill-16,width-12)
+      for(let x=left+8;x<right-6;x+=8){
+        b(shade,x,sill-14,3,14)
+        b(p[3],x,sill-13,1,11)
+        b(p[2],x-1,sill-12,5,3)
+        b(p[4],x,sill-12,2)
+      }
     }
   }
   function lamp(x,y,n){
     b(ink,x-1,y,3,n)
-    for(let k=1;k<n;k+=5)b('#91654e',x,y+k,1,3)
+    for(let k=1;k<n;k+=5){
+      b('#91654e',x-1,y+k,3,4)
+      b(ink,x,y+k+1,1,2)
+      b('#ca9063',x-1,y+k)
+    }
     y+=n
+    for(let i=-6;i<=6;i++){
+      const v=y-4+Math.floor(Math.abs(i)*.67)
+      b(ink,x+i,v,1,5)
+      b(i<0?'#d3935e':gilt,x+i,v+1,1,2)
+    }
     b(ink,x-6,y,13,16)
     b(gilt,x-5,y+1,11,2)
     b('#cc6b38',x-4,y+4,9,9)
     b('#ffce72',x-2,y+5,4,7)
+    b('#fff5b4',x-2,y+6,2,4)
+    b('#ffc06e',x-5,y+2,7)
+    b(gilt,x-5,y+4,1,9)
+    b('#663843',x-4,y+11,9)
     b(ink,x,y+4,1,9)
     b(gilt,x-3,y+15,7,2)
+    b('#dda36a',x-1,y+17,3,2)
     const g=c.createRadialGradient(x,y+7,0,x,y+7,32)
     g.addColorStop(0,'#ff912a64')
     g.addColorStop(1,'#ff912a00')
@@ -162,6 +182,12 @@ export function curtainWall(c,top,bottom,palette){
       shaft(c,u+1,y,6,end-y,p)
     }
     for(let j=y+34;j+64<end;j+=104){
+      for(let i=-6;i<=6;i++){
+        const v=j-8+Math.abs(i)
+        b(ink,x+i,v,1,10)
+        b(i<0?p[4]:p[3],x+i,v+1,1,2)
+        if(Math.abs(i)<3)b('#8b4936',x+i,v+4,1,6)
+      }
       b(ink,x-6,j,13,46)
       b(p[3],x-5,j+2,2,40)
       b(p[4],x-4,j+4,1,35)
@@ -174,6 +200,10 @@ export function curtainWall(c,top,bottom,palette){
       b(ink,x-8,j+46,17,5)
       b(p[3],x-8,j+46,17,2)
       b(p[4],x-7,j+46,14)
+      for(const d of [-1,1]){
+        b(ink,x+5*d-1,j+50,4,5)
+        b(p[3],x+5*d,j+51,2,3)
+      }
     }
     if(cap){
       for(let j=0;j<cap;j++){
@@ -289,10 +319,12 @@ export function curtainWall(c,top,bottom,palette){
     const y=START-h
     b(ink,x-r-8,y-3,2*r+17,6)
     b(gilt,x-r-7,y,2*r+15,2)
+    const fold=['#55152f','#651832','#80203a','#93283b','#a2313d','#912039','#751934']
     for(let i=-r;i<=r;i++){
       const n=len+Math.abs(i)
       b(ink,x+i,y+2,1,n+3)
-      b(Math.abs(i)===r-1?gilt:i%7?'#81233a':'#5a1832',x+i,y+3,1,n)
+      b(Math.abs(i)===r-1?gilt:fold[Math.abs(i)%7],x+i,y+3,1,n)
+      if(Math.abs(i)===r-4)b('#da8751',x+i,y+7,1,n-17)
       b(gilt,x+i,y+n-4,1,2)
       if(Math.abs(i)<=10){
         const v=y+42+Math.abs(i)
@@ -308,5 +340,10 @@ export function curtainWall(c,top,bottom,palette){
       }
     }
     for(const d of [-1,0,1])b('#edba68',x+8*d-2,y+36+Math.abs(d)*5,5,14)
+    for(let j=-5;j<=5;j++){
+      const size=5-Math.abs(j)
+      b('#77233e',x-size,y+52+j,2*size+1)
+      if(size>1)b('#ffce76',x-size+2,y+52+j,2*size-3)
+    }
   }
 }

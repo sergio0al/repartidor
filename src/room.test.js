@@ -107,7 +107,7 @@ test('Antes de empezar se puede sustituir al invitado sin cambiar el código',t=
 test('Solo el anfitrión inicia y cada cliente envía únicamente su propio personaje',t=>{
   const {room,peer,events}=create(t,false)
   const channel=peer.outgoing
-  assert.equal(peer.target,'cima-v1-ABC234')
+  assert.equal(peer.target,'cima-v2-ABC234')
   channel.connect()
   channel.receive({type:'start',delay:0})
   assert.equal(room.state,'connecting')

@@ -114,11 +114,14 @@ test('El menú incluye ajustes y el teclado salta los modos bloqueados',()=>{
   assert.deepEqual(items.map(item=>item.text),[
     'Comenzar partida','Modo fantasma','Crear sala','Clasificaciones','Ajustes','Salir del juego'
   ])
-  assert.deepEqual(items.filter(item=>item.locked).map(item=>item.id),['ghost','room','ranking'])
-  for(const [from,to] of [['start','settings'],['settings','exit'],['exit','start']]){
+  assert.deepEqual(items.filter(item=>item.locked).map(item=>item.id),['ghost','ranking'])
+  for(const [from,to] of [['start','room'],['room','settings'],['settings','exit'],['exit','start']]){
     assert.equal(moveSelection(items,from,1),to)
     assert.equal(moveSelection(items,to,-1),from)
   }
+  const withGhost=menuLayout(1280,720,false,true).items
+  assert.equal(moveSelection(withGhost,'start',1),'ghost')
+  assert.equal(moveSelection(withGhost,'ghost',1),'room')
   assert.equal(moveSelection(menuLayout(1280,720,true).items,'menu',1),'menu')
 })
 test('Los tres volúmenes conservan el cero y usan salidas distintas antes del silencio general',()=>{
@@ -289,6 +292,9 @@ test('Cada sala contiene una ruta de saltos y enlaza con la siguiente',()=>{
       assert.equal(roomAt(s),room)
       assert.ok(s.x-s.travel>=room.l && s.x+s.w+s.travel<=room.r,'Ancho '+s.id)
       assert.ok(s.y-HEIGHT>=room.top && s.y<=room.floor,'Altura '+s.id)
+      for(const x of [s.x-s.travel+RADIUS,s.x+s.w+s.travel-RADIUS]){
+        assert.ok(s.y-HEIGHT>=room.top+room.ceiling(x-room.l),'Bóveda sobre '+s.id)
+      }
     }
     assert.ok(room.terraces.length>=2)
     assert.equal(room.terraces[0].id,room.last+1)
@@ -299,6 +305,42 @@ test('Cada sala contiene una ruta de saltos y enlaza con la siguiente',()=>{
     assert.equal(roofY(room,room.ridge),room.top-room.rise)
   }
 })
+test('Las galerías se cruzan a pie y obligan a rodear el techo por el saliente lateral',()=>{
+  const galleries=platforms.filter(s=>s.type==='gallery')
+  assert.deepEqual(galleries.map(s=>roomAt(s).kind),['foundry','clock','archive','stars'])
+  for(const on of galleries){
+    const before=platforms[on.id-1],turn=platforms[on.id+1],roof=platforms[on.id+2]
+    assert.equal(roof.type,'lintel')
+    assert.equal(roomAt(roof),roomAt(on))
+    const dir=Math.sign(turn.x-on.x)
+    assert.equal(Math.sign(on.x-before.x),dir)
+    assert.ok(dir>0?turn.x>roof.x+roof.w:turn.x+turn.w<roof.x)
+    const x=on.x+(dir>0?RADIUS:on.w-RADIUS)
+    const p={...newRun(),on,x,y:on.y,protectedTime:10}
+    tick(p,Math.ceil((on.w-2*RADIUS)/(94*DT)),dir)
+    assert.equal(p.on,on)
+    assert.ok(dir*(p.x-x)>=on.w-2*RADIUS)
+    const mid={...p,x:roof.x+roof.w/2}
+    const events=[]
+    tick(mid,max,0,true)
+    while(!mid.on&&mid.elapsed-p.elapsed<2)step(mid,0,false,event=>events.push(event))
+    assert.ok(events.includes('ceiling'),roomAt(on).kind)
+    assert.equal(mid.on,on)
+    const side=reach(p,turn)
+    assert.ok(side,roomAt(on).kind)
+    assert.equal(reach(side,roof)?.on,roof)
+  }
+})
+
+test('Los recorridos interiores alternan el sentido de los saltos',()=>{
+  const turns=wings.filter(room=>{
+    const path=platforms.slice(room.first,room.last+1).filter(s=>s.type!=='pier')
+    const centers=path.map(s=>s.x+s.w/2)
+    return centers.some((x,i)=>i>0&&i<centers.length-1&&(x-centers[i-1])*(centers[i+1]-x)<0)
+  })
+  assert.ok(turns.length>=12)
+})
+
 test('La mesa y la alacena se apoyan en el suelo de la cocina y se sale por el balcón',()=>{
   const [kitchen]=wings
   for(const type of ['table','cupboard']){

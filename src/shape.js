@@ -9,7 +9,10 @@ export function courses(s){
   function center(y,width,h){
     band(Math.floor((w-width)/2),y,width,h)
   }
-  if(type==='passage'){
+  if(type==='gallery'||type==='lintel'){
+    center(0,w,10)
+    center(10,w-4,6)
+  }else if(type==='passage'){
     center(0,w,10)
     center(10,w-4,9)
   }else if(type==='table'){

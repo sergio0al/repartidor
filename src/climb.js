@@ -1,6 +1,8 @@
 import {solid} from './shape.js'
 import {hoofbeat} from './gallop.js'
 export const W=640, H=360, START=271, DT=1/120, CHARGE=0.625
+// Replays and online opponents must use the same platform layout.
+export const COURSE_VERSION=2
 export const BREAK_TIME=1.15
 export const FALL_TIME=.28, RISE_TIME=.38
 export const RESPAWN_TIME=2.35, RETURN_LAND=1.93
@@ -21,9 +23,9 @@ export function standUp(p,key){
 // Left edge, altitude, width, material and optional horizontal travel.
 const terraces = [
   // Kitchen: step in from the road, cross the furniture and leave by the balcony.
-  [0,0,145,'gate'], [196,37,85,'tower'], [310,80,68,'table'],
-  [407,122,50,'shelf'], [486,166,51,'cupboard'], [565,221,58,'balcony'],
-  [436,275,79,'tiles'], [341,326,42,'ferry',20], [419,379,75,'balcony'],
+  [0,0,145,'gate'], [196,37,85,'tower'], [310,80,57,'table'],
+  [215,126,69,'shelf'], [382,166,78,'cupboard'], [548,221,70,'balcony'],
+  [417,275,72,'tiles'], [341,326,42,'ferry',20], [419,379,75,'balcony'],
   [539,420,49,'crack'], [78,467,408,'passage'], [27,534,40,'tower'],
   [91,600,66,'shelf'], [210,649,50,'shelf'],
 
@@ -31,61 +33,62 @@ const terraces = [
   [309,659,37,'shelf'], [359,709,42,'tower'],
   [209,781,134,'vault'], [401,833,32,'buttress'],
   [469,871,44,'balcony'], [557,917,63,'tower'],
-  [456,974,37,'ferry',22], [346,1027,52,'table'],
-  [272,1069,33,'shelf'], [203,1104,36,'crack'], [99,1166,52,'tower'],
+  // Cross the forge from the east, turn at the hammer and climb back onto the roof.
+  [358,974,157,'gallery'], [263,1030,48,'shelf'],
+  [365,1082,141,'lintel'], [212,1113,42,'crack'], [99,1166,52,'tower'],
 
   // Falcons cross the gaps and the low bridge.
   [25,1222,46,'chimney'], [137,1280,54,'tiles'], [232,1337,46,'tiles'],
-  [321,1372,30,'chimney'], [413,1428,61,'tiles'], [537,1480,39,'ferry',20],
-  [434,1541,48,'shelf'], [337,1602,40,'tower'],
-  [413,1716,34,'pier'], [307,1726,30,'buttress'],
+  [309,1365,30,'chimney'], [379,1428,50,'tiles'], [460,1480,39,'ferry',15],
+  [530,1541,64,'shelf'], [384,1602,40,'tower'],
+  [460,1716,34,'pier'], [354,1726,30,'buttress'],
   // The stairwell on the left opens onto the great gallery.
-  [112,1786,122,'balcony'], [0,1817,50,'tiles'], [75,1884,565,'passage'],
+  [112,1786,174,'balcony'], [0,1817,50,'tiles'], [75,1884,565,'passage'],
 
   // Crosswind. A long jump with the wind, short steps against it.
-  [534,1948,62,'shelf'], [389,2005,51,'shelf'], [276,2044,36,'shelf'],
-  [429,2091,45,'ferry',18], [583,2154,42,'tower'],
-  [489,2215,47,'tiles'], [422,2252,27,'isle'], [354,2278,23,'isle'],
+  [534,1948,62,'shelf'], [389,2005,77,'shelf'], [534,2053,45,'shelf'],
+  [401,2092,63,'ferry',10], [581,2154,44,'tower'],
+  [489,2225,47,'tiles'], [422,2252,27,'isle'], [354,2278,23,'isle'],
   [259,2337,36,'pillar'], [154,2394,52,'tiles'], [63,2458,57,'tower'],
 
-  // Narrow footholds and another change of direction through the middle.
-  [176,2522,30,'ferry',21], [252,2579,30,'shelf'], [321,2600,25,'shelf'],
+  // Walk between the gears, then double back above the clock arcade.
+  [166,2516,142,'gallery'], [341,2569,39,'shelf'], [171,2605,122,'lintel'],
   [396,2647,40,'tower'], [329,2761,31,'pier'], [436,2771,29,'buttress'],
   [536,2833,59,'balcony'], [0,2892,484,'passage'], [58,2957,71,'balcony'],
 
   // Glacial ledges, separated by a few dry places to stop.
-  [222,3014,55,'ice'], [110,3074,47,'ice'], [23,3122,60,'balcony'],
-  [120,3185,42,'ice'], [223,3245,38,'ice'], [297,3278,24,'shelf'],
-  [392,3337,42,'ice'], [509,3404,39,'ice'], [579,3458,34,'tower'],
+  [222,3014,55,'ice'], [110,3074,47,'ice'], [23,3122,78,'balcony'],
+  [173,3185,55,'ice'], [70,3245,58,'ice'], [208,3289,143,'shelf'],
+  [401,3337,48,'ice'], [509,3404,39,'ice'], [579,3458,34,'tower'],
   [505,3531,47,'tiles'], [396,3595,25,'chimney'], [337,3624,25,'tiles'],
   [218,3684,64,'tower'],
 
   // The hanging gardens. Winged stones launch the knight across deep gaps.
   [107,3746,49,'tiles'], [29,3803,43,'spring'],
-  [174,3930,57,'tower'], [267,3969,33,'shelf'], [355,4013,42,'ferry',18],
+  [174,3930,57,'tower'], [47,3990,42,'ferry',17], [191,4034,180,'shelf'],
   [460,4076,35,'crack'], [559,4134,47,'spring'],
   [398,4266,52,'tower'], [291,4325,48,'tiles'], [206,4382,36,'crack'],
   [96,4441,42,'ferry',15], [21,4500,61,'balcony'],
-  [126,4573,43,'shelf'], [222,4621,41,'spring'],
-  [374,4756,40,'tower'], [307,4870,31,'pier'], [414,4880,29,'buttress'],
-  [303,4943,52,'balcony'], [193,5003,44,'tiles'], [95,5065,61,'tower'],
+  [151,4573,58,'shelf'], [64,4621,41,'spring'],
+  [216,4756,40,'tower'], [149,4870,31,'pier'], [256,4880,29,'buttress'],
+  [358,4943,52,'balcony'], [240,5003,44,'tiles'], [95,5065,61,'tower'],
 
-  // The crystal gallery. Stop the slide before charging on a moving crossing.
-  [203,5128,48,'ice'], [295,5191,44,'ice'], [376,5250,36,'ferry',16],
+  // The crystal gallery. Brake on the ice before turning back onto the roof.
+  [201,5128,191,'gallery'], [443,5191,48,'ice'], [206,5242,172,'lintel'],
   [481,5314,31,'crack'], [555,5366,50,'spring'],
   [396,5499,48,'ice'], [285,5564,45,'ice'], [181,5623,39,'tiles'],
   [116,5653,32,'chimney'], [34,5712,51,'tower'],
-  [146,5773,35,'ferry',19], [252,5837,35,'spring'],
-  [397,5968,52,'shelf'], [505,6027,34,'crack'], [0,6080,453,'passage'],
+  [173,5773,42,'ferry',19], [62,5837,39,'spring'],
+  [214,5968,223,'shelf'], [500,6027,39,'crack'], [0,6080,453,'passage'],
   [47,6139,69,'tiles'], [150,6203,48,'ice'], [243,6265,52,'tower'],
 
   // Night watch. Falcons and crumbling steps between the spires.
   [138,6330,35,'crack'], [41,6394,42,'spring'],
-  [188,6528,57,'balcony'], [287,6588,41,'shelf'], [395,6651,41,'ferry',18],
+  [188,6528,214,'gallery'], [435,6588,42,'shelf'], [197,6645,219,'lintel'],
   [504,6713,40,'tower'], [437,6827,31,'pier'], [544,6837,29,'buttress'],
   [422,6902,44,'tiles'], [325,6966,31,'crack'], [220,7030,40,'spring'],
-  [67,7161,53,'tower'], [178,7224,35,'ferry',18],
-  [285,7287,27,'crack'], [386,7352,46,'shelf'], [479,7405,28,'shelf'],
+  [67,7161,53,'tower'], [186,7224,45,'ferry',18],
+  [76,7287,40,'crack'], [203,7352,190,'shelf'], [479,7405,28,'shelf'],
   [548,7436,38,'spring'], [384,7567,50,'tiles'], [314,7614,28,'chimney'],
   [218,7684,64,'tower'],
 

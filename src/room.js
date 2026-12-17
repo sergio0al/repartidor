@@ -1,7 +1,7 @@
-import {W,H,summit,newRun,RESPAWN_TIME,rescueTypes} from './climb.js'
+import {W,H,summit,newRun,RESPAWN_TIME,rescueTypes,COURSE_VERSION} from './climb.js'
 
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-const prefix='cima-v1-'
+const prefix='cima-v'+COURSE_VERSION+'-'
 const label='cima-duo-v1'
 
 export function roomCode(){

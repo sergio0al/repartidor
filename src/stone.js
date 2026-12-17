@@ -57,6 +57,26 @@ function ruin(s){
       x+=size
     }
   }
+  if(type==='gallery'||type==='lintel'){
+    const roof=type==='lintel'
+    masonry(0,0,w,10,roof?4:3)
+    masonry(2,10,w-4,6,2)
+    b('#17142a',2,5,w-4,5)
+    b(roof?'#82604c':'#712745',3,6,w-6,3)
+    b(roof?'#d69861':'#cc6945',3,6,w-6)
+    for(let i=8;i<w-9;i+=14){
+      b('#452438',i,6,6,3)
+      b('#c78450',i+1,7,4)
+      b('#ffdc8c',i+2,6,2,2)
+    }
+    for(const i of [3,w-12]){
+      b('#201529',i,4,9,10)
+      b('#795056',i+1,4,7,8)
+      b('#c58b67',i+1,5,7)
+      b('#ffda85',i+3,7,3,2)
+    }
+    return c.canvas
+  }
   if(type==='passage'){
     masonry(0,0,w,10,4)
     masonry(2,10,w-4,9,2)
@@ -80,6 +100,13 @@ function ruin(s){
       b('#b86437',left+1,top+1,n-3,2)
       b('#c57941',left+1,top+2,1,h-4)
       b('#32172b',right-3,top+3,2,h-4)
+      if(h>=7){
+        for(let i=left+3;i<right-8;i+=10){
+          const v=top+3+rand(Math.min(4,h-4))
+          b('#421b2a',i,v,3+rand(4))
+          b('#ad593a',i+1,v-1,2+rand(4))
+        }
+      }
       if(!top){
         for(let x=3;x<w-5;x+=9){
           b('#8c4135',x,5,6)
@@ -90,14 +117,29 @@ function ruin(s){
           b('#311a2c',left+5,j,n-10,18)
           for(let k=left+7;k<right-9;k+=7){
             const size=5+rand(8)
-            b(rand(2)?'#906047':'#885343',k,j+17-size,5,size)
-            b('#e29d65',k+1,j+16-size,3)
-            b('#764143',k+1,j+14-size,3,2)
+            const v=j+17-size
+            const tint=['#31706a','#a0543f','#815164','#886341'][rand(4)]
+            b(tint,k,v,5,size)
+            b(tint,k+1,v-3,3,4)
+            b('#d18c56',k+1,v-4,3,2)
+            b('#ffd388',k+1,v-4)
+            b('#efcf9d',k+1,v+2,3,2)
+            b('#f9efcb',k,v+1,1,2)
+            b('#36182877',k+4,v+1,1,size-1)
           }
           b('#d48947',left+4,j+18,n-8,2)
+          b('#91402f',left+5,j+19,n-10)
         }
       }else if(type==='table'){
         b('#c3814a',left+1,bottom-5,n-2,3)
+      }
+    }
+    if(type==='shelf'&&w>90){
+      for(let x=12;x<w-8;x+=29){
+        b('#281527',x-3,4,7,9)
+        b('#97513c',x-2,4,5,7)
+        b('#e69a54',x-2,5,5)
+        b('#ffeaa0',x-1,7,2,2)
       }
     }
     return c.canvas

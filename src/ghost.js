@@ -1,8 +1,8 @@
-import {DT,newRun,step,rescueTypes} from './climb.js'
+import {DT,newRun,step,rescueTypes,COURSE_VERSION} from './climb.js'
 
 // Record changes of input on the fixed physics clock, not video frames.
 // Version the key when the course or jump physics change.
-const key='cima-ghost-v1'
+const key='cima-ghost-v'+COURSE_VERSION
 const HOLD=4,WAKE=8,RELEASED=16
 
 export function newTrack(){

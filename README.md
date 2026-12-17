@@ -6,7 +6,7 @@ Un caballero atraviesa las ruinas de una fortaleza para recuperar la corona que 
 
 Ejecuta `npm ci` y después `npm run dev`. Abre la dirección de Vite en el navegador y elige **Comenzar partida**. En la celda, pulsa una tecla, haz clic o toca la pantalla para despertar al caballero. Tras seis segundos de espera aparece una pista de movimiento.
 
-Puedes usar el ratón, la pantalla táctil o las flechas arriba y abajo y confirmar con Intro o espacio. **Modo fantasma**, **Crear sala** y **Clasificaciones** tienen un candado hasta que estén disponibles. **Salir del juego** intenta cerrar la pestaña. Si se queda abierta, puedes cerrarla manualmente o volver al menú.
+Puedes usar el ratón, la pantalla táctil o las flechas arriba y abajo y confirmar con Intro o espacio. **Crear sala** permite jugar con otra persona que tenga la misma versión del recorrido. **Modo fantasma** se desbloquea al guardar una partida completada sin ayudas en este recorrido. Las repeticiones del trazado anterior se conservan aparte. **Clasificaciones** sigue bloqueado. **Salir del juego** intenta cerrar la pestaña. Si se queda abierta, puedes cerrarla manualmente o volver al menú.
 
 | Acción | Control |
 | --- | --- |
@@ -31,11 +31,12 @@ Las plataformas con una gema turquesa se desplazan horizontalmente y te transpor
 Las bases de piedra detienen el ascenso al chocar con el casco. Los laterales devuelven el impulso horizontal. Hay dos torres de rebote en los extremos y cinco interiores. Busca la cadena que une el saliente con la torre y salta hacia el canto metálico. La cadena es decorativa.
 
 - Los apoyos pequeños de borde dorado requieren saltos cortos. Suelta espacio pronto.
+- En la fragua, el reloj, el archivo y la sala de las estrellas hay galerías de dos plantas. Camina bajo los arcos hasta la flecha dorada. Salta al apoyo lateral y cambia de dirección para subir al techo.
 - A los 130 metros, acércate al borde derecho y da un salto corto bajo los arcos. Después de cruzar, usa el rebote de la torre para subir al mismo techo. A los 450 metros cruza hacia la izquierda con el viento en contra.
 - Los halcones de pico dorado pueden interrumpir la carga y desviarte en el aire. Espera a que pasen o salta por encima.
 - A los 320, 529, 951 y 1.343 metros hay ruinas de doble rebote. Carga un salto completo hacia el rombo dorado, a la izquierda en la primera ruina y a la derecha en las demás. Los dos rombos azules del pilar opuesto se encenderán y el segundo rebote te llevará a la azotea.
 - Entre los 377 y los 492 metros las hojas y los banderines señalan el viento. Te desplaza a la derecha incluso al cargar.
-- Las once plataformas con carámbanos conservan parte de tu impulso. Para frenar, camina en sentido contrario antes de cargar.
+- Las diez plataformas con carámbanos conservan parte de tu impulso. Para frenar, camina en sentido contrario antes de cargar.
 - A partir de los 761 metros, busca las ocho piedras con alas y partículas rosas. Salta desde el centro a plena carga hacia el siguiente apoyo. El impulso te permite superar desniveles de más de 24 metros.
 - Tras la última bandera, encadena doce losas rompibles. La plataforma de la corona es estable. Al aterrizar se detienen el cronómetro y el contador de saltos. La coronación y el epílogo se reproducen antes de mostrar los resultados.
 

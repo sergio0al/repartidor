@@ -55,42 +55,114 @@ export function belfry(x,y,s,index){
   }
 }
 
-// Hammer, glowing billet and steel anvil share a single impact position.
+// Stepped cast edges and a strip of cold light on polished steel.
+const steel=['#241932','#443351','#655374','#8991ad','#c1ccda','#ffecb6']
+function steelPlate(c,x,y,w,h){
+  box(c,ink,x+1,y,w-2,h)
+  box(c,ink,x,y+1,w,h-2)
+  box(c,steel[1],x+1,y+1,w-2,h-2)
+  box(c,steel[2],x+1,y+2,w-4,h-5)
+  box(c,steel[3],x+2,y+1,w-4,2)
+  box(c,steel[4],x+2,y+1,w-5)
+  box(c,steel[3],x+1,y+2,1,h-5)
+  box(c,steel[5],x+2,y+1,Math.floor(w/4))
+  box(c,brass,x+3,y+h-2,w-6)
+  for(let i=0;i<Math.min(5,h-3);i++)box(c,'#d7eaff50',x+Math.floor(w*.45)-i,y+1+i,3)
+}
+function bolt(c,x,y){
+  disk(c,ink,x,y,2)
+  box(c,brass,x-1,y-1,3,3)
+  box(c,gold,x-1,y-1,2,2)
+  box(c,light,x-1,y-1)
+}
+
+export function smithTools(c,x,y){
+  for(let i=0;i<4;i++){
+    const u=x+i*26,v=y+21+(i%2)*6,w=[18,13,16,19][i]
+    box(c,ink,u-3,y,7,v-y+4)
+    box(c,'#884139',u-2,y,4,v-y+2)
+    box(c,'#d68746',u-2,y+2,1,v-y)
+    for(let j=6;j<16;j+=3)box(c,'#4b2734',u-2,y+j,4)
+    bolt(c,u,y+1)
+    steelPlate(c,u-Math.floor(w/2),v,w,i===1?12:9)
+    if(i===2)for(let k=0;k<6;k++)box(c,steel[3],u+7+k,v+2,1,6-k)
+    box(c,ink,u-2,v,5,9)
+    box(c,brass,u-1,v+1,3,7)
+    box(c,gold,u-1,v+2,1,5)
+  }
+}
+
+function anvil(c,x,y){
+  // Splayed feet, a concave waist and a tapered horn facing the furnace.
+  for(let j=0;j<31;j++){
+    const r=8+Math.round(11*((j-17)/15)**2)
+    box(c,ink,x-r,y+j,2*r+1)
+    box(c,steel[1],x-r+1,y+j,2*r-2)
+    box(c,steel[2],x-r+2,y+j,r)
+    box(c,steel[3],x-r+3,y+j,2)
+    box(c,'#fe9858',x-r+1,y+j)
+    if(j%7<4)box(c,steel[0],x+r-4,y+j,2)
+  }
+  for(let j=0;j<11;j++){
+    const u=x-36+j*2
+    box(c,ink,u,y+j,28-2*j)
+    if(j>0)box(c,j<3?steel[4]:j<7?steel[2]:steel[1],u+1,y+j,26-2*j)
+    box(c,gold,u+1,y+j,2)
+  }
+  steelPlate(c,x-17,y,43,11)
+  steelPlate(c,x-17,y+27,35,7)
+  steelPlate(c,x-23,y+31,47,8)
+  for(const d of [-1,1]){
+    bolt(c,x+d*16,y+35)
+    box(c,ink,x+d*12-1,y+5,4,3)
+  }
+  box(c,ink,x-14,y-6,32,6)
+  box(c,'#bb3929',x-13,y-5,30,5)
+  box(c,'#ff7623',x-11,y-5,25,4)
+  box(c,'#ffd342',x-10,y-5,20,2)
+  box(c,'#fff8b6',x-7,y-5,13)
+  box(c,'#ff903b',x-12,y+1,25)
+}
+
+// The hammer face touches the hot billet at y-5 on the sound's downbeat.
 export function forge(c,w,h){
   const wheel={x:w-111,y:h-104,r:56,speed:-.24,phase:0}
   const turn=train(wheel,mesh(wheel,w-192,h-72,30))
-  const x=150,y=h-47
-  for(let i=0;i<32;i++){
-    const r=9+Math.round(9*(i/32)**2)
-    box(c,ink,x-r,y+i,2*r)
-    box(c,'#534253',x-r+2,y+i,r)
-    box(c,'#94717a',x-r+3,y+i,2)
-  }
-  for(let j=0;j<12;j++){
-    box(c,j<2?'#bb9184':'#41334b',x-24+j,y+j,54-j*2)
-  }
-  box(c,ink,x-21,y+30,42,8)
-  box(c,brass,x-20,y+31,40,2)
-  box(c,'#864137',x-12,y-5,30,5)
-  box(c,'#f88636',x-10,y-5,23,3)
+  const x=154,y=h-47
+  anvil(c,x,y)
+  const head=tile(18,g=>{
+    steelPlate(g,-10,-15,21,9)
+    steelPlate(g,-16,-10,33,15)
+    steelPlate(g,-13,2,27,7)
+    for(const d of [-1,1]){
+      box(g,ink,10*d-2,-10,5,15)
+      box(g,brass,10*d-1,-9,3,13)
+      box(g,gold,10*d-1,-9,1,10)
+      bolt(g,10*d,-4)
+    }
+    disk(g,ink,0,-3,5)
+    disk(g,brass,0,-3,4)
+    disk(g,steel[0],0,-3,3)
+    bolt(g,0,-3)
+    box(g,'#ffbd69',-9,7,18)
+  })
   return (c,t)=>{
     turn(c,t)
     const phase=t*hammerRate%1
     const lift=phase<.72?(1-Math.cos(phase/.72*Math.PI))/2:
       1-((phase-.72)/.28)**2
     const v=y-13-Math.round(41*lift)
-    box(c,ink,x-7,71,14,v-71)
-    box(c,'#72463b',x-5,71,10,v-71)
-    box(c,brass,x-4,71,2,v-71)
-    for(const k of [73,98]){
-      box(c,ink,x-12,k,24,9)
-      box(c,'#856055',x-11,k+1,22,4)
-      box(c,gold,x-10,k+2,2,2)
+    box(c,ink,x-7,70,15,v-70)
+    box(c,'#733937',x-5,70,11,v-70)
+    box(c,brass,x-4,70,5,v-70)
+    box(c,gold,x-4,70,1,v-70)
+    for(let k=v-17;k>74;k-=10)box(c,'#442237',x-5,k,11,2)
+    for(const k of [73,103]){
+      steelPlate(c,x-13,k,27,10)
+      for(const d of [-1,1])bolt(c,x+8*d,k+5)
     }
-    box(c,ink,x-14,v-9,28,17)
-    box(c,'#655167',x-12,v-8,24,14)
-    box(c,'#a58177',x-11,v-7,20,3)
-    box(c,'#46283a',x-12,v+1,24,4)
+    stamp(c,head,x,v)
+    if(phase<.07)box(c,light,x-13,y-5,25,2)
     glow(c,x,y-6,43,'#ff6320',.18+.65*Math.max(0,1-phase*5))
     for(let i=0;i<17;i++){
       const age=phase*(2.5+i%6*.36)
@@ -98,6 +170,7 @@ export function forge(c,w,h){
       const u=x+(i%2?-1:1)*age*(28+(i*13)%44)
       const v=y-7-4*age*(1-age)*(14+(i*7)%29)
       box(c,age<.4?'#ffe28d':'#fa7324',u,v,age<.3?3:1,2)
+      if(age<.6)box(c,'#ffbd3e',u+(i%2?2:-2),v+1)
     }
   }
 }
