@@ -1,10 +1,26 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {flags,teleport,RESPAWN_TIME} from './climb.js'
-import {menuLayout,moveSelection} from './menu.js'
+import {menuLayout,moveSelection,entryFrame} from './menu.js'
 import {command} from './admin.js'
 import {newRun,discover,step,platforms,summit,meters,DT,CHARGE,leftAt,missing,BREAK_TIME,W,H,HEIGHT,RADIUS,terrain,walls,birds,birdAt,START,overlaps,toggleFlight,standUp,RISE_TIME,FALL_TIME} from './climb.js'
 
+test('La transición cubre el cambio de escena y se desvanece al llegar al campamento',()=>{
+  assert.deepEqual(entryFrame(0),{opacity:0,camp:false,done:false})
+  let prev=entryFrame(0)
+  for(let tick=1;tick<=240;tick++){
+    const frame=entryFrame(tick*DT)
+    assert.ok(frame.opacity>=0&&frame.opacity<=1)
+    assert.ok(frame.camp?frame.opacity<=prev.opacity:frame.opacity>=prev.opacity)
+    if(frame.camp!==prev.camp){
+      assert.equal(frame.opacity,1)
+      assert.equal(prev.opacity,1)
+    }
+    if(frame.done)assert.equal(frame.opacity,0)
+    prev=frame
+  }
+  assert.deepEqual(prev,{opacity:0,camp:true,done:true})
+})
 test('El menú mantiene sus cinco opciones y el teclado salta los modos bloqueados',()=>{
   const {items}=menuLayout(1280,720)
   assert.deepEqual(items.map(item=>item.text),[
@@ -33,7 +49,9 @@ test('Los botones del menú caben en horizontal y vertical sin solaparse',()=>{
   for(const [vw,vh] of [[1280,720],[844,390],[390,844],[800,900],[320,960]]){
     for(const exit of [false,true]){
       const {items,width,height,crestY}=menuLayout(vw,vh,exit)
-      let bottom=crestY+106
+      const titleBottom=crestY+106
+      assert.ok(items[0].top-titleBottom>=24)
+      let bottom=titleBottom
       for(const {x,top,w,h} of items){
         assert.ok(x>0&&x+w<width)
         assert.equal(2*x+w,width)

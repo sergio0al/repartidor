@@ -8,7 +8,7 @@ Ejecuta `npm ci` y después `npm run dev`. Abre la dirección de Vite en el nave
 
 Usa el ratón, la pantalla táctil o las flechas arriba y abajo y confirma con Intro o espacio. **Modo fantasma**, **Crear sala** y **Clasificaciones** están bloqueados. **Salir del juego** intenta cerrar la pestaña. Si se queda abierta, puedes cerrarla manualmente o volver al menú.
 
-La música empieza al entrar en el Paso del Alba y también acompaña la escalada. Baja de volumen mientras habla el anciano. Pulsa **M** o toca el icono de sonido de la esquina superior derecha para silenciarla o volver a escucharla. El juego recuerda tu elección.
+La música del Paso del Alba empieza en el menú, continúa al llegar al campamento y también acompaña la escalada. Si el navegador bloquea el audio al abrir la página, pulsa una flecha o toca el paisaje para escucharla. Baja de volumen mientras habla el anciano. Pulsa **M** o toca el icono de sonido de la esquina superior derecha para silenciarla o volver a escucharla. El juego recuerda tu elección.
 
 | Acción | Control |
 | --- | --- |

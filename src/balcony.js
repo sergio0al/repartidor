@@ -1,6 +1,43 @@
 import {platforms,START,W,H} from './climb.js'
 import {knight} from './knight.js'
-import {box,drawPlatform} from './stone.js'
+import {box,drawPlatform,seed} from './stone.js'
+
+const random=seed(914)
+const stars=Array.from({length:94},()=>({x:random(W),y:random(H),speed:5+random(16)}))
+
+// The same sky spans both scenes, even as the phone changes from a full
+// portrait cover to the landscape play area.
+export function twilight(c,t,age){
+  const portrait=innerHeight>innerWidth
+  const width=portrait?H:W,height=portrait?Math.round(H*innerHeight/innerWidth):H
+  if(c.canvas.width!==width)c.canvas.width=width
+  if(c.canvas.height!==height)c.canvas.height=height
+  const dusk=c.createLinearGradient(0,0,0,height)
+  dusk.addColorStop(0,'#100f2e')
+  dusk.addColorStop(.52,'#352254')
+  dusk.addColorStop(1,'#763b64')
+  box(c,dusk,0,0,width,height)
+  // The light rises towards the sun in the dawn landscape.
+  const horizon=height/2+Math.max(22,H/2-age*116)
+  const xSun=width*156/W
+  const glow=c.createRadialGradient(xSun,horizon,0,xSun,horizon,140+age*195)
+  glow.addColorStop(0,'#ffb25b')
+  glow.addColorStop(.48,'#ec665f64')
+  glow.addColorStop(1,'#d24a7500')
+  box(c,glow,0,0,width,height)
+  for(let i=0;i<stars.length;i++){
+    const star=stars[i]
+    const x=star.x*width/W,y=star.y*height/H-age*star.speed
+    const light=.55+.45*Math.sin(t*3+i*7)
+    c.globalAlpha=light
+    box(c,'#fff8cd',x,y)
+    if(light>.9&&i%3===0){
+      box(c,'#ffdc96',x-1,y,3)
+      box(c,'#fffbee',x,y-1,1,3)
+    }
+  }
+  c.globalAlpha=1
+}
 
 export function balcony(c,p,t,sky){
   const {width,height}=c.canvas

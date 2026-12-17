@@ -445,8 +445,7 @@ export function renderUI(c,game,t,buttons,hover){
   for(const {id,x,y} of buttons){
     if(!icons[id])continue
     panel(c,x,y,21,20,hover===id?'#4c436b':'#1c1936d9')
-    const listen=mode==='camp'&&muted
-    const icon=id==='sound'?(listen?'music':muted?'mute':'sound'):id
+    const icon=id==='sound'?(game.listen?'music':muted?'mute':'sound'):id
     sprite(c,x+5,y+5,icons[icon],{'#':'#fff0c1'})
   }
   c.globalAlpha=1

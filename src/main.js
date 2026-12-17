@@ -9,14 +9,17 @@ import {box,drawPlatform,seed,banner} from './stone.js'
 import {finaleDuration,cues,summitView,floatingCrown} from './finale.js'
 import {knight,openingKnight,coronation} from './knight.js'
 import {renderUI,crown,pauseItems,playButton,titleDelay,winOffset,dialogueBox} from './ui.js'
-import {menuLayout,moveSelection} from './menu.js'
-import {balcony} from './balcony.js'
+import {menuLayout,moveSelection,entryFrame} from './menu.js'
+import {balcony,twilight} from './balcony.js'
 import {unlock,music,effect,audio} from './sound.js'
 
 const canvas=document.querySelector('canvas'), screen=canvas.getContext('2d',{alpha:false})
 const opening=document.createElement('canvas').getContext('2d')
 opening.canvas.width=W
 opening.canvas.height=H
+const entrySky=document.createElement('canvas').getContext('2d')
+entrySky.canvas.className='entry-sky'
+entrySky.canvas.setAttribute('aria-hidden','true')
 function smooth(t){
   const u=Math.max(0,Math.min(1,t))
   return u*u*(3-2*u)
@@ -35,9 +38,23 @@ function save(key,value){
   try{localStorage.setItem('cima-'+key,value)}catch{}
 }
 const game={mode:'home',waiting:0,story:null,p:newRun(),muted:!!read('mute'),record:read('peak-v2'),touch:matchMedia('(pointer:coarse)').matches}
+// Autoplay can be suspended until the first gesture. Keep that separate
+// from the player's saved mute preference.
+const soundtrack=unlock(false)
+function refreshSound(){
+  game.listen=game.mode==='camp'&&game.muted||
+    game.mode==='home'&&!game.muted&&soundtrack?.state==='suspended'
+  const el=actions.children[buttons.findIndex(b=>b.id==='sound')]
+  if(el)el.ariaLabel=el.title=soundLabel()
+}
+soundtrack?.addEventListener('statechange',refreshSound)
+canvas.addEventListener('click',()=>{
+  if(game.mode==='home'&&!game.muted)unlock()
+})
 
 const INTRO_TIME=2.3
 const keys=new Set(), particles=[]
+let entry=null
 let buttons=[], hover='',cam=0, time=0, acc=0, last=performance.now()
 function clearKeys(){
   keys.clear()
@@ -49,7 +66,7 @@ function clearKeys(){
   game.p.charging=false
 }
 function soundLabel(){
-  if(game.mode==='camp'&&game.muted)return 'Escuchar música (M)'
+  if(game.listen)return 'Escuchar música (M)'
   return game.muted?'Activar sonido (M)':'Silenciar (M)'
 }
 function sync(keepKeys=false){
@@ -70,6 +87,7 @@ function sync(keepKeys=false){
   actions.replaceChildren()
   pad.hidden=!(game.touch&&game.mode==='play'&&(!game.story||game.story.phase==='climb'))
   audio(game)
+  refreshSound()
   if(game.mode==='camp'){
     const wake=document.createElement('button')
     wake.ariaLabel='Despertar al caballero'
@@ -126,7 +144,9 @@ addEventListener('resize',()=>{
   game.selection=selected
 })
 function action(id){
+  if(entry!==null&&id!=='sound')return
   if(game.items?.some(item=>item.id===id&&item.locked))return
+  const listen=game.listen
   unlock()
   if(id==='next'){
     advance(game.story)
@@ -134,13 +154,10 @@ function action(id){
     return
   }
   if(id==='sound'){
-    game.muted=!game.muted
+    game.muted=!listen&&!game.muted
     save('mute',+game.muted)
-    const el=actions.children[buttons.findIndex(b=>b.id==='sound')]
-    if(el){
-      el.ariaLabel=el.title=soundLabel()
-      el.blur()
-    }
+    refreshSound()
+    document.activeElement?.blur()
     audio(game)
     return
   }
@@ -159,10 +176,12 @@ function action(id){
     return
   }
   if(id==='start'){
-    game.story=newPrologue()
-    game.waiting=0
-    game.mode='camp'
+    entry=0
+    actions.inert=true
+    entrySky.canvas.style.opacity=0
+    canvas.after(entrySky.canvas)
     effect('play')
+    return
   }else if(id==='wake'){
     game.mode='play'
     effect('rise')
@@ -206,6 +225,10 @@ const admin=setupAdmin(({fly,destination})=>{
 })
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return
+  if(entry!==null){
+    if(e.code==='KeyM'&&!e.repeat)action('sound')
+    return
+  }
   if(e.code==='F2'){
     e.preventDefault()
     if(!e.repeat)admin.toggle()
@@ -213,6 +236,7 @@ addEventListener('keydown',e=>{
   }
   if(admin.open)return
   const key=e.code
+  if(game.mode==='home'&&!game.muted&&!['KeyM','Enter','Space'].includes(key))unlock()
   if(game.mode==='celebrate'||game.mode==='vista'){
     if(key==='KeyM'&&!e.repeat)action('sound')
     return
@@ -327,6 +351,22 @@ function update(){
   if(game.mode==='pause'||game.mode==='exit'||admin.open)return
   time+=DT
   music(game)
+  if(entry!==null){
+    entry+=DT
+    const {camp,done}=entryFrame(entry)
+    if(camp&&game.mode==='home'){
+      game.story=newPrologue()
+      game.waiting=0
+      game.mode='camp'
+      sync()
+    }
+    if(done){
+      entry=null
+      entrySky.canvas.remove()
+      actions.inert=false
+    }
+    return
+  }
   if(game.mode==='camp'){game.waiting+=DT;return}
   if(game.mode==='vista'||game.mode==='title'){
     const before=game.titleAge
@@ -518,6 +558,10 @@ function frame(now){
   last=now
   while(acc>=DT){update();acc-=DT}
   draw()
+  if(entry!==null){
+    twilight(entrySky,time,entry)
+    entrySky.canvas.style.opacity=entryFrame(entry).opacity
+  }
   requestAnimationFrame(frame)
 }
 sync()

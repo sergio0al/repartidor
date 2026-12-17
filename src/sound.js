@@ -1,6 +1,6 @@
 let context, channel, strings, flute, dawnBus, elder, syllable
 const freq=m=>440*2**((m-69)/12)
-export function unlock(){
+export function unlock(resume=true){
   if(!window.AudioContext)return
   if(!context){
     context=new AudioContext()
@@ -19,7 +19,8 @@ export function unlock(){
     level.gain.value=.16
     dawnBus.connect(echo).connect(level).connect(channel)
   }
-  if(context.state==='suspended')context.resume()
+  if(resume&&context.state==='suspended')context.resume().catch(()=>{})
+  return context
 }
 function note(f,length,volume,delay=0,wave='sine',end=f){
   const o=context.createOscillator(), v=context.createGain(), a=context.currentTime+delay
@@ -107,7 +108,9 @@ function playDawn(quiet){
 }
 export function music(game){
   if(context?.state!=='running'||game.muted||document.hidden)return
-  if(game.mode==='camp'||game.mode==='title'||game.mode==='play')playDawn(game.story?.phase==='talk')
+  if(game.mode==='home'||game.mode==='camp'||game.mode==='title'||game.mode==='play'){
+    playDawn(game.story?.phase==='talk')
+  }
 }
 // A quick pitch scoop into a rounded vowel, then a soft falling release.
 function blub(pitch,length){
