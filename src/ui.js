@@ -4,6 +4,8 @@ import {lopePortrait} from './travellers.js'
 import {sagePortrait} from './dungeon.js'
 import {box,sprite,seed} from './stone.js'
 import {meters} from './climb.js'
+import {titleDelay} from './score.js'
+import {illuminate} from './title.js'
 
 const accents={Í:'I',É:'E',Á:'A',Ó:'O',Ú:'U'}
 const glyphs={
@@ -17,7 +19,8 @@ const glyphs={
  '2':'0e11010204081f','3':'1e01010e01011e','4':'02060a121f0202','5':'1f101e0101110e',
  '6':'0e10101e11110e','7':'1f010204080808','8':'0e11110e11110e','9':'0e11110f01010e',
  ':':'00040400040400','-':'0000001f000000','/':'01010204081010','?':'0e110102040004',
- '¿':'0400040810110e','←':'0004081f080400',',':'00000000000408','.':'00000000000404','+':'0004041f040400','→':'0004021f020400'
+ '¿':'0400040810110e','←':'0004081f080400',',':'00000000000408','.':'00000000000404','+':'0004041f040400','→':'0004021f020400',
+ '«':'00050a140a0500','»':'00140a050a1400'
 }
 export function label(c,str,x,y,col='#fff6d5',size=1,center=true,shadow=true){
   if(center)x-=Math.floor((str.length*6-1)*size/2)
@@ -179,9 +182,6 @@ function pauseMenu(screen,selection){
   }
 }
 
-// Position the lens in the clear centre of the O, including its inner shadow.
-// CROWN starts at column 113 in the 360 px logo, with C and R 27 px each.
-const eyeX=113+2*27+12,eyeY=23.5
 // Laurels grow out from the two rubies as the crown settles.
 const sprig=[
   '......xx',
@@ -223,20 +223,28 @@ function crest(c,x,y,unfurl=1){
   crown(c,x,y)
 }
 export const winOffset=147
-export const titleDelay=3.48
 export const playButton=[186,103,108,27]
 const lettering=document.createElement('canvas').getContext('2d')
 lettering.canvas.width=360
 lettering.canvas.height=112
 lettering.imageSmoothingEnabled=false
-function titleArt(shine){
+function titleArt(shine,width=180){
   const ink=lettering
   ink.clearRect(0,0,360,112)
   ink.drawImage(title,0,0)
   ink.drawImage(second,-45,37,450,65)
   ink.globalAlpha=1
   // Confine the travelling glint to the opaque pixels of the letters.
-  if(shine>=0&&shine<.86){
+  if(width<180){
+    ink.save()
+    ink.globalCompositeOperation='source-atop'
+    for(let i=0;i<Math.min(18,width);i++){
+      ink.globalAlpha=(1-i/18)**2
+      box(ink,'#fff6b8',180-width+i,0,1,112)
+      box(ink,'#fff6b8',179+width-i,0,1,112)
+    }
+    ink.restore()
+  }else if(shine>=0&&shine<.86){
     ink.save()
     ink.globalCompositeOperation='source-atop'
     const x=Math.round(shine*530)
@@ -250,38 +258,10 @@ function titleArt(shine){
   return ink.canvas
 }
 function revealTitle(c,age,t,button){
-  if(age<1.04)return
-  const b=(...args)=>box(c,...args)
-  function fade(start,duration){
-    const u=Math.max(0,Math.min(1,(age-start)/duration))
-    return u*u*(3-2*u)
-  }
-  const pull=fade(1.04,1.92),arrival=fade(2.62,.66)
-  // Draw at native pixel density all the way through the aperture. Exponential
-  // magnification keeps the last few letters in motion as the title settles.
-  const scale=1.25*112**(1-pull)
-  const centre=fade(1.48,1.43)
-  const x=240+(15+1.25*eyeX-240)*centre
-  const y=135+(35+1.25*eyeY-135)*centre
-  const shine=(age-3)%6
-  if(pull<1){
-    const zoom=scale/1.25
-    c.drawImage(second,x-eyeX*scale,y-eyeY*scale,360*scale,52*scale)
-    c.drawImage(title,x-(1.25*eyeX-45)*zoom,y-(37+1.25*eyeY)*zoom,360*zoom,52*zoom)
-  }else c.drawImage(titleArt(shine),60,-2)
-  if(arrival>0){
-    c.globalAlpha=arrival
-    const y=-17-Math.round(12*(1-arrival))
-    crest(c,240,y,fade(2.85,.56))
-    c.globalAlpha=1
-    const ray=Math.round(8*Math.max(0,1-Math.abs(shine-.3)*5))
-    if(ray){
-      b('#fffed0',239,y-7-ray,2,ray*2+1)
-      b('#ffffff',240-ray,y-8,ray*2+1,2)
-    }
-  }
+  illuminate(c,age,titleArt,crest)
   if(age<titleDelay)return
-  c.globalAlpha=fade(titleDelay,.32)
+  const b=(...args)=>box(c,...args)
+  c.globalAlpha=Math.min(1,(age-titleDelay)/.32)
   button('play',...playButton,'JUGAR')
   for(const side of [-1,1]){
     const x=240+side*(64+Math.round(1.5*Math.sin(t*3)))
@@ -482,8 +462,7 @@ function prompt(c,{x,y,w,h,person},touch){
   const verb=person.speech?'HABLAR':'LEER NOTA'
   label(c,(touch?'TOCA PARA ':'PARA ')+verb,mid+(touch?0:10),y+7,'#fff0c8')
 }
-// Six by nine lettering for dialogue and the menu. Render at native size so the strokes
-// and accents stay crisp between the seven and fourteen pixel HUD sizes.
+// Native six by nine lettering for the menu and journals.
 const fineGlyphs={
   A:'0c121221213f212121',B:'3e2121213e2121213e',C:'1e212020202020211e',
   D:'3c222121212121223c',E:'3f2020203e2020203f',F:'3f2020203e20202020',
@@ -498,22 +477,23 @@ const fineGlyphs={
   '«':'000009122412090000','»':'000024120912240000',
   ',':'0000000000000c0408','.':'000000000000000c0c'
 }
-function fineLabel(c,text,center,y,color='#fff6dc',visible=text.length){
-  const advance=ch=>' .,'.includes(ch)?4:'IÍ'.includes(ch)?6:8
+function fineLabel(c,text,center,y,color='#fff6dc',visible=text.length,font=fineGlyphs){
+  const width=font===glyphs?5:6
+  const advance=ch=>' .,'.includes(ch)?4:'IÍ'.includes(ch)?width:width+2
   // Measure the full line so letters already on screen never shift.
   let x=center-Math.floor([...text].reduce((w,ch)=>w+advance(ch),0)/2)
   for(const ch of text.slice(0,visible)){
     const w=advance(ch)
     if(ch!==' '){
       const base=ch==='Ñ'?'N':accents[ch]||ch
-      const code=fineGlyphs[base]||fineGlyphs['?'],left=x+(w-6)/2
+      const code=font[base]||font['?'],left=x+Math.floor((w-width)/2)
       if(ch==='Ñ'){
         box(c,color,left,y-2,3)
-        box(c,color,left+3,y-1,3)
+        box(c,color,left+3,y-1,width-3)
       }else if(base!==ch)box(c,color,left+3,y-2,2)
-      for(let j=0;j<9;j++){
+      for(let j=0;j<code.length/2;j++){
         const row=parseInt(code.slice(j*2,j*2+2),16)
-        for(let k=0;k<6;k++)if(row&(32>>k))box(c,color,left+k,y+j)
+        for(let k=0;k<width;k++)if(row&(1<<(width-1-k)))box(c,color,left+k,y+j)
       }
     }
     x+=w
@@ -557,7 +537,7 @@ function dialogue(c,state,t,touch){
   let remaining=shown
   for(const [i,line] of rows.entries()){
     if(remaining<=0)break
-    fineLabel(c,line,0,single?37:30+14*i,single?'#ffda82':'#fff6dc',remaining)
+    fineLabel(c,line,0,single?38:31+14*i,single?'#ffda82':'#fff6dc',remaining,glyphs)
     remaining-=line.length
   }
   c.translate(0,h-76)

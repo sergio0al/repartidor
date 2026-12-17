@@ -14,10 +14,11 @@ import {setupAdmin} from './admin.js'
 import {box,drawPlatform,seed,banner} from './stone.js'
 import {finaleDuration,cues,summitView,epilogue} from './finale.js'
 import {knight,openingKnight,coronation} from './knight.js'
-import {renderUI,crown,pauseItems,playButton,titleDelay,winOffset,dialogueBox,journalBox} from './ui.js'
+import {renderUI,crown,pauseItems,playButton,winOffset,dialogueBox,journalBox} from './ui.js'
+import {titleDelay} from './score.js'
 import {menuLayout,moveSelection} from './menu.js'
 import {balcony} from './balcony.js'
-import {unlock,music,effect,audio,listen} from './sound.js'
+import {unlock,effect,audio,listen} from './sound.js'
 
 const canvas=document.querySelector('canvas'), screen=canvas.getContext('2d',{alpha:false})
 const opening=document.createElement('canvas').getContext('2d')
@@ -216,14 +217,12 @@ function action(id){
     game.story=dungeon()
     game.waiting=0
     game.mode='cell'
-    effect('play')
   }else if(id==='wake'){
     game.mode='play'
     effect('rise')
   }else if(id==='play'){
     game.mode='intro'
     game.opened=time
-    effect('play')
   }else if(id==='pause')game.mode='pause'
   else if(id==='resume'&&game.mode==='pause')game.mode='play'
   else if(id==='menu'||id==='reset'||id==='resume'){
@@ -237,7 +236,7 @@ function action(id){
       game.mode='home'
     }else{
       game.mode='play'
-      effect(game.story?'rise':'play')
+      if(game.story)effect('rise')
     }
   }
   sync()
@@ -392,9 +391,7 @@ function update(){
   listen(game,time)
   if(game.mode==='cell'){game.waiting+=DT;return}
   if(game.mode==='vista'||game.mode==='title'){
-    const before=game.titleAge
     game.titleAge+=DT
-    if(before<2.86&&game.titleAge>=2.86)effect('crest')
     if(game.mode==='vista'&&game.titleAge>=titleDelay){
       game.mode='title'
       sync()
@@ -431,7 +428,6 @@ function update(){
         game.story=null
         game.mode='vista'
         game.titleAge=0
-        effect('vista')
       }
       sync(phase==='rise')
     }
@@ -466,7 +462,6 @@ function update(){
     q.life-=DT
     if(q.life<0)particles.splice(i,1)
   }
-  music(game)
 }
 const random=seed(87)
 const dust=Array.from({length:42},()=>[random(480),random(270),random(8)+2])

@@ -1,6 +1,7 @@
 import {createWorldSound} from './worldSound.js'
+import {orchestra} from './music.js'
 
-let context, next=0, beat=0, channel, silent=false, environment, room
+let context, channel, silent=false, environment, music
 export function unlock(){
   if(!window.AudioContext)return
   if(!context){
@@ -14,7 +15,8 @@ export function unlock(){
 export function listen(game,time){
   if(!context||silent||context.state!=='running')return
   environment??=createWorldSound(context,channel)
-  room=environment(game,time)
+  music??=orchestra(context,channel)
+  music(game,time,environment(game,time))
 }
 function note(f,length,volume,delay=0,wave='sine',end=f,hold=0){
   const o=context.createOscillator(), v=context.createGain(), a=context.currentTime+delay
@@ -33,16 +35,6 @@ export function audio(game){
   silent=game.muted||game.mode==='pause'||game.mode==='exit'||game.consoleOpen||document.hidden
   if(!context)return
   channel.gain.setTargetAtTime(silent?0:1,context.currentTime,.015)
-}
-export function music(game){
-  if(!context||game.muted||game.mode!=='play'||context.currentTime<next||room==='shrine')return
-  next=context.currentTime+.36
-  const i=beat++%64, chord=Math.floor(i/8), root=[50,46,53,48,50,46,48,45][chord]
-  const freq=m=>440*2**((m-69)/12)
-  const motifs=[[0,7,12,15,19,15,12,7],[0,7,12,16,19,24,16,12],[0,12,16,19,24,19,16,7],[0,7,14,16,19,16,14,7]]
-  if(i%8===0)note(freq(root-12),3.7,.105)
-  note(freq(root+motifs[chord%4][i%8]),1.35,.043,0,'triangle')
-  if(i%4===0)note(freq(root+24+(game.p.peak>210?7:0)),2,.032,.06)
 }
 export function effect(id,index=0){
   if(!context)return
@@ -122,11 +114,6 @@ export function effect(id,index=0){
   if(id==='respawn')[392,587,784].forEach((f,i)=>note(f,.26,.055,i*.045,'sine'))
   if(id==='land'||id==='higher'||id==='bump')note(150,.14,.12,0,'triangle',48)
   if(id==='higher')note(880,.45,.042,.03)
-  if(id==='crest'){
-    note(196,1.4,.085)
-    for(const f of [784,1175,1568])note(f,1.55,.045,.27)
-  }
-  if(id==='vista')[294,440,587,740,880,1175].forEach((f,i)=>note(f,2.1,.07,i*.29))
   if(id==='arrival'){
     note(148,.32,.13,0,'triangle',64)
     note(147,2.4,.092)
@@ -152,8 +139,5 @@ export function effect(id,index=0){
     note(196,3.2,.094)
     for(const [i,f] of [392,494,587,784,740,587].entries())note(f,1.48,.058,i*.3)
   }
-  if(id==='play'||id==='victory'){
-    const tones=id==='play'?[392,587,784]:[392,494,587,784,988,1175,1568]
-    tones.forEach((f,i)=>note(f,1,.08,i*.105,'triangle'))
-  }
+  if(id==='victory')[392,494,587,784,988,1175,1568].forEach((f,i)=>note(f,1,.08,i*.105,'triangle'))
 }

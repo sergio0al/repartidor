@@ -7,11 +7,47 @@ import {footfall,surroundings} from './acoustics.js'
 import {surface} from './surfaces.js'
 import {encounters,nearby,openEncounter} from './encounters.js'
 import {speak,nextPage,pageComplete} from './dialogue.js'
+import {musicFor,sequencer} from './music.js'
+import {ascent,crypt,farewell,dawn,coronationBeat,titleDelay} from './score.js'
 import {command} from './admin.js'
 import {hands,mesh} from './clockwork.js'
 import {wings,roomAt,roofAt,roofY} from './architecture.js'
 import {newRun,discover,step,platforms,summit,meters,DT,CHARGE,leftAt,missing,BREAK_TIME,W,H,HEIGHT,RADIUS,terrain,walls,birds,birdAt,START,overlaps,toggleFlight,standUp,RISE_TIME,FALL_TIME} from './climb.js'
 
+test('La despedida sigue al anciano y la música deja sitio al final',()=>{
+  for(const phase of ['rise','climb','talk'])assert.equal(musicFor({mode:'play',story:{phase}}),crypt)
+  for(const phase of ['sit','leave'])assert.equal(musicFor({mode:'play',story:{phase}}),farewell)
+  for(const mode of ['home','celebrate','win'])assert.equal(musicFor({mode}),null)
+  for(const {events,duration} of [crypt,farewell,dawn,ascent]){
+    let previous=0
+    for(const {at,key,length,level} of events){
+      assert.ok(at>=previous&&at<(duration??Infinity))
+      assert.ok(Number.isInteger(key)&&key>0&&key<128)
+      assert.ok(length>0&&level>0)
+      previous=at
+    }
+  }
+})
+test('La corona cae con la campana y el tema continúa al pulsar Jugar sin repetir la entrada',()=>{
+  const notes=[]
+  let time=0
+  const conduct=sequencer((note,delay)=>notes.push({note,at:time+delay}))
+  const start=17
+  for(let frame=0;frame*DT<coronationBeat+ascent.duration+.1;frame++){
+    const age=frame*DT
+    time=start+age
+    const mode=age<titleDelay?'vista':age<6?'title':age<10?'intro':'play'
+    conduct(musicFor({mode}),time,age<6?age:null)
+  }
+  const bell=dawn.events.find(n=>n.voice==='glass'&&n.at===coronationBeat)
+  const ms=t=>Math.round(t*1000)
+  const times=note=>notes.filter(n=>n.note===note).map(n=>ms(n.at))
+  const impact=start+coronationBeat
+  assert.ok(bell&&titleDelay>coronationBeat)
+  assert.deepEqual(times(bell),[ms(impact)])
+  assert.deepEqual(times(ascent.events[0]),[ms(impact),ms(impact+ascent.duration)])
+  assert.equal(notes.filter(n=>n.at<impact+ascent.duration-.001).length,dawn.events.length+ascent.events.length)
+})
 test('El menú mantiene sus cinco opciones y el teclado salta los modos bloqueados',()=>{
   const {items}=menuLayout(1280,720)
   assert.deepEqual(items.map(item=>item.text),[
