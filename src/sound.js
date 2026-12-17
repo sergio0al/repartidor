@@ -71,6 +71,11 @@ export function effect(id){
     note(212,.08,.026,.09,'triangle',91)
   }
   if(id==='burrow')note(86,.65,.16,0,'triangle',44)
+  if(id==='climb')note(95,.26,.072,0,'triangle',182)
+  if(id==='grip'){
+    note(196,.085,.064,0,'triangle',68)
+    note(1230,.065,.016,.018,'sine',860)
+  }
   if(id==='dig'){
     note(103,.18,.12,0,'triangle',45)
     note(320,.12,.045,.06,'triangle',110)

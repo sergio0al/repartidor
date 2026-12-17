@@ -1,4 +1,5 @@
 import {lines,guide} from './prologue.js'
+import {sagePortrait} from './dungeon.js'
 import {box,sprite} from './stone.js'
 import {meters} from './climb.js'
 
@@ -366,16 +367,70 @@ export function renderUI(c,game,t,buttons,hover){
   c.globalAlpha=1
 }
 
+export const dialogueBox=[141,244,358,86]
+// Keep two-pixel strokes and letter spacing even on the longest page.
+function storyLine(c,text,y){
+  const advance=ch=>ch===' '?5:'.,'.includes(ch)?6:'IÍ'.includes(ch)?8:12
+  let x=-Math.floor([...text].reduce((w,ch)=>w+advance(ch),0)/2)
+  for(const ch of text){
+    const w=advance(ch)
+    if(ch!==' ')label(c,ch,x+(w-12)/2,y,'#fff5d5',2,false)
+    x+=w
+  }
+}
+function dialogue(c,page,t,touch){
+  const [x,y,w,h]=dialogueBox,half=w/2
+  c.save()
+  c.translate(x+half,y)
+  const b=(...args)=>box(c,...args)
+  const ink=c.createLinearGradient(0,14,0,h)
+  ink.addColorStop(0,'#30203e')
+  ink.addColorStop(.55,'#1c1932')
+  ink.addColorStop(1,'#111329')
+  panel(c,-half,13,w,h-13,ink,'#cf8b54')
+  b('#ffdf89',-half+7,14,w-14)
+  b('#674451',-half+9,17,w-18)
+  b('#604054',-half+9,h-5,w-18)
+  for(const side of [-1,1]){
+    c.save()
+    c.scale(side,1)
+    for(const edge of [14,h-2]){
+      const step=edge===14?1:-1
+      for(let j=0;j<7;j++){
+        b('#ffe69b',half-10+j,edge+step*j,2)
+        b('#a05646',half-11+j,edge+step*(j+2),2)
+      }
+      b('#ffcd75',half-7,edge+step*4,3)
+      b('#ff7b51',half-6,edge+step*3)
+    }
+    b('#ffdc83',49,15,12)
+    b('#ffe49b',63,14,3,3)
+    b('#a44a48',64,15)
+    c.restore()
+  }
+  // Enamel nameplate with the same blinking portrait as the speaker.
+  panel(c,-46,5,92,18,'#8e1e3d','#ffc971')
+  b('#c53b48',-43,7,86)
+  b('#5b1835',-42,19,84,2)
+  label(c,'ANCIANO',11,11,'#ffecab')
+  panel(c,-42,0,27,27,'#27203f','#ffcd73')
+  sagePortrait(c,-37,3,t)
+  lines[page].forEach((line,i)=>storyLine(c,line,30+19*i))
+  for(let i=0;i<lines.length;i++){
+    const u=-half+18+i*11
+    for(let j=-3;j<=3;j++){
+      const r=3-Math.abs(j)
+      b(i===page?'#ffcd68':'#76516a',u-r,73+j,2*r+1)
+    }
+    b(i===page?'#fffbd9':'#191932',u-1,72,3,3)
+  }
+  label(c,touch?'TOCA PARA SEGUIR':'INTRO PARA SEGUIR',half-78,70,'#ffda82')
+  for(let i=0;i<4;i++)b('#ffd265',half-19+i+Math.round(Math.sin(t*5)),70+i,2,7-i*2)
+  c.restore()
+}
 function storyUI(c,game,t){
   const {phase,page,index,p}=game.story
-  if(phase==='talk'){
-    panel(c,101,239,438,100,'#19152df5')
-    panel(c,120,227,71,22,'#902039')
-    label(c,'ANCIANO',155,234,'#ffea97')
-    lines[page].forEach((line,i)=>label(c,line,320,262+i*21,'#fff5cd',2))
-    label(c,game.touch?'TOCA PARA SEGUIR':'INTRO PARA SEGUIR',446,314,'#ffda82')
-    for(let i=0;i<5;i++)box(c,'#ffd265',509+i+Math.round(Math.sin(t*5)),313+i,1,9-i*2)
-  }
+  if(phase==='talk')return dialogue(c,page,t,game.touch)
   if(phase!=='climb')return
   panel(c,8,8,116,22,'#181631ed')
   label(c,'MAZMORRA  '+index+' / 4',66,15,'#ffe29a')

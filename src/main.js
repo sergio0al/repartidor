@@ -11,7 +11,7 @@ import {setupAdmin} from './admin.js'
 import {box,drawPlatform,seed,banner} from './stone.js'
 import {finaleDuration,cues,summitView,epilogue} from './finale.js'
 import {knight,openingKnight,coronation} from './knight.js'
-import {renderUI,crown,pauseItems,playButton,titleDelay,winOffset} from './ui.js'
+import {renderUI,crown,pauseItems,playButton,titleDelay,winOffset,dialogueBox} from './ui.js'
 import {unlock,music,effect,audio} from './sound.js'
 
 const canvas=document.querySelector('canvas'), screen=canvas.getContext('2d',{alpha:false})
@@ -69,7 +69,7 @@ function sync(keepKeys=false){
   if(['celebrate','intro','vista'].includes(game.mode))return
   function add(id,x,y,w,h,desc){
     if(['sound','full','pause'].includes(id))x+=W-480
-    else {x+=(W-480)/2+(game.mode==='win'?winOffset:0);y+=(H-270)/2}
+    else if(id!=='next'){x+=(W-480)/2+(game.mode==='win'?winOffset:0);y+=(H-270)/2}
     buttons.push({id,x,y})
     const btn=document.createElement('button')
     btn.ariaLabel=desc
@@ -85,7 +85,7 @@ function sync(keepKeys=false){
   }
   if(game.mode==='title')add('play',...playButton,'Jugar')
   if(game.mode==='play'&&game.story?.phase==='talk'){
-    add('next',21,182,438,112,lines[game.story.page].join(' ')+' Continuar')
+    add('next',...dialogueBox,lines[game.story.page].join(' ')+' Continuar')
   }
   if(game.mode==='play')add('pause',451,8,21,20,'Pausa (Esc)')
   if(game.mode==='pause'){
@@ -240,8 +240,8 @@ document.addEventListener('visibilitychange',()=>{
 })
 function event(id){
   const {p}=game
-  if(id==='wing'||id==='dig'||id==='returnLand')return effect(id)
-  if(id==='respawn')effect(p.deaths%2?'swallow':'burrow')
+  if(id==='wing'||id==='dig'||id==='grip'||id==='returnLand')return effect(id)
+  if(id==='respawn')effect(p.rescue)
   else effect(id==='victory'?'arrival':id)
   if(!p.assisted&&p.peak>game.record){game.record=p.peak;save('peak-v2',p.peak)}
   if(id==='respawn'){

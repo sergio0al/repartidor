@@ -456,6 +456,10 @@ const sleeve=[
   '..#####d#vvv##...',
   '.......#####.....'
 ]
+export function sagePortrait(c,x,y,t){
+  sprite(c,x,y,oldFace,sageColors)
+  if(t%3.8<.16)box(c,sageColors.f,x+3,y+9,3)
+}
 function sage(c,t,state){
   const standing=smooth(state.standing),sit=1-standing
   const push=Math.sin(standing*Math.PI)
@@ -492,8 +496,7 @@ function sage(c,t,state){
   draw(grip-x-3,-17+Math.round(bend*.55),sleeve)
   const head=-35+bob+nod+bend+Math.round(2*sit)
   const lean=Math.round(2*sit-2*push)
-  draw(-16+lean,head,oldFace)
-  if(t%3.8<.16)box(c,sageColors.f,x-13+lean,y+head+9,3)
+  sagePortrait(c,x-16+lean,y+head,t)
   if(talking&&Math.sin(t*19)>.12)box(c,sageColors['#'],x-9,y+head+14,2)
 }
 const world=document.createElement('canvas').getContext('2d')

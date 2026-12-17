@@ -239,14 +239,21 @@ test('Caer al vacío devuelve al caballero a la bandera sin interrumpir la parti
   while(!p.on)step(p,0,false)
   assert.equal(p.on,platforms[1])
 })
-test('La golondrina y la salida de la tierra se alternan solo al caer al vacío',()=>{
+test('Cada caída sortea una sola reaparición entre tres y permite repetirla',t=>{
   const p={...newRun(),jumps:11,peak:127}
-  for(const [index,x] of [180,380,612].entries()){
+  const cases=[
+    [0,'swallow','wing',5],[1/3,'burrow','dig',3],[.65,'burrow','dig',3],
+    [2/3,'climb','grip',9],[.999,'climb','grip',9],[.32,'swallow','wing',5]
+  ]
+  const draw=t.mock.method(Math,'random',()=>cases[p.deaths][0])
+  for(const [index,[,rescue,cue,count]] of cases.entries()){
+    const x=180+index*85
     const events=[],old=p.elapsed
     Object.assign(p,{x,y:H+40,on:null,vy:350})
     const update=()=>step(p,-1,true,id=>events.push(id))
     update()
     assert.equal(p.deaths,index+1)
+    assert.equal(p.rescue,rescue)
     assert.equal(p.fallX,x)
     assert.equal(p.respawning,RESPAWN_TIME)
     for(let i=0;i<Math.round(RESPAWN_TIME/DT);i++)update()
@@ -256,9 +263,8 @@ test('La golondrina y la salida de la tierra se alternan solo al caer al vacío'
     assert.equal(p.jumps,11)
     assert.equal(p.peak,127)
     assert.ok(p.elapsed>old+RESPAWN_TIME)
-    assert.equal(events.filter(id=>id==='wing').length,index===1?0:5)
-    assert.equal(events.filter(id=>id==='dig').length,index===1?3:0)
-    assert.equal(events.at(-1),'returnLand')
+    assert.equal(draw.mock.callCount(),index+1)
+    assert.deepEqual(events,['respawn',...Array(count).fill(cue),'returnLand'])
     tick(p,max,0,true)
     assert.ok(!p.charging&&p.locked&&p.jumps===11)
     tick(p,1)
