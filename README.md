@@ -6,7 +6,7 @@ Un caballero atraviesa las ruinas de una fortaleza para recuperar la corona que 
 
 Ejecuta `npm ci` y después `npm run dev`. Abre la dirección de Vite en el navegador y elige **Comenzar partida**. En el Paso del Alba, pulsa espacio, haz clic o toca el paisaje para despertar al caballero. Tras seis segundos de espera aparece una pista.
 
-Usa el ratón, la pantalla táctil o las flechas arriba y abajo y confirma con Intro o espacio. **Crear sala** y **Clasificaciones** están bloqueados. **Salir del juego** intenta cerrar la pestaña. Si se queda abierta, puedes cerrarla manualmente o volver al menú.
+Usa el ratón, la pantalla táctil o las flechas arriba y abajo y confirma con Intro o espacio. **Clasificaciones** sigue bloqueado. **Salir del juego** intenta cerrar la pestaña. Si se queda abierta, puedes cerrarla manualmente o volver al menú.
 
 Llega a la corona una vez sin usar el vuelo ni los viajes de la consola para desbloquear el **Modo fantasma**. Elígelo en el menú y pulsa **Jugar** para competir directamente en la torre contra la sombra azul de tu mejor subida. La sombra reproduce tus saltos y caídas sin empujarte ni romper tus losas. Si pausas o reinicias, la sombra lo hace contigo.
 
@@ -47,6 +47,19 @@ Las bases de piedra detienen el ascenso al chocar con el casco. Los laterales de
 
 El récord de altura cuenta los aterrizajes y se guarda en el navegador junto a la preferencia de sonido. Se puede reiniciar la partida desde la pausa.
 
+## Sala privada para dos
+
+1. Los dos jugadores abren **Crear sala** en el menú.
+2. El anfitrión elige **Crear sala** y comparte el código de seis caracteres con su invitado. Puede pulsar **Copiar código** o seleccionarlo a mano.
+3. El invitado escribe el código y pulsa **Unirse**. Solo hay una plaza. Si queda libre antes de empezar, el mismo código sirve para otro invitado.
+4. Cuando aparezca **2/2**, el anfitrión pulsa **Empezar**. Tras la cuenta atrás, ambos aparecen al pie de la torre.
+
+En cada pantalla, tu caballero lleva la capa roja y el otro lleva la azul. El indicador **Rival** muestra la altura del otro jugador, si está en pausa o si ya ha llegado a la cima. Cada jugador controla su cámara, sus losas y sus reapariciones. La pausa y el reinicio son individuales. La consola de administración queda desactivada durante la partida en línea.
+
+Si un jugador vuelve al menú o pierde la conexión durante la subida, el otro puede continuar en solitario. Para volver a subir juntos, cread una sala nueva.
+
+La conexión usa [PeerJS](https://peerjs.com/client/getting-started) y WebRTC. Por defecto, la señalización usa el servidor público de PeerJS. Para usar un PeerServer propio, configura `VITE_PEER_HOST`, `VITE_PEER_PORT`, `VITE_PEER_PATH` y `VITE_PEER_SECURE` antes de iniciar Vite o compilar el juego. Ambos jugadores deben usar el mismo servidor. Usa HTTPS en producción.
+
 ## Consola local
 
 Pulsa **F2** y escribe la contraseña. La partida se detiene mientras escribes. Usa **Intro** para ejecutar y **Esc** o **F2** para volver al juego. La consola recuerda el acceso en este navegador mediante `cima-admin-local` en `localStorage`. Solo se guarda la preferencia de acceso. Cualquiera que use el mismo perfil podrá abrir la consola. Ejecuta `bloquear` para cerrar la sesión en todas las pestañas. Si el navegador impide guardar datos, la sesión solo dura hasta la recarga.
@@ -64,6 +77,6 @@ El vuelo y los viajes excluyen la partida del récord hasta reiniciar. La contra
 
 El juego usa Canvas 2D a 640 × 360 durante la partida y audio sintetizado con Web Audio. El motor calcula la física a 120 pasos por segundo. Los contornos de las plataformas se definen en `src/shape.js`, tanto para el dibujo como para las colisiones. El recorrido y las reglas están en `src/climb.js`. Los sprites del caballero, las ruinas y la interfaz se dibujan en `src/knight.js`, `src/stone.js` y `src/ui.js`. Los tres paisajes se cargan desde `public`.
 
-- `npm test` comprueba el ascenso completo, los saltos, los dobles rebotes, la reaparición, las plataformas móviles y rompibles, el viento, el hielo y los halcones.
+- `npm test` comprueba el ascenso completo, la física, las reapariciones, las sombras y las salas, incluido el límite de dos jugadores.
 - `npm run build` genera la versión estática en `dist`.
 - `npm run preview` sirve la versión compilada.

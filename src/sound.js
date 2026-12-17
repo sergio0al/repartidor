@@ -108,7 +108,7 @@ function playDawn(quiet){
 }
 export function music(game){
   if(context?.state!=='running'||game.muted||document.hidden)return
-  if(game.mode==='home'||game.mode==='camp'||game.mode==='title'||game.mode==='play'){
+  if(game.mode==='home'||game.mode==='camp'||game.mode==='title'||game.mode==='play'||game.mode==='countdown'){
     playDawn(game.story?.phase==='talk')
   }
 }

@@ -3,7 +3,7 @@ import {W,H} from './climb.js'
 const choices=[
   {id:'start',text:'Comenzar partida'},
   {id:'ghost',text:'Modo fantasma',locked:true},
-  {id:'room',text:'Crear sala',locked:true},
+  {id:'room',text:'Crear sala'},
   {id:'ranking',text:'Clasificaciones',locked:true},
   {id:'exit',text:'Salir del juego'}
 ]

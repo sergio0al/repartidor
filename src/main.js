@@ -13,6 +13,7 @@ import {knight,openingKnight,coronation} from './knight.js'
 import {drawGhost} from './shadow.js'
 import {renderUI,crown,pauseItems,playButton,backButton,titleDelay,winOffset,dialogueBox} from './ui.js'
 import {menuLayout,moveSelection,menuFrame} from './menu.js'
+import {createLobby} from './lobby.js'
 import {balcony,twilight} from './balcony.js'
 import {unlock,music,effect,audio} from './sound.js'
 
@@ -62,6 +63,24 @@ const INTRO_TIME=2.3
 const keys=new Set(), particles=[]
 let transition=null
 let buttons=[], hover='',cam=0, time=0, acc=0, last=performance.now()
+const lobby=createLobby(room=>{
+  game.room=room
+  game.goAt=room.goAt
+  game.countdown=3
+  action('online')
+},message=>{
+  game.room=null
+  game.notice={message,until:time+5}
+})
+function leaveRoom(){
+  game.room?.close()
+  game.room=null
+  game.notice=null
+}
+addEventListener('pagehide',()=>{
+  if(lobby.open)lobby.exit()
+  leaveRoom()
+})
 function clearKeys(){
   keys.clear()
   pad.querySelectorAll('button').forEach(el=>el.classList.remove('active'))
@@ -104,7 +123,7 @@ function sync(keepKeys=false){
     add('sound',451,8,21,20,soundLabel())
     return
   }
-  if(['celebrate','intro','vista'].includes(game.mode))return
+  if(['celebrate','intro','vista','countdown'].includes(game.mode))return
   function add(id,x,y,w,h,desc,locked=false){
     if(['sound','full','pause'].includes(id))x+=canvas.width-480
     else if(id!=='next'&&!game.menu){
@@ -168,6 +187,10 @@ function action(id){
   if(game.items?.some(item=>item.id===id&&item.locked))return
   const listen=game.listen
   unlock()
+  if(id==='room'){
+    lobby.openRoom()
+    return
+  }
   if(id==='next'){
     advance(game.story)
     sync()
@@ -195,10 +218,12 @@ function action(id){
     if(window.opener||history.length===1)window.close()
     return
   }
-  if(id==='start'||id==='menu'||id==='ghost'||id==='ghostDemo'){
+  if(id==='start'||id==='menu'||id==='ghost'||id==='ghostDemo'||id==='online'){
     if(id==='ghost'&&!game.best)return
+    if(id==='menu')leaveRoom()
     const opponent=id==='ghostDemo'?demoTrack:id==='ghost'?game.best:null
-    transition={age:0,target:id==='start'?'camp':opponent?'title':'home',opponent}
+    const target=id==='online'?'countdown':id==='start'?'camp':opponent?'title':'home'
+    transition={age:0,target,opponent}
     actions.inert=true
     entrySky.canvas.style.opacity=0
     // Cover the pause panel too. It has its own canvas above the world.
@@ -242,13 +267,14 @@ const admin=setupAdmin(({fly,destination,ghostDemo})=>{
 })
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return
+  if(lobby.open||game.mode==='countdown')return
   if(transition){
     if(e.code==='KeyM'&&!e.repeat)action('sound')
     return
   }
   if(e.code==='F2'){
     e.preventDefault()
-    if(!e.repeat)admin.toggle()
+    if(!e.repeat&&!game.room)admin.toggle()
     return
   }
   if(admin.open)return
@@ -288,8 +314,11 @@ addEventListener('keydown',e=>{
     action('next')
     return
   }
-  if(items&&(key==='Enter'||key==='Space'))action(game.selection)
-  else if(game.mode==='exit'){
+  if(items&&(key==='Enter'||key==='Space')){
+    // Opening the dialog moves focus. Don't also click its first button.
+    e.preventDefault()
+    action(game.selection)
+  }else if(game.mode==='exit'){
     if(key==='Escape')action('menu')
   }else if(key==='KeyM')action('sound')
   else if(key==='KeyF')action('full')
@@ -395,6 +424,18 @@ function update(){
       transition=null
       entrySky.canvas.remove()
       actions.inert=false
+    }
+    return
+  }
+  if(game.mode==='countdown'){
+    const remaining=Math.min(3,Math.ceil((game.goAt-performance.now())/1000))
+    if(remaining<=0){
+      game.mode='play'
+      effect('play')
+      sync()
+    }else if(remaining!==game.countdown){
+      game.countdown=remaining
+      effect('land')
     }
     return
   }
@@ -505,10 +546,22 @@ function sunlight(opacity){
   box(screen,'#fff4d0',0,0,W,H)
   screen.globalAlpha=1
 }
+const spawnX=game.p.x
+function drawRival(c,p){
+  if(p.y<cam-20||p.y>cam+H+60)return
+  if(p.respawning>0)return homecoming(c,p,time)
+  // Separate the two silhouettes at the common spawn, never the hitboxes.
+  const distance=Math.hypot(p.x-spawnX,p.y-START,game.p.x-spawnX,game.p.y-START)
+  const x=p.x-24*Math.max(0,1-distance/48)
+  knight(c,{...p,x},time)
+  for(let i=0;i<4;i++)box(c,'#181940',x-4+i,p.y-50+i,9-2*i,3)
+  for(let i=0;i<4;i++)box(c,'#79f8ff',x-3+i,p.y-49+i,7-2*i)
+}
 function draw(){
   if(game.menu){
     balcony(screen,game.p,time,sky[1])
-    renderUI(screen,game,time,buttons,hover)
+    if(lobby.open)lobby.draw(time)
+    else if(transition?.target!=='countdown')renderUI(screen,game,time,buttons,hover)
     return
   }
   background(screen)
@@ -548,6 +601,7 @@ function draw(){
   drawBirds(c,cam,game.p.elapsed)
   c.globalAlpha=1
   if(game.ghost&&!intro&&!ending)drawGhost(c,game.ghost.p,cam)
+  if(game.room&&!ending)drawRival(c,game.room.rival)
   if(intro)openingKnight(c,game.p,time,smooth((progress-.16)/.84))
   else if(returning)homecoming(c,game.p,time)
   else if(ending)coronation(c,game.p,time,finaleAge,summit.x+summit.w/2,crown)
@@ -601,6 +655,7 @@ function frame(now){
   acc+=Math.min(.1,(now-last)/1000)
   last=now
   while(acc>=DT){update();acc-=DT}
+  if(game.room&&!transition)game.room.frame(game.p,game.mode==='pause',now)
   draw()
   if(transition){
     const {opacity,skyAge}=menuFrame(transition.age,transition.target==='home')

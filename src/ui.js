@@ -152,7 +152,7 @@ export const pauseItems=[
   w:198*pauseScale,h:28*pauseScale}))
 
 // The same folded crimson ribbon marks the selection in both menus.
-function ribbon(c,x,y,w,h){
+export function ribbon(c,x,y,w,h){
   const b=(...args)=>box(c,...args)
   for(const sign of [-1,1]){
     c.save()
@@ -206,7 +206,7 @@ const sprig=[
   'xxxx....'
 ]
 const bud=['..xxx..','.xwryx.','xwrrrdx','xyrdrdx','.xgddx.','..xxx..']
-function crest(c,x,y,unfurl=1){
+export function crest(c,x,y,unfurl=1){
   for(const sign of [-1,1]){
     c.save()
     c.translate(x+(sign===1?1:0),y)
@@ -339,6 +339,7 @@ function mainMenu(c,game,t){
       }
     }
     if(id==='ghost'&&!locked)ghostBadge(c,x+22,y+h/2-6)
+    if(id==='room')sprite(c,x+22,y+h/2-6,badges.room,{w:'#fff4bc',a:'#eaa95b','#':'#311933'})
     label(c,text.toUpperCase(),center,y+h/2-7,locked?'#bbafc3':active?'#fff5bf':id==='ghost'?'#9dfbff':'#ffdf9a',2)
   }
 }
@@ -426,6 +427,11 @@ export function renderUI(c,game,t,buttons,hover){
     }
     c.restore()
     c.globalAlpha=Math.min(1,Math.max(0,(game.titleAge-titleDelay)/.32))
+  }else if(mode==='countdown'){
+    panel(c,238,92,164,92,'#17132eea','#efbb64')
+    crest(c,320,92)
+    label(c,'SUBIDA A DÚO',320,112,'#ffe9a7',2)
+    label(c,String(game.countdown),320,135,'#96f4ff',5)
   }else if(mode==='play'&&!game.story){
     panel(c,8,8,74,22,'#1b1934e8')
     crown(c,23,18)
@@ -433,6 +439,14 @@ export function renderUI(c,game,t,buttons,hover){
     if(p.flying){
       panel(c,88,8,90,22,'#1b1934e8')
       label(c,'VUELO',133,15,'#99f6ff')
+    }else if(game.room){
+      const rival=game.room.rival
+      const status=rival.won?'CIMA':rival.paused?'PAUSA':meters(rival.y)+' M'
+      panel(c,88,8,105,22,'#151931e8','#8ee9fa')
+      label(c,'RIVAL  '+status,140,15,'#99f6ff')
+    }else if(game.notice?.until>t){
+      panel(c,88,8,224,22,'#1b1934e8')
+      label(c,game.notice.message.toUpperCase(),200,15,'#ffdea0')
     }else if(game.ghost){
       panel(c,88,8,game.demo?200:157,22,'#151931e8','#8ee9fa')
       ghostBadge(c,95,13)

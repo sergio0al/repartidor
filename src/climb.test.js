@@ -33,19 +33,20 @@ test('El menú mantiene sus cinco opciones y el teclado salta los modos bloquead
   assert.deepEqual(items.map(item=>item.text),[
     'Comenzar partida','Modo fantasma','Crear sala','Clasificaciones','Salir del juego'
   ])
-  assert.deepEqual(items.filter(item=>item.locked).map(item=>item.id),['ghost','room','ranking'])
-  for(const dir of [-1,1]){
-    assert.equal(moveSelection(items,'start',dir),'exit')
-    assert.equal(moveSelection(items,'exit',dir),'start')
-    assert.equal(moveSelection(menuLayout(1280,720,true).items,'menu',dir),'menu')
-  }
+  assert.deepEqual(items.filter(item=>item.locked).map(item=>item.id),['ghost','ranking'])
+  assert.equal(moveSelection(items,'start',1),'room')
+  assert.equal(moveSelection(items,'room',1),'exit')
+  assert.equal(moveSelection(items,'exit',1),'start')
+  assert.equal(moveSelection(items,'start',-1),'exit')
+  assert.equal(moveSelection(items,'exit',-1),'room')
+  for(const dir of [-1,1])assert.equal(moveSelection(menuLayout(1280,720,true).items,'menu',dir),'menu')
 })
 test('Al desbloquear la sombra se puede elegir con las flechas y los demás modos siguen cerrados',()=>{
   const {items}=menuLayout(1280,720,false,true)
-  assert.deepEqual(items.filter(item=>item.locked).map(item=>item.id),['room','ranking'])
+  assert.deepEqual(items.filter(item=>item.locked).map(item=>item.id),['ranking'])
   assert.equal(moveSelection(items,'start',1),'ghost')
-  assert.equal(moveSelection(items,'exit',-1),'ghost')
-  assert.equal(moveSelection(items,'ghost',1),'exit')
+  assert.equal(moveSelection(items,'room',-1),'ghost')
+  assert.equal(moveSelection(items,'ghost',1),'room')
 })
 test('El menú deja margen para el paisaje y conserva botones cómodos en móvil',()=>{
   const desktop=menuLayout(1280,720)

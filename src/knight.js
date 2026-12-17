@@ -7,6 +7,8 @@ export const palette={
   w:'#ffffeb',g:'#ec983c',y:'#ffdb65',f:'#fff7a4',r:'#bf1835',
   d:'#791435',o:'#ff403d',p:'#ff8a50',t:'#42edff'
 }
+const blueArmor={...palette,r:'#265cc4',d:'#172f78',o:'#238de0',p:'#69edff'}
+const blueCloth=['#14215d','#235abe','#269ce1','#71f6fa']
 const helm=[
   '.....#######.....',
   '...##laawwwa##...',
@@ -127,6 +129,7 @@ function ribbon(c,x,y,length,curve,thickness,colors,stepX=-1){
 // The sprite is mirrored by facing. Project world-right into its local
 // coordinates so the cloth keeps blowing east even when the knight turns.
 function cloth(c,p,t,x,y,length,curve,thickness,colors,plume=false){
+  if(p.rival)colors=blueCloth
   const wind=windAt(p.y)
   if(!wind)return ribbon(c,x,y,length,curve,thickness,colors)
   const direction=-1+(1+p.face)*wind
@@ -265,12 +268,12 @@ export function knight(c,p,t){
     leg(c,x+hip,y-7,knee,sole-5,foot,sole)
     if(p.mounted)b('#ffcf70',foot-3,sole,7)
   }
-  sprite(c,x-7,y-18,chest,palette)
+  sprite(c,x-7,y-18,chest,p.rival?blueArmor:palette)
   limb(c,x-5,y-13,sx,sy)
   sprite(c,sx-4,sy-4,guard,palette)
   c.translate(x+hx,y+hy)
   plume(c,p,t)
-  sprite(c,-4,-34,plumeBase,palette)
+  sprite(c,-4,-34,plumeBase,p.rival?blueArmor:palette)
   sprite(c,-8,-31,helm,palette)
   if(t%5<.4)b('#ffffff',-2+Math.floor((t%5)*20),-28,2,2)
   c.restore()
