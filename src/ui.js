@@ -4,7 +4,7 @@ import {lopePortrait} from './travellers.js'
 import {sagePortrait} from './dungeon.js'
 import {box,sprite,seed} from './stone.js'
 import {meters,DT,heightOf} from './climb.js'
-import {interiors,entering} from './interiors.js'
+import {entering} from './interiors.js'
 import {clockText} from './ghost.js'
 import {titleDelay} from './score.js'
 import {illuminate} from './title.js'
@@ -42,6 +42,13 @@ export function label(c,str,x,y,col='#fff6d5',size=1,center=true,shadow=true){
   print(col,0)
 }
 const capitals={
+ D:['11111100','01100110','01100011','01100011','01100011','01100011','01100011','01100011','01100110','11111100'],
+ F:['1111111','0110011','0110001','0110100','0111100','0110100','0110000','0110000','0110000','1111000'],
+ G:['00111110','01100111','11000001','11000000','11000000','11001111','11000011','11000011','01100111','00111110'],
+ J:['0011111','0000110','0000110','0000110','0000110','0000110','0000110','1100110','1100110','0111100'],
+ V:['11100111','11000011','11000011','11000011','01100110','01100110','01100110','00111100','00111100','00011000'],
+ Y:['11100111','11000011','01100110','01100110','00111100','00011000','00011000','00011000','00011000','00111100'],
+ Z:['11111111','11000011','10000110','00001100','00011000','00110000','01100000','11000001','11000011','11111111'],
  H:['11100111','11000011','11000011','11000011','11111111','11111111','11000011','11000011','11000011','11100111'],
  O:['00111100','01100110','11000011','11000011','11000011','11000011','11000011','11000011','01100110','00111100'],
  B:['11111100','01100110','01100011','01100110','01111100','01100110','01100011','01100011','01100110','11111100'],
@@ -59,6 +66,86 @@ const capitals={
  R:['11111100','01100110','01100011','01100011','01100110','01111100','01101100','01100110','01100110','11100011'],
  N:['11100111','01100010','01110010','01111010','01011010','01011110','01001110','01000110','01000110','11100010']
 }
+// Stamp a single line at native resolution. Reuse the carved capitals from
+// the title, including a separate two-pixel accent above the cap height.
+let inscription
+function engrave(name){
+  const c=document.createElement('canvas').getContext('2d')
+  const points=[]
+  let x=0
+  for(const ch of name){
+    if(ch===' '){x+=4;continue}
+    const glyph=capitals[accents[ch]??ch]
+    if(accents[ch]){
+      const mid=x+Math.floor(glyph[0].length/2)
+      points.push([mid+1,0],[mid+2,0],[mid,1],[mid+1,1])
+    }
+    glyph.forEach((row,y)=>{
+      for(let i=0;i<row.length;i++)if(row[i]==='1')points.push([x+i,y+3])
+    })
+    x+=glyph[0].length+1
+  }
+  const half=Math.ceil(x/2)+2
+  c.canvas.width=half*2
+  c.canvas.height=18
+  for(const [u,v] of points)box(c,'#100d24',u+1,v,3,4)
+  const ivory=c.createLinearGradient(0,4,0,14)
+  ivory.addColorStop(0,'#ffffff')
+  ivory.addColorStop(.55,'#fff8df')
+  ivory.addColorStop(1,'#ecc183')
+  for(const [u,v] of points)box(c,ivory,u+2,v+1)
+  return {name,half,image:c.canvas}
+}
+
+function placeTitle(c,game,t,y=19){
+  const paused=game.mode==='pause'
+  const age=paused?1:t-game.placeSince
+  if(!game.place||(!paused&&(game.placeSince==null||age>=4||game.p.transition||game.p.respawning)))return
+  const {name,color}=game.place
+  if(inscription?.name!==name)inscription=engrave(name)
+  const {half,image}=inscription
+  const open=1-(1-Math.min(1,age/.6))**3
+  const span=Math.round(46*open)
+  c.save()
+  c.globalAlpha*=Math.min(1,age/.32,(4-age)/.78)
+  c.translate(320,y+Math.round(4*(1-open)))
+  // A soft shadow keeps the line legible in front of moonlit glass.
+  c.save()
+  c.scale((half+80)/18,1)
+  const shade=c.createRadialGradient(0,0,2,0,0,18)
+  shade.addColorStop(0,'#100d27b0')
+  shade.addColorStop(.63,'#100d2775')
+  shade.addColorStop(1,'#100d2700')
+  box(c,shade,-18,-18,36,36)
+  c.restore()
+  c.drawImage(image,-half,-9)
+  for(const side of [-1,1]){
+    c.save()
+    c.scale(side,1)
+    c.translate(half+10,0)
+    box(c,'#171229',0,-1,span+1,3)
+    box(c,'#f3d097',0,0,span)
+    box(c,'#fffce7',0,0,Math.round(span*.55))
+    for(let i=-5;i<=5;i++){
+      const r=5-Math.abs(i)
+      box(c,'#18122c',-r,i,2*r+1)
+      if(r)box(c,'#f8cb7c',1-r,i,2*r-1)
+      if(r>1)box(c,'#37203d',2-r,i,2*r-3)
+      if(r>2)box(c,color,3-r,i,2*r-5)
+    }
+    box(c,'#fffce4',-1,-1,2,2)
+    if(span>14){
+      box(c,'#231834',span-4,-2,5,5)
+      box(c,color,span-3,-1,3,3)
+      box(c,'#fffce4',span-2,-2,1,5)
+      box(c,'#fffce4',span-4,0,5)
+      box(c,'#ffecb8',span+4,0,2)
+    }
+    c.restore()
+  }
+  c.restore()
+}
+
 function logo(word){
   const c=document.createElement('canvas').getContext('2d')
   c.canvas.width=360
@@ -390,7 +477,7 @@ export function renderUI(c,game,t,buttons,hover){
     if(game.waiting>6)wakeHint(c,game)
     return
   }
-  if(mode==='celebrate')return
+  if(mode==='celebrate')return placeTitle(c,game,t)
   const b=(...args)=>box(c,...args)
   const button=(id,x,y,w,h,txt)=>{
     const hot=hover===id
@@ -429,9 +516,10 @@ export function renderUI(c,game,t,buttons,hover){
     }
     const entrance=entering(p)
     const hint=entrance&&Math.abs(entrance.x-p.x)<146&&!game.reading&&!game.prompt
-    const title=p.inside?interiors[p.inside-1].name:hint?entrance.hint:null
-    if(title&&!p.transition){
-      const w=title.length*6+22,x=hint&&entrance.kind==='mirror'?425:game.ghost||game.room?395:320
+    if(!game.reading)placeTitle(c,game,t,hint||game.ghost||game.room||p.flying?48:19)
+    if(hint&&!p.transition){
+      const title=entrance.hint
+      const w=title.length*6+22,x=entrance.kind==='mirror'?425:game.ghost||game.room?395:320
       panel(c,x-w/2,8,w,22,'#1b1934e8')
       label(c,title,x,15,'#ffe29a')
     }
@@ -445,8 +533,10 @@ export function renderUI(c,game,t,buttons,hover){
     }else if(game.prompt)prompt(c,game.prompt,game.touch)
   }else if(mode==='play'){
     storyUI(c,game,t)
+    if(game.story.phase==='climb')placeTitle(c,game,t)
   }else if(mode==='pause'){
     pauseMenu(c,game.selection)
+    placeTitle(c,game,t,30)
   }else{
     c.save()
     c.translate((width-480)/2+winOffset,(height-270)/2)

@@ -8,9 +8,13 @@ Desde la carpeta del proyecto ejecuta `npm ci` la primera vez. Para jugar en loc
 
 En el menú elige **Comenzar partida**. En la celda, pulsa una tecla, haz clic o toca la pantalla para despertar al caballero. Tras seis segundos de espera aparece una pista de movimiento.
 
+Al llegar a una zona verás su nombre durante cuatro segundos. Pulsa **Esc** para consultarlo de nuevo en la pausa. La música cambia al aterrizar o al cruzar un pasadizo. Puedes ajustar su volumen en **Ajustes → Música** sin bajar los efectos ni el ambiente.
+
 ### Probar salas en local
 
 Abre la [torre](http://127.0.0.1:5187/?torre), el [pozo](http://127.0.0.1:5187/?pozo), la [puerta del tesoro](http://127.0.0.1:5187/?puerta) o el [espejo](http://127.0.0.1:5187/?espejo). En estos accesos de desarrollo, **Re Pág** avanza al siguiente punto, **Av Pág** vuelve al anterior y **F5** reinicia la vista. Estas partidas son asistidas y no guardan récords.
+
+Para comparar la música, abre la [fragua](http://127.0.0.1:5187/?fragua), el [reloj](http://127.0.0.1:5187/?reloj) o el [jardín](http://127.0.0.1:5187/?jardin). Al entrar por un enlace directo, haz clic en el juego o pulsa una tecla para activar el audio.
 
 ### Controles
 
@@ -42,9 +46,9 @@ En tres pasillos, una flecha dorada marca la entrada a otra sala. Desde allí ve
 
 | Entrada | Sala | Salida | Cómo avanzar |
 | --- | --- | --- | --- |
-| 93 m | Aljibe del Eco | 120 m | Salta en vertical delante del pozo. En el aljibe, aprovecha el movimiento de la plataforma colgante. |
-| 578 m | Tesoro Real | 615 m | Camina hacia la puerta de madera. Prepárate para saltar antes de que ceda la losa agrietada. |
-| 1.216 m | Cripta de los Reflejos | 1.253 m | Mantén pulsado el salto frente al espejo. En la cripta, salta hacia la izquierda desde la piedra alada y vuelve a la derecha por la plataforma móvil. |
+| 93 m | Aljibe de las Voces | 120 m | Salta en vertical delante del pozo. En el aljibe, aprovecha el movimiento de la plataforma colgante. |
+| 578 m | Cámara de los Cien Soles | 615 m | Camina hacia la puerta de madera. Prepárate para saltar antes de que ceda la losa agrietada. |
+| 1.216 m | Cripta del Doble Lunar | 1.253 m | Mantén pulsado el salto frente al espejo. En la cripta, salta hacia la izquierda desde la piedra alada y vuelve a la derecha por la plataforma móvil. |
 
 ### Consejos para subir
 

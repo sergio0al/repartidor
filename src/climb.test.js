@@ -9,6 +9,8 @@ import {surface} from './surfaces.js'
 import {encounters,nearby,openEncounter} from './encounters.js'
 import {speak,nextPage,pageComplete} from './dialogue.js'
 import {musicFor,sequencer} from './music.js'
+import {placeAt,updatePlace} from './places.js'
+import {zoneScores} from './zoneScores.js'
 import {menuScore,descent,ascent,crypt,farewell,dawn,coronationBeat,titleDelay,coronationScore} from './score.js'
 import {ceremony} from './ceremony.js'
 import {command} from './admin.js'
@@ -19,13 +21,82 @@ import {localPreview} from './localPreview.js'
 import {newTrack,newGhost,recordInput,advanceGhost} from './ghost.js'
 import {newRun,discover,step,platforms,summit,meters,DT,CHARGE,leftAt,missing,BREAK_TIME,W,H,HEIGHT,RADIUS,terrain,walls,birds,birdAt,START,overlaps,toggleFlight,standUp,RISE_TIME,FALL_TIME} from './climb.js'
 
+test('Cada sala, terraza y pasadizo tiene nombre y partitura propios',()=>{
+  const places=new Set(terrain.map(on=>placeAt({on})))
+  for(const room of interiors){
+    const inside=placeAt({inside:room.id})
+    places.add(inside)
+    assert.equal(new Set([placeAt({on:platforms[room.entry]}),inside,placeAt({on:platforms[room.exit]})]).size,3)
+  }
+  for(const wing of wings){
+    const hall=placeAt({on:wing.entrance})
+    assert.equal(hall.kind,wing.kind)
+    assert.equal(placeAt({on:wing.exit}),hall)
+    for(const on of wing.terraces)assert.notEqual(placeAt({on}),hall)
+  }
+  const names=new Set(),themes=new Set()
+  for(const place of places){
+    const score=musicFor({mode:'play',place})
+    assert.equal(musicFor({mode:'pause',settings:true,place}),score)
+    assert.ok(place.name&&score.duration>15,place.kind)
+    names.add(place.name)
+    themes.add(JSON.stringify(score.events))
+  }
+  assert.equal(names.size,places.size)
+  assert.equal(themes.size,places.size)
+  assert.equal(places.size,Object.keys(zoneScores).length+1) // The bridge continues at the gate.
+})
+
+test('El nombre y la música cambian al aterrizar y después del fundido del pasadizo',()=>{
+  const game={mode:'play',p:newRun()}
+  const p=game.p
+  const mirror=interiors.find(room=>room.kind==='mirror')
+  p.on=platforms[mirror.entry]
+  updatePlace(game,1)
+  const before=musicFor(game)
+  p.on=null
+  updatePlace(game,2)
+  assert.equal(game.placeSince,1)
+  p.transition=-fadeTicks
+  p.inside=mirror.id
+  updatePlace(game,3)
+  assert.equal(musicFor(game),before)
+  p.transition=0
+  updatePlace(game,4)
+  assert.equal(musicFor(game),zoneScores.mirror)
+  assert.equal(game.placeSince,4)
+  p.inside=0
+  p.on=platforms[mirror.exit]
+  updatePlace(game,6)
+  assert.equal(musicFor(game),zoneScores.prism)
+  p.on=platforms[mirror.exit+1]
+  updatePlace(game,7)
+  assert.equal(game.placeSince,6)
+  p.on=platforms[mirror.entry]
+  updatePlace(game,8)
+  assert.equal(musicFor(game),before)
+  assert.equal(game.placeSince,null)
+})
+
+test('La cima tiene su propio rótulo y conserva la música de la coronación',()=>{
+  const game={mode:'play',p:{...newRun(),on:platforms.at(-2)}}
+  updatePlace(game,10)
+  const last=game.place
+  Object.assign(game.p,{on:summit,won:true})
+  game.mode='celebrate'
+  updatePlace(game,11)
+  assert.notEqual(game.place.name,last.name)
+  assert.equal(game.placeSince,11)
+  assert.equal(musicFor(game),coronationScore)
+})
+
 test('La despedida sigue al anciano y la partitura de la cima continúa en los resultados',()=>{
   for(const phase of ['rise','climb','talk'])assert.equal(musicFor({mode:'play',story:{phase}}),crypt)
   for(const phase of ['sit','leave'])assert.equal(musicFor({mode:'play',story:{phase}}),farewell)
   assert.equal(musicFor({mode:'home'}),menuScore)
   assert.equal(musicFor({mode:'exit'}),null)
   for(const mode of ['celebrate','win'])assert.equal(musicFor({mode}),coronationScore)
-  for(const {events,duration} of [menuScore,crypt,farewell,dawn,ascent,coronationScore]){
+  for(const {events,duration} of [menuScore,crypt,farewell,dawn,ascent,coronationScore,...Object.values(zoneScores)]){
     let previous=0
     for(const {at,key,length,level} of events){
       assert.ok(at>=previous&&at<(duration??Infinity))

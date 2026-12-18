@@ -18,6 +18,7 @@ import {drawBirds,gusts,pennant} from './weather.js'
 import {newRun,discover,step,DT,terrain,summit,START,W,H,standUp,toggleFlight,teleport,flags,pennants} from './climb.js'
 import {setupAdmin} from './admin.js'
 import {localPreview} from './localPreview.js'
+import {updatePlace} from './places.js'
 import {box,drawPlatform,seed,banner} from './stone.js'
 import {summitView,epilogue} from './finale.js'
 import {ceremony,cues} from './ceremony.js'
@@ -240,6 +241,8 @@ addEventListener('resize',()=>{
 })
 function resetRun(opponent=null){
   game.p=newRun()
+  game.place=null
+  game.announced=null
   game.track=newTrack()
   game.ghost=opponent?newGhost(opponent):null
   game.newBest=false
@@ -542,6 +545,7 @@ function update(){
     return
   }
   time+=DT
+  updatePlace(game,time)
   listen(game,time)
   if(game.mode==='home'&&game.audioPending!==waitingForAudio())updateSpeaker()
   if(game.mode==='countdown'){
@@ -783,7 +787,7 @@ function draw(){
   }
   if(game.mode==='vista')sunlight(1-smooth(game.titleAge/1.35))
   if(ending)epilogue(screen,time,finaleAge)
-  const opacity=ending?smooth((finaleAge-ceremony.results)/.42):leaving?1-smooth((time-game.opened)/.4):
+  const opacity=game.mode==='win'?smooth((finaleAge-ceremony.results)/.42):leaving?1-smooth((time-game.opened)/.4):
     game.mode==='play'&&game.hudStart!=null?smooth((time-game.hudStart)/.32):1
   if(game.touch)pad.style.opacity=opacity
   if(!opacity)return
@@ -818,6 +822,9 @@ if(import.meta.env.DEV){
     game.mode='play'
     Object.assign(game.p,preview.player)
     cam=game.p.y-START
+    // Direct links bypass the menu gesture that normally starts Web Audio.
+    addEventListener('pointerdown',unlock,{once:true})
+    addEventListener('keydown',unlock,{once:true})
     addEventListener('keydown',e=>{
       if(admin.open||game.room||game.mode!=='play'||!game.p.assisted||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
       if(e.code!=='PageUp'&&e.code!=='PageDown')return
