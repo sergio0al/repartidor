@@ -477,7 +477,7 @@ export function renderUI(c,game,t,buttons,hover){
     if(game.waiting>6)wakeHint(c,game)
     return
   }
-  if(mode==='celebrate')return placeTitle(c,game,t)
+  if(mode==='celebrate')return
   const b=(...args)=>box(c,...args)
   const button=(id,x,y,w,h,txt)=>{
     const hot=hover===id
@@ -533,7 +533,6 @@ export function renderUI(c,game,t,buttons,hover){
     }else if(game.prompt)prompt(c,game.prompt,game.touch)
   }else if(mode==='play'){
     storyUI(c,game,t)
-    if(game.story.phase==='climb')placeTitle(c,game,t)
   }else if(mode==='pause'){
     pauseMenu(c,game.selection)
     placeTitle(c,game,t,30)

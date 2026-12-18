@@ -1,4 +1,4 @@
-import {surroundings,footfall,hammerRate,organKey,organRate} from './acoustics.js'
+import {surroundings,footfall,hammerRate} from './acoustics.js'
 import {surface} from './surfaces.js'
 import {approach} from './prologue.js'
 
@@ -12,7 +12,7 @@ const boots={
 }
 const random=(a,b)=>a+Math.random()*(b-a)
 
-export function createWorldSound(ctx,{ambient,effects,music}){
+export function createWorldSound(ctx,{ambient,effects}){
   // One short noise buffer supplies both the looping air and the transients.
   const noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
   const samples=noise.getChannelData(0)
@@ -119,8 +119,7 @@ export function createWorldSound(ctx,{ambient,effects,music}){
   }
   function mechanism(t){
     const {kind}=zone
-    const rate=kind==='foundry'?hammerRate:kind==='shrine'?organRate:
-      kind==='clock'?1:kind==='orrery' ? .5 : 0
+    const rate=kind==='foundry'?hammerRate:kind==='clock'?1:kind==='orrery' ? .5 : 0
     const count=Math.floor(t*rate)
     if(count!==beat&&beat>=0&&rate){
       if(kind==='foundry'){
@@ -128,10 +127,6 @@ export function createWorldSound(ctx,{ambient,effects,music}){
         tone(148,.24,.082,62)
         tone(1130,.83,.035)
         tone(2541,.46,.017)
-      }else if(kind==='shrine'){
-        const f=293.66*2**(organKey(t)/12)
-        tone(f,1.45,.039,f,0,.115)
-        tone(f/2,1.53,.031,f/2,0,.135)
       }else{
         rustle(count%2?1750:2240,.068,.085)
         tone(count%2?407:543,.123,.033)
@@ -149,7 +144,7 @@ export function createWorldSound(ctx,{ambient,effects,music}){
         // Fade the previous room's ringing metal or birds even mid-phrase.
         if(room)room.gain.setTargetAtTime(0,ctx.currentTime,.09)
         room=ctx.createGain()
-        room.connect(place.kind==='shrine'?music:ambient)
+        room.connect(ambient)
         detailAt=time+(mode==='home'?random(4,7):random(.32,1.24))
         beat=-1
       }
@@ -169,6 +164,5 @@ export function createWorldSound(ctx,{ambient,effects,music}){
     oldWalk=p.walk
     oldX=p.x
     if(time>=detailAt&&story?.phase!=='talk'&&!game.reading)detailAt=time+detail(mode==='home')
-    return zone.kind
   }
 }

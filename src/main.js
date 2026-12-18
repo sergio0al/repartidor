@@ -787,7 +787,7 @@ function draw(){
   }
   if(game.mode==='vista')sunlight(1-smooth(game.titleAge/1.35))
   if(ending)epilogue(screen,time,finaleAge)
-  const opacity=game.mode==='win'?smooth((finaleAge-ceremony.results)/.42):leaving?1-smooth((time-game.opened)/.4):
+  const opacity=ending?smooth((finaleAge-ceremony.results)/.42):leaving?1-smooth((time-game.opened)/.4):
     game.mode==='play'&&game.hudStart!=null?smooth((time-game.hudStart)/.32):1
   if(game.touch)pad.style.opacity=opacity
   if(!opacity)return

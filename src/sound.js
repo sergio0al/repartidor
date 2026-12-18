@@ -33,7 +33,8 @@ export function listen(game,time){
   music??=orchestra(context,buses.music)
   // Only the music clock advances while auditioning the paused scene.
   if(game.mode==='pause')previewTime+=DT
-  music(game,time,environment(game,time),previewTime)
+  environment(game,time)
+  music(game,time,previewTime)
 }
 function note(f,length,volume,delay=0,wave='sine',end=f,hold=0){
   const o=context.createOscillator(), v=context.createGain(), a=context.currentTime+delay

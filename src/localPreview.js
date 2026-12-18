@@ -1,15 +1,18 @@
 import {platforms,leftAt} from './climb.js'
 import {completedAt,interiors} from './interiors.js'
+import {zones} from './places.js'
 
 // Keep the shortcuts in climbing order for PageUp and PageDown.
-const landings={
+const rooms={
   torre:0,pozo:10,biblioteca:11,fragua:19,campanas:30,galeria:37,reloj:48,
   puerta:56,capilla:60,jardin:73,cupula:77,cisterna:82,archivo:90,
   observatorio:100,espejo:105,estrellas:111,santuario:120
 }
+const starts=Object.fromEntries(zones.map(({first},i)=>['zona'+(i+1),first]))
 
 export function localPreview(search){
   const name=search.slice(1)
+  const landings=Object.hasOwn(starts,name)?starts:rooms
   if(!Object.hasOwn(landings,name))return
   const on=platforms[landings[name]]
   const room=interiors.find(r=>r.entry===on.id)

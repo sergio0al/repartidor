@@ -115,7 +115,7 @@ export function orchestra(ctx,output){
   const conduct=sequencer((note,delay)=>{
     if(level)play(note,ctx.currentTime+delay)
   })
-  return (game,time,room,previewTime=0)=>{
+  return (game,time,previewTime=0)=>{
     const score=musicFor(game)
     if(currentScore!==score){
       const now=ctx.currentTime
@@ -131,7 +131,7 @@ export function orchestra(ctx,output){
       currentScore=score
     }
     const reading=game.reading||game.story?.phase==='talk'
-    const mix=!score?0:reading ? .24 : room==='shrine' ? .48 : 1
+    const mix=!score?0:reading ? .24 : 1
     if(level!==mix){
       volume.gain.setTargetAtTime(mix,ctx.currentTime,.25)
       level=mix

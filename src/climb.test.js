@@ -9,7 +9,7 @@ import {surface} from './surfaces.js'
 import {encounters,nearby,openEncounter} from './encounters.js'
 import {speak,nextPage,pageComplete} from './dialogue.js'
 import {musicFor,sequencer} from './music.js'
-import {placeAt,updatePlace} from './places.js'
+import {placeAt,updatePlace,zones} from './places.js'
 import {zoneScores} from './zoneScores.js'
 import {menuScore,descent,ascent,crypt,farewell,dawn,coronationBeat,titleDelay,coronationScore} from './score.js'
 import {ceremony} from './ceremony.js'
@@ -21,73 +21,96 @@ import {localPreview} from './localPreview.js'
 import {newTrack,newGhost,recordInput,advanceGhost} from './ghost.js'
 import {newRun,discover,step,platforms,summit,meters,DT,CHARGE,leftAt,missing,BREAK_TIME,W,H,HEIGHT,RADIUS,terrain,walls,birds,birdAt,START,overlaps,toggleFlight,standUp,RISE_TIME,FALL_TIME} from './climb.js'
 
-test('Cada sala, terraza y pasadizo tiene nombre y partitura propios',()=>{
-  const places=new Set(terrain.map(on=>placeAt({on})))
-  for(const room of interiors){
-    const inside=placeAt({inside:room.id})
-    places.add(inside)
-    assert.equal(new Set([placeAt({on:platforms[room.entry]}),inside,placeAt({on:platforms[room.exit]})]).size,3)
-  }
-  for(const wing of wings){
-    const hall=placeAt({on:wing.entrance})
-    assert.equal(hall.kind,wing.kind)
-    assert.equal(placeAt({on:wing.exit}),hall)
-    for(const on of wing.terraces)assert.notEqual(placeAt({on}),hall)
-  }
-  const names=new Set(),themes=new Set()
-  for(const place of places){
-    const score=musicFor({mode:'play',place})
-    assert.equal(musicFor({mode:'pause',settings:true,place}),score)
-    assert.ok(place.name&&score.duration>15,place.kind)
-    names.add(place.name)
-    themes.add(JSON.stringify(score.events))
-  }
-  assert.equal(names.size,places.size)
-  assert.equal(themes.size,places.size)
-  assert.equal(places.size,Object.keys(zoneScores).length+1) // The bridge continues at the gate.
-})
-
-test('El nombre y la música cambian al aterrizar y después del fundido del pasadizo',()=>{
+test('Solo cinco zonas y cinco temas desde la primera plataforma hasta la cima',()=>{
   const game={mode:'play',p:newRun()}
-  const p=game.p
-  const mirror=interiors.find(room=>room.kind==='mirror')
-  p.on=platforms[mirror.entry]
+  const names=[],scores=new Set(),starts=[]
+  game.story={phase:'climb'}
+  updatePlace(game,0)
+  assert.ok(!game.place)
+  game.story=null
   updatePlace(game,1)
-  const before=musicFor(game)
-  p.on=null
-  updatePlace(game,2)
-  assert.equal(game.placeSince,1)
-  p.transition=-fadeTicks
-  p.inside=mirror.id
-  updatePlace(game,3)
-  assert.equal(musicFor(game),before)
-  p.transition=0
-  updatePlace(game,4)
-  assert.equal(musicFor(game),zoneScores.mirror)
-  assert.equal(game.placeSince,4)
-  p.inside=0
-  p.on=platforms[mirror.exit]
-  updatePlace(game,6)
-  assert.equal(musicFor(game),zoneScores.prism)
-  p.on=platforms[mirror.exit+1]
-  updatePlace(game,7)
-  assert.equal(game.placeSince,6)
-  p.on=platforms[mirror.entry]
-  updatePlace(game,8)
-  assert.equal(musicFor(game),before)
-  assert.equal(game.placeSince,null)
+  assert.ok(!game.place)
+  assert.equal(musicFor(game),ascent)
+  for(const on of platforms.slice(1)){
+    game.p.on=null
+    const before=musicFor(game)
+    updatePlace(game,10*on.id-1)
+    assert.equal(musicFor(game),before)
+    game.p.on=on
+    updatePlace(game,10*on.id)
+    const {place}=game
+    const score=musicFor(game)
+    assert.equal(place,placeAt(game.p))
+    assert.equal(musicFor({...game,mode:'pause',settings:true}),score)
+    if(score!==before){
+      assert.equal(game.placeSince,10*on.id)
+      assert.ok(score.duration>=90)
+      names.push(place.name)
+      scores.add(JSON.stringify(score.events))
+      starts.push(meters(on.y))
+    }else assert.notEqual(game.placeSince,10*on.id)
+  }
+  assert.deepEqual(starts,[7,357,681,1013,1306])
+  assert.equal(new Set(names).size,5)
+  assert.equal(scores.size,5)
+  assert.equal(Object.keys(zoneScores).length,5)
+  game.p.won=true
+  game.mode='celebrate'
+  updatePlace(game,2000)
+  assert.equal(game.place.name,names.at(-1))
+  assert.equal(musicFor(game),coronationScore)
 })
 
-test('La cima tiene su propio rótulo y conserva la música de la coronación',()=>{
-  const game={mode:'play',p:{...newRun(),on:platforms.at(-2)}}
-  updatePlace(game,10)
-  const last=game.place
-  Object.assign(game.p,{on:summit,won:true})
-  game.mode='celebrate'
-  updatePlace(game,11)
-  assert.notEqual(game.place.name,last.name)
-  assert.equal(game.placeSince,11)
-  assert.equal(musicFor(game),coronationScore)
+test('El pozo, la puerta y el espejo conservan la música y el rótulo de la zona exterior',()=>{
+  for(const room of interiors){
+    const game={mode:'play',p:{...newRun(),on:platforms[room.entry]}}
+    updatePlace(game,1)
+    const score=musicFor(game)
+    game.p.inside=room.id
+    for(const on of [null,...room.steps,platforms[room.exit]]){
+      if(on===platforms[room.exit])game.p.inside=0
+      game.p.on=on
+      updatePlace(game,20)
+      assert.equal(musicFor(game),score)
+      assert.equal(game.placeSince,1)
+      assert.equal(placeAt(game.p),game.place)
+    }
+  }
+})
+
+test('Una caída corta mantiene el tema y al volver a subir no se repite el nombre',()=>{
+  const game={mode:'play',p:newRun()}
+  function land(id,t){
+    game.p.on=platforms[id]
+    updatePlace(game,t)
+    return musicFor(game)
+  }
+  assert.equal(land(1,1),zoneScores.bastion)
+  assert.equal(land(0,6),zoneScores.bastion)
+  for(const [i,{first}] of zones.entries()){
+    if(!i)continue
+    const next=land(first,10)
+    assert.equal(land(first-2,20),next)
+    assert.equal(land(first,30),next)
+    assert.equal(game.placeSince,10)
+    assert.notEqual(land(first-4,40),next)
+    assert.equal(land(first,60),next)
+    assert.equal(game.placeSince,null)
+  }
+})
+
+test('Los cinco accesos locales empiezan en cada límite sin alterar la ruta de salas',()=>{
+  for(const [i,zone] of zones.entries()){
+    const name='zona'+(i+1)
+    const {player,next,previous}=localPreview('?'+name)
+    assert.ok(player.assisted&&!terrain.some(s=>overlaps(player,s)))
+    assert.equal(player.on,platforms[zone.first])
+    assert.equal(placeAt(player),zone)
+    assert.equal(localPreview('?'+next).previous,name)
+    assert.equal(localPreview('?'+previous).next,name)
+  }
+  assert.equal(localPreview('?zona5').next,'zona1')
+  assert.equal(localPreview('?zona6'),undefined)
 })
 
 test('La despedida sigue al anciano y la partitura de la cima continúa en los resultados',()=>{
