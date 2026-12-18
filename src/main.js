@@ -668,7 +668,8 @@ function drawExterior(c){
   drawTower(c,Math.round(cam),game.p)
   hearthLight(c,cam,game.p.elapsed)
   for(const s of layers){
-    if(s.y-cam>450||s.y+s.depth<cam-44)continue
+    // Debris can still be falling through the frame after its slab leaves it.
+    if(s.y-cam>450||s.y+s.depth<cam-(s.type==='crack'?175:44))continue
     if(pennants.has(s.id))pennant(c,s.x+5,s.y,time)
     else if(flags.includes(s)){
       banner(c,s.x+(s.id===0?56:s.id===108?8:Math.floor(s.w*.66)),s.y,time)

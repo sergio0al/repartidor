@@ -46,7 +46,7 @@ Al salir de la mazmorra, el caballero camina solo hasta el anciano bajo el roble
 
 El caballero salta automáticamente al completar la carga en 0,625 segundos. Una vez en el aire no puedes corregir el salto con las teclas. Suelta espacio para poder cargar el siguiente salto.
 
-Las plataformas con una gema turquesa se desplazan horizontalmente y te transportan mientras cargas. Las losas con grietas anaranjadas se rompen 1,15 segundos después de pisarlas y reaparecen tres segundos más tarde.
+Las plataformas con una gema turquesa se desplazan horizontalmente y te transportan mientras cargas. Las grietas anaranjadas de las losas frágiles se iluminan al pisarlas. Al cabo de 1,15 segundos la piedra se rompe. Los fragmentos vuelven a encajar tres segundos después. El destello del borde indica que puedes apoyarte de nuevo. [Prueba la rotura y la reconstrucción en local](http://127.0.0.1:5187/?rotura) sin pulsar ninguna tecla.
 
 ### Pasadizos del castillo
 

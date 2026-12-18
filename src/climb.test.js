@@ -19,7 +19,7 @@ import {wings,roomAt,roofAt,roofY} from './architecture.js'
 import {interiors,fadeTicks,completedAt} from './interiors.js'
 import {localPreview} from './localPreview.js'
 import {newTrack,newGhost,recordInput,advanceGhost} from './ghost.js'
-import {newRun,discover,step,platforms,summit,meters,DT,CHARGE,leftAt,missing,BREAK_TIME,W,H,HEIGHT,RADIUS,terrain,walls,birds,birdAt,START,overlaps,toggleFlight,standUp,RISE_TIME,FALL_TIME} from './climb.js'
+import {newRun,discover,step,platforms,summit,meters,DT,CHARGE,leftAt,missing,BREAK_TIME,RESTORE_TIME,W,H,HEIGHT,RADIUS,terrain,walls,birds,birdAt,START,overlaps,toggleFlight,standUp,RISE_TIME,FALL_TIME} from './climb.js'
 
 test('Solo cinco zonas y cinco temas desde la primera plataforma hasta la cima',()=>{
   const game={mode:'play',p:newRun()}
@@ -796,6 +796,29 @@ test('Las losas se rompen incluso al cargar y después reaparecen',()=>{
   tick(p,30,1,true)
   assert.ok(!p.on&&!p.charging&&missing(p,s))
   assert.ok(!missing({...p,elapsed:5},s))
+})
+test('La vista de rotura muestra la reconstrucción completa desde un apoyo inferior',()=>{
+  const p={...newRun(),...localPreview('?rotura').player},s=p.on
+  assert.equal(s.type,'crack')
+  assert.equal(p.cracks[s.id],0)
+  tick(p,Math.round(BREAK_TIME/DT)-1)
+  assert.equal(p.on,s)
+  tick(p,2)
+  assert.ok(missing(p,s)&&!p.on)
+  tick(p,Math.round(3/DT)-2)
+  assert.ok(missing(p,s))
+  assert.ok(p.on&&p.on.y>s.y&&p.on.y-s.y<START)
+  tick(p,2)
+  assert.ok(!missing(p,s))
+})
+test('El último paso de la reconstrucción espera a que el caballero despeje la losa',()=>{
+  const s=platforms.find(s=>s.type==='crack')
+  const p={...newRun(),on:null,x:s.x+10,y:s.y+8,cracks:{[s.id]:0},elapsed:RESTORE_TIME-DT/2}
+  step(p,0,false)
+  assert.ok(overlaps(p,s)&&missing(p,s))
+  p.x=s.x+s.w+RADIUS+1
+  step(p,0,false)
+  assert.ok(!missing(p,s))
 })
 test('El caballero se desplaza junto con la plataforma móvil',()=>{
   const p=newRun(),s=platforms.find(s=>s.travel)

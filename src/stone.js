@@ -1,4 +1,5 @@
-import {terrain,platforms,START,BREAK_TIME,breakAge,leftAt,missing} from './climb.js'
+import {terrain,platforms,START,breakAge,leftAt} from './climb.js'
+import {faultX,fracture} from './fracture.js'
 import {box} from './pixels.js'
 import {path,surface} from './surfaces.js'
 import {interiors} from './interiors.js'
@@ -534,7 +535,7 @@ function ruin(s){
     b('#ffda82',0,0,w)
     for(const u of [Math.floor(w*.25),Math.floor(w*.65)]){
       for(let j=0;j<15;j++){
-        const dx=u+Math.round(Math.sin(j*.76)*1.6)+Math.floor(j/6)
+        const dx=faultX(u,j,w)
         b('#211833',dx-1,j,3)
         b('#f2884b',dx,j)
         if(j>5&&j<10)b('#462439',dx+j-5,j)
@@ -631,6 +632,10 @@ function ledge(s){
 }
 const art=new Map(terrain.map(s=>[s,ledge(s)]))
 for(const room of interiors)for(const s of room.steps.slice(1))art.set(s,ledge(s))
+const fractures=new Map()
+for(const [s,image] of art){
+  if(s.type==='crack')fractures.set(s,fracture(s,image,seed(856+s.id*277)))
+}
 
 // Extend the starting platform's courses across the road without recesses
 // at the sides. The wall continues down past the view from the lower steps.
@@ -777,27 +782,7 @@ export function drawPlatform(c,s,p){
     }
     c.globalAlpha=1
   }
-  if(s.type==='crack'){
-    const age=breakAge(p,s)
-    if(missing(p,s)){
-      const fall=age-BREAK_TIME
-      if(fall<.55){
-        c.globalAlpha=1-fall/.55
-        for(let i=0;i<s.w;i+=5){
-          const dx=i-s.w/2
-          box(c,i%2?stone[2]:stone[4],x+i+dx*fall,y+(190+i%7*29)*fall*fall,4,6)
-        }
-        c.globalAlpha=1
-      }
-      return
-    }
-    if(age>=0&&age<BREAK_TIME){
-      const shake=Math.round(Math.sin(age*62)*age*2)
-      c.drawImage(art.get(s),x-20+shake,y-40)
-      for(let i=0;i<age*8;i++)box(c,'#ffb873',x+4+(i*11)%(s.w-8),y+13+(age*34+i*3)%14,2,2)
-      return
-    }
-  }
+  if(fractures.get(s)?.(c,x,y,breakAge(p,s)))return
   c.drawImage(art.get(s),x-20,y-40)
   if(s.type==='buttress')suspension(c,s,p.elapsed)
   if(s.pair)reboundGems(c,s,p)

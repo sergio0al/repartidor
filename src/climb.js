@@ -5,6 +5,7 @@ export const W=640, H=360, START=271, DT=1/120, CHARGE=0.625
 // Replays and online opponents must use the same platform layout.
 export const COURSE_VERSION=4
 export const BREAK_TIME=1.15
+export const RESTORE_TIME=BREAK_TIME+3
 export const FALL_TIME=.28, RISE_TIME=.38
 export const RESPAWN_TIME=2.35, RETURN_LAND=1.93
 export const rescueTypes=['swallow','burrow','climb','horse']
@@ -230,7 +231,7 @@ export function breakAge(p,s){
 }
 export function missing(p,s){
   const age=breakAge(p,s)
-  return age>=BREAK_TIME && age<BREAK_TIME+3
+  return age>=BREAK_TIME && age<RESTORE_TIME
 }
 // The same paths drive rendering and collisions. A low pass can sweep a
 // bridge, while higher birds leave room to wait under their flight path.
@@ -430,7 +431,7 @@ export function step(p,dir,hold,emit=()=>{},vertical=0,recordedRescue){
   for(const s of solids){
     // A broken slab cannot reform inside a falling player.
     if(s.type!=='crack')continue
-    const age=breakAge(p,s)-BREAK_TIME-3
+    const age=breakAge(p,s)-RESTORE_TIME
     if(age>=0&&age<DT+EPS&&overlaps(p,s)){
       p.cracks={...p.cracks,[s.id]:p.cracks[s.id]+DT}
     }
@@ -526,7 +527,7 @@ export function step(p,dir,hold,emit=()=>{},vertical=0,recordedRescue){
     p.y=s.y
     p.on=s
     p.strike=0
-    if(s.type==='crack'&&(breakAge(p,s)<0||breakAge(p,s)>=BREAK_TIME+3)){
+    if(s.type==='crack'&&(breakAge(p,s)<0||breakAge(p,s)>=RESTORE_TIME)){
       p.cracks={...p.cracks,[s.id]:p.elapsed}
     }
     // A full jump back down one step can be very fast at touchdown.
