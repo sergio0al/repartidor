@@ -4,7 +4,15 @@ Un caballero atraviesa las ruinas de una fortaleza para recuperar la corona que 
 
 ## Jugar
 
-Ejecuta `npm ci` y después `npm run dev`. Abre la dirección de Vite en el navegador y elige **Comenzar partida**. En la celda, pulsa una tecla, haz clic o toca la pantalla para despertar al caballero. Tras seis segundos de espera aparece una pista de movimiento.
+Desde la carpeta del proyecto ejecuta `npm ci` la primera vez. Para jugar en local, usa `npm run dev` o `npm run duv`. Vite abre el [menú del juego](http://127.0.0.1:5187/) en el navegador. Si el puerto 5187 está ocupado, utiliza la dirección que aparece en la terminal. Deja la terminal abierta mientras juegas y pulsa **Ctrl + C** para detener el servidor.
+
+En el menú elige **Comenzar partida**. En la celda, pulsa una tecla, haz clic o toca la pantalla para despertar al caballero. Tras seis segundos de espera aparece una pista de movimiento.
+
+### Probar salas en local
+
+Abre la [torre](http://127.0.0.1:5187/?torre), el [pozo](http://127.0.0.1:5187/?pozo), la [puerta del tesoro](http://127.0.0.1:5187/?puerta) o el [espejo](http://127.0.0.1:5187/?espejo). En estos accesos de desarrollo, **Re Pág** avanza al siguiente punto, **Av Pág** vuelve al anterior y **F5** reinicia la vista. Estas partidas son asistidas y no guardan récords.
+
+### Controles
 
 Puedes usar el ratón, la pantalla táctil o las flechas arriba y abajo y confirmar con Intro o espacio. **Crear sala** permite jugar con otra persona que tenga la misma versión del recorrido. **Modo fantasma** se desbloquea al guardar una partida completada sin ayudas en este recorrido. Las repeticiones del trazado anterior se conservan aparte. **Clasificaciones** sigue bloqueado. **Salir del juego** intenta cerrar la pestaña. Si se queda abierta, puedes cerrarla manualmente o volver al menú.
 

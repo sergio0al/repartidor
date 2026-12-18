@@ -15,6 +15,7 @@ import {command} from './admin.js'
 import {hands,mesh} from './clockwork.js'
 import {wings,roomAt,roofAt,roofY} from './architecture.js'
 import {interiors,fadeTicks,completedAt} from './interiors.js'
+import {localPreview} from './localPreview.js'
 import {newTrack,newGhost,recordInput,advanceGhost} from './ghost.js'
 import {newRun,discover,step,platforms,summit,meters,DT,CHARGE,leftAt,missing,BREAK_TIME,W,H,HEIGHT,RADIUS,terrain,walls,birds,birdAt,START,overlaps,toggleFlight,standUp,RISE_TIME,FALL_TIME} from './climb.js'
 
@@ -277,6 +278,28 @@ function traverse(p,room){
   assert.ok(p.elapsed>elapsed&&p.jumps===jumps+room.steps.length-1+Number(room.kind==='well'))
   return p
 }
+test('La vista local recorre la torre y coloca al caballero ante cada entrada sin guardar récords',()=>{
+  for(const query of ['','?desconocido','?constructor'])assert.equal(localPreview(query),undefined)
+  let name='torre'
+  const visited=new Set()
+  do{
+    assert.ok(!visited.has(name))
+    visited.add(name)
+    const {player,next,previous}=localPreview('?'+name)
+    assert.equal(localPreview('?'+next).previous,name)
+    assert.equal(localPreview('?'+previous).next,name)
+    assert.ok(player.assisted&&!terrain.some(s=>overlaps(player,s)))
+    assert.equal(player.y,player.on.y)
+    assert.ok(player.x>=leftAt(player.on,0)&&player.x<=leftAt(player.on,0)+player.on.w)
+    name=next
+  }while(name!=='torre')
+  for(const [i,name] of ['pozo','puerta','espejo'].entries()){
+    const {player}=localPreview('?'+name)
+    assert.equal(player.on,platforms[interiors[i].entry])
+    assert.equal(player.cleared,i)
+    assert.ok(visited.has(name))
+  }
+})
 test('El pozo, la puerta y el espejo tienen acceso, recorrido y salida propios',()=>{
   for(const room of interiors){
     const on=platforms[room.entry]

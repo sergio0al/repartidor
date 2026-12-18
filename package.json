@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "duv": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test src/climb.test.js src/room.test.js"

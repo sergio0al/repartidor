@@ -17,6 +17,7 @@ import {speak,nextPage} from './dialogue.js'
 import {drawBirds,gusts,pennant} from './weather.js'
 import {newRun,discover,step,DT,terrain,summit,START,W,H,standUp,toggleFlight,teleport,flags,pennants} from './climb.js'
 import {setupAdmin} from './admin.js'
+import {localPreview} from './localPreview.js'
 import {box,drawPlatform,seed,banner} from './stone.js'
 import {summitView,epilogue} from './finale.js'
 import {ceremony,cues} from './ceremony.js'
@@ -810,6 +811,20 @@ function frame(now){
   if(game.room)game.room.frame(game.p,game.mode==='pause',now)
   draw()
   requestAnimationFrame(frame)
+}
+if(import.meta.env.DEV){
+  const preview=localPreview(location.search)
+  if(preview){
+    game.mode='play'
+    Object.assign(game.p,preview.player)
+    cam=game.p.y-START
+    addEventListener('keydown',e=>{
+      if(admin.open||game.room||game.mode!=='play'||!game.p.assisted||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
+      if(e.code!=='PageUp'&&e.code!=='PageDown')return
+      e.preventDefault()
+      location.search=e.code==='PageUp'?preview.next:preview.previous
+    })
+  }
 }
 sync()
 sky[1].decode().finally(()=>requestAnimationFrame(frame))
