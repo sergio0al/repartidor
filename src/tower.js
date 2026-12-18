@@ -4,7 +4,6 @@ import {shaft} from './stonework.js'
 import {rooms} from './rooms.js'
 import {curtainWall} from './castle.js'
 import {wings,roomAt,roofY} from './architecture.js'
-import {sealed} from './interiors.js'
 
 const sections=[
   // Altitude, then the shadow, stone, highlight, metal and cloth.
@@ -34,8 +33,7 @@ const hoists=new Map([
   [81,4478],[89,5059],[98,5690],[109,6484],[110,6484],
   [118,7145],[119,7145]
 ])
-const exterior=terrain.filter(s=>!roomAt(s)&&s.id>=0&&!s.unlock)
-const exits=platforms.filter(s=>s.unlock&&!roomAt(s))
+const exterior=terrain.filter(s=>!roomAt(s)&&s.id>=0)
 const moving=terrain.filter(s=>s.travel||s.type==='crack')
 function bearing(s){
   const {left,right}=s.hull.at(-1)
@@ -46,11 +44,10 @@ function bearing(s){
 
 // Each arcade is a staircase seen in section. The stone between two piers
 // starts and ends on the inner faces of their shafts, below both landings.
-function arcades(c,top,bottom,player){
+function arcades(c,top,bottom){
   for(const ids of [[46,45,44,43],[69,68,67],[97,96],[106,107,108]]){
     for(let i=1;i<ids.length;i++){
       const a=platforms[ids[i-1]],z=platforms[ids[i]]
-      if(player?(!a.unlock||sealed(player,a)):a.unlock)continue
       const y=Math.max(a.y+a.depth,z.y+z.depth)
       const foot=START-stacks.get(a.id)
       if(y>bottom||foot<top)continue
@@ -69,11 +66,10 @@ function arcades(c,top,bottom,player){
     }
   }
 }
-function supports(c,top,bottom,player){
+function supports(c,top,bottom){
   const b=(...args)=>box(c,...args)
-  arcades(c,top,bottom,player)
-  for(const s of player?exits:exterior){
-    if(player&&(sealed(player,s)||s.y>bottom||s.y<top-100))continue
+  arcades(c,top,bottom)
+  for(const s of exterior){
     const x=Math.round(s.x+s.w/2),y=s.y+6,p=palette(y)
     if(s.type==='passage')continue
     if(hoists.has(s.id)){
@@ -173,8 +169,6 @@ export function drawTower(c,cam,p){
   // world coordinates, so a moving object never splits at their seam.
   for(const [room,paint] of a.motion)if(room.floor>=cam&&room.top<cam+H)paint(c,p.elapsed)
   for(const [room,paint] of b.motion)if(!a.motion.has(room)&&room.top<cam+H)paint(c,p.elapsed)
-  // Exit supports depend on the local climb, never bake them into a strip.
-  if(exits.some(s=>s.y>=cam-100&&s.y<=cam+H))supports(c,cam,cam+H,p)
   c.drawImage(a.front,0,y)
   c.drawImage(b.front,0,y+H)
   preload(p.vy>240?y+2*H:y-H)

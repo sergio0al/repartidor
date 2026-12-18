@@ -1,7 +1,7 @@
 import {texturedSky} from './landscape.js'
 import {drawTower} from './tower.js'
 import {drawEntrances,drawInterior,wellDescent} from './passageArt.js'
-import {fadeTicks,sealed} from './interiors.js'
+import {fadeTicks} from './interiors.js'
 import {newTrack,recordInput,newGhost,advanceGhost,finishRun,loadBest} from './ghost.js'
 import {drawGhost} from './shadow.js'
 import {createLobby} from './lobby.js'
@@ -663,10 +663,10 @@ function drawExterior(c){
   drawTower(c,Math.round(cam),game.p)
   hearthLight(c,cam,game.p.elapsed)
   for(const s of layers){
-    if(s.y-cam>450||s.y+s.depth<cam-44||sealed(game.p,s))continue
+    if(s.y-cam>450||s.y+s.depth<cam-44)continue
     if(pennants.has(s.id))pennant(c,s.x+5,s.y,time)
     else if(flags.includes(s)){
-      banner(c,s.x+(s.id===0?56:Math.floor(s.w*.66)),s.y,time)
+      banner(c,s.x+(s.id===0?56:s.id===108?8:Math.floor(s.w*.66)),s.y,time)
     }
     if(s===summit&&!game.p.won)crown(c,s.x+s.w/2,s.y-25+Math.round(Math.sin(time*3)*2))
     drawPlatform(c,s,game.p)
@@ -738,10 +738,10 @@ function draw(){
     const face=game.reading?p.x<=game.reading.person.x?1:-1:p.face
     knight(c,{...p,face,x:p.x+aside},time)
   }
-  else if(!inside&&transition>0&&!game.p.cleared)wellDescent(c,game.p,time)
+  else if(!inside&&transition>0&&game.p.passage===1)wellDescent(c,game.p,time)
   else knight(c,game.p,time)
   if(!inside){
-    balconyRails(c,cam,game.p)
+    balconyRails(c,cam)
     companions(c,game.p)
   }
   for(const q of particles){

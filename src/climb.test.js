@@ -14,7 +14,7 @@ import {ceremony} from './ceremony.js'
 import {command} from './admin.js'
 import {hands,mesh} from './clockwork.js'
 import {wings,roomAt,roofAt,roofY} from './architecture.js'
-import {interiors,fadeTicks,completedAt,sealed} from './interiors.js'
+import {interiors,fadeTicks,completedAt} from './interiors.js'
 import {newTrack,newGhost,recordInput,advanceGhost} from './ghost.js'
 import {newRun,discover,step,platforms,summit,meters,DT,CHARGE,leftAt,missing,BREAK_TIME,W,H,HEIGHT,RADIUS,terrain,walls,birds,birdAt,START,overlaps,toggleFlight,standUp,RISE_TIME,FALL_TIME} from './climb.js'
 
@@ -251,7 +251,7 @@ function walkTo(p,x){
 }
 function traverse(p,room){
   const {jumps,elapsed}=p
-  assert.ok(sealed(p,platforms[room.exit]))
+  assert.equal(p.on,platforms[room.entry])
   walkTo(p,room.x)
   if(room.kind!=='door'){
     for(let n=0;n<240&&!p.transition;n++)step(p,0,n<max)
@@ -273,7 +273,7 @@ function traverse(p,room){
   assert.equal(p.inside,0)
   assert.equal(p.cleared,room.id)
   assert.equal(p.on,platforms[room.exit])
-  assert.ok(!sealed(p,p.on)&&!p.down&&!p.charging&&!p.locked)
+  assert.ok(!p.down&&!p.charging&&!p.locked)
   assert.ok(p.elapsed>elapsed&&p.jumps===jumps+room.steps.length-1+Number(room.kind==='well'))
   return p
 }
@@ -308,27 +308,57 @@ test('El fantasma repite cada entrada y el salto mantenido no se dispara al camb
     assert.equal(p.on,null)
   }
 })
-test('Los salientes aparecen al salir y se conservan al caer al vacío en el mismo intento',()=>{
+test('Cada puerta superior se ve desde su pasillo pero está fuera del alcance del salto máximo',()=>{
   for(const room of interiors){
-    const on=platforms[room.exit]
-    const p={...newRun(),on:null,x:on.x+on.w/2,y:on.y-1,vy:200,cleared:room.id-1}
-    step(p,0,false)
-    assert.equal(p.on,null)
+    const on=platforms[room.entry],exit=platforms[room.exit]
+    const p={...newRun(),on,x:on.x+on.w-30,y:on.y}
+    tick(p,max,0,true)
+    while(p.vy<0)step(p,0,false)
+    const apex=p.y
+    assert.ok(on.y-apex>75)
+    assert.ok(terrain.filter(s=>s.y<on.y).every(s=>s.y<apex))
+    assert.ok(exit.y>on.y-START+64)
+    assert.ok(Math.abs(exit.x+exit.w/2-room.x)>50)
+    assert.ok(!missing(p,exit)&&!exit.travel&&exit.type!=='ice')
+  }
+})
+test('La losa del tesoro cede al esperar y el suelo deja reintentar sin salir de la sala',()=>{
+  const room=interiors.find(r=>r.kind==='door'),on=room.steps.find(s=>s.type==='crack')
+  const p={...newRun(),inside:room.id,cleared:room.id-1,x:on.x+25,y:on.y-1,vy:200,on:null}
+  step(p,0,false)
+  assert.equal(p.on,on)
+  tick(p,Math.ceil(BREAK_TIME/DT)+2)
+  assert.ok(!p.on&&missing(p,on))
+  tick(p,Math.ceil(4/DT))
+  assert.equal(p.on,room.floor)
+  assert.equal(p.inside,room.id)
+  assert.ok(!missing(p,on)&&!p.down)
+})
+test('Tras una caída la entrada ya superada vuelve a llevar a su puerta superior',()=>{
+  for(const room of interiors){
+    const on=platforms[room.entry]
+    const p={...newRun(),cleared:room.id-1}
     Object.assign(p,{inside:room.id,x:room.end,y:room.top.y,on:room.top})
     tick(p,2*fadeTicks+1)
-    assert.equal(p.on,on)
+    assert.equal(p.on,platforms[room.exit])
     Object.assign(p,{on:null,y:H+40,vy:200})
     step(p,0,false)
     assert.equal(p.deaths,1)
     assert.equal(p.cleared,room.id)
-    assert.ok(!missing(p,on))
-    assert.ok(missing(newRun(),on))
+    tick(p,Math.ceil(RESPAWN_TIME/DT))
+    Object.assign(p,{x:room.x,y:on.y,on,cleared:interiors.length})
+    for(let i=0;i<240&&!p.transition;i++)step(p,room.kind==='door'?-1:0,room.kind!=='door')
+    assert.equal(p.passage,room.id)
+    tick(p,2*fadeTicks)
+    assert.equal(p.on,platforms[room.exit])
+    assert.equal(p.inside,0)
+    assert.equal(p.cleared,interiors.length)
   }
 })
 test('Se puede subir todo el recorrido incluyendo los cuatro dobles rebotes y los tres interiores',()=>{
   assert.equal(platforms.length,142)
   assert.equal(meters(summit.y),1676)
-  const route=platforms.slice(1).filter(s=>s.type!=='pier')
+  const route=platforms.slice(1).filter(s=>s.type!=='pier'&&!interiors.some(r=>s.id>r.entry&&s.id<r.exit))
   for(const delay of [0,.65,1.95,3.9]){
     let p=newRun()
     tick(p,Math.round(delay/DT))
@@ -347,7 +377,7 @@ test('Se puede subir todo el recorrido incluyendo los cuatro dobles rebotes y lo
     assert.equal(p.jumps,route.length+extra)
   }
 })
-test('Tras abrir las salidas los cuatro pasillos se pueden recorrer de extremo a extremo',()=>{
+test('Los pasillos se recorren a pie hasta el extremo o hasta cruzar la puerta del tesoro',()=>{
   const passages=platforms.filter(s=>s.type==='passage')
   assert.equal(passages.length,4)
   assert.ok(passages.some(s=>s.w>W*.85))
@@ -357,13 +387,18 @@ test('Tras abrir las salidas los cuatro pasillos se pueden recorrer de extremo a
     assert.ok(on.w>=400)
     assert.ok(Math.abs((after.x+after.w/2)-(before.x+before.w/2))>=on.w*.8)
     const x=on.x+(dir>0?RADIUS:on.w-RADIUS)
-    const distance=on.w-2*RADIUS
+    const door=interiors.find(r=>r.entry===on.id&&r.kind==='door')
+    const distance=door?Math.abs(door.x-x)-18:on.w-2*RADIUS
     const p={...newRun(),on,x,y:on.y,protectedTime:10,cleared:interiors.length}
     for(let i=0;i<8/DT&&dir*(p.x-x)<distance;i++){
       step(p,dir,false)
       assert.equal(p.on,on,'Interrupción en el pasillo '+on.id)
     }
     assert.ok(dir*(p.x-x)>=distance)
+    if(door){
+      step(p,dir,false)
+      assert.equal(p.passage,door.id)
+    }
     assert.equal(p.jumps,0)
   }
 })
@@ -696,7 +731,8 @@ test('Todas las plataformas tienen una superficie plana de extremo a extremo',()
     assert.equal(top.right,s.w)
     assert.equal(top.top,0)
     const p={...newRun(),on:s,cleared:interiors.length,protectedTime:2,x:leftAt(s,0)+2,y:s.y}
-    tick(p,Math.floor((s.w-4)/(94*DT)),1)
+    for(let i=0;i<Math.floor((s.w-4)/(94*DT))&&!p.transition;i++)step(p,1,false)
+    if(p.transition)assert.equal(interiors[p.passage-1].kind,'door')
     assert.equal(p.on,s)
     assert.equal(p.y,s.y)
   }

@@ -1,9 +1,9 @@
 import {solid} from './shape.js'
 import {hoofbeat} from './gallop.js'
-import {interiors,fadeTicks,completedAt,intoWell,atThreshold,sealed} from './interiors.js'
+import {interiors,fadeTicks,completedAt,intoWell,atThreshold} from './interiors.js'
 export const W=640, H=360, START=271, DT=1/120, CHARGE=0.625
 // Replays and online opponents must use the same platform layout.
-export const COURSE_VERSION=3
+export const COURSE_VERSION=4
 export const BREAK_TIME=1.15
 export const FALL_TIME=.28, RISE_TIME=.38
 export const RESPAWN_TIME=2.35, RETURN_LAND=1.93
@@ -27,7 +27,7 @@ const terraces = [
   [0,0,145,'gate'], [196,37,85,'tower'], [310,80,57,'table'],
   [215,126,69,'shelf'], [382,166,78,'cupboard'], [548,221,70,'balcony'],
   [417,275,72,'tiles'], [341,326,42,'ferry',20], [419,379,75,'balcony'],
-  [539,420,49,'crack'], [78,467,408,'passage'], [27,534,40,'tower'],
+  [539,420,49,'crack'], [78,467,408,'passage'], [27,563,40,'tower'],
   [91,600,66,'shelf'], [210,649,50,'shelf'],
 
   // Cross under the aqueduct, then bounce back onto its roof.
@@ -55,10 +55,10 @@ const terraces = [
   // Walk between the gears, then double back above the clock arcade.
   [166,2516,142,'gallery'], [341,2569,39,'shelf'], [171,2605,122,'lintel'],
   [396,2647,40,'tower'], [329,2761,31,'pier'], [436,2771,29,'buttress'],
-  [536,2833,59,'balcony'], [0,2892,484,'passage'], [58,2957,71,'balcony'],
+  [536,2833,59,'balcony'], [0,2892,484,'passage'], [58,2988,71,'balcony'],
 
   // Glacial ledges, separated by a few dry places to stop.
-  [222,3014,55,'ice'], [110,3074,47,'ice'], [23,3122,78,'balcony'],
+  [222,3014,55,'ice'], [116,3074,72,'balcony'], [23,3122,78,'balcony'],
   [173,3185,55,'ice'], [70,3245,58,'ice'], [208,3289,143,'shelf'],
   [401,3337,48,'ice'], [509,3404,39,'ice'], [579,3458,34,'tower'],
   [505,3531,47,'tiles'], [396,3595,25,'chimney'], [337,3624,25,'tiles'],
@@ -81,7 +81,7 @@ const terraces = [
   [116,5653,32,'chimney'], [34,5712,51,'tower'],
   [173,5773,42,'ferry',19], [62,5837,39,'spring'],
   [214,5968,223,'shelf'], [500,6027,39,'crack'], [0,6080,453,'passage'],
-  [47,6139,69,'tiles'], [150,6203,48,'ice'], [243,6265,52,'tower'],
+  [47,6176,69,'tiles'], [150,6203,48,'ice'], [225,6265,88,'tower'],
 
   // Night watch. Falcons and crumbling steps between the spires.
   [138,6330,35,'crack'], [41,6394,42,'spring'],
@@ -131,10 +131,6 @@ for(const wall of walls){
 // The second low passage faces into the wind. Its roof can catch a fall.
 const windVault=solid({id:-45,x:369,y:START-2360,w:95,type:'vault',dir:-1})
 export const terrain=[...platforms,...outside,windVault]
-for(const room of interiors){
-  platforms[room.exit].unlock=room.id
-  for(const wall of outside)if(wall.base===room.exit)wall.unlock=room.id
-}
 export const RADIUS=6, HEIGHT=30
 const EPS=1e-6
 const nearby=new Map(terrain.map(s=>[s,terrain.filter(o=>o!==s&&o.y<s.y&&o.y+o.depth>s.y-HEIGHT)]))
@@ -233,7 +229,6 @@ export function breakAge(p,s){
   return p.elapsed-(p.cracks[s.id]??Infinity)
 }
 export function missing(p,s){
-  if(sealed(p,s))return true
   const age=breakAge(p,s)
   return age>=BREAK_TIME && age<BREAK_TIME+3
 }
@@ -284,7 +279,7 @@ function checkBirds(p,emit){
 }
 export function newRun(){
   return {x:105,y:START,vx:0,vy:0,face:1,on:platforms[0],charge:0,charging:false,
-    inside:0,cleared:0,transition:0,
+    inside:0,cleared:0,transition:0,passage:0,
     flying:false,assisted:false,slide:0,protectedTime:0,jumps:0,elapsed:0,impact:0,walk:0,won:false,peak:0,aimTime:0,
     locked:false,air:0,power:0,cracks:{},hard:false,recoil:0,fromY:START,down:false,rising:0,wake:false,
     groundedTime:0,deaths:0,fallX:0,rescue:null,respawning:0,strike:0,struckAt:-1}
@@ -353,6 +348,7 @@ export function toggleFlight(p){
     p.inside=0
   }
   p.transition=0
+  p.passage=0
   p.respawning=0
   p.flying=!p.flying
   p.assisted=true
@@ -376,20 +372,23 @@ function fly(p,dir,vertical){
   p.y=Math.max(summit.y-110,Math.min(H-10,p.y+p.vy*DT))
   p.air+=DT
 }
-function cross(p,emit){
+function cross(p,room,emit){
+  p.passage=room.id
   p.transition=fadeTicks
   p.charge=p.walk=p.aimTime=p.impact=p.recoil=p.vx=p.vy=p.slide=0
   p.charging=false
   emit('passage')
 }
 function changeSpace(p,emit){
-  const leaving=!!p.inside
-  const room=interiors[leaving?p.inside-1:p.cleared]
+  const room=interiors[p.passage-1]
+  // On a return trip use the same portal as a one-way lift. Keep any
+  // later passages open even when the player falls to a lower floor.
+  const leaving=!!p.inside||p.cleared>=room.id
   const on=leaving?platforms[room.exit]:room.floor
   const x=leaving?on.x+Math.floor(on.w/2):room.start
   const falling=!leaving&&room.kind==='well'
   const next=leaving?platforms[room.exit+1]:room.steps[1]
-  Object.assign(p,{inside:leaving?0:room.id,cleared:leaving?room.id:p.cleared,
+  Object.assign(p,{inside:leaving?0:room.id,cleared:leaving?Math.max(p.cleared,room.id):p.cleared,
     x,y:falling?48:on.y,on:falling?null:on,fromY:on.y,face:next.x<x?-1:1,
     air:0,power:0,strike:0,hard:false,down:false,protectedTime:2,transition:-fadeTicks})
   if(leaving)p.peak=Math.max(p.peak,meters(p.y))
@@ -403,7 +402,7 @@ export function step(p,dir,hold,emit=()=>{},vertical=0,recordedRescue){
     p.locked=hold
     if(p.transition>0){
       if(--p.transition===0)changeSpace(p,emit)
-    }else p.transition++
+    }else if(++p.transition===0)p.passage=0
     return
   }
   if(p.respawning>0){
@@ -468,7 +467,8 @@ export function step(p,dir,hold,emit=()=>{},vertical=0,recordedRescue){
         p.slide=Math.max(-108,Math.min(108,p.slide+push*315*DT))
         if(!push)p.slide=Math.sign(p.slide)*Math.max(0,Math.abs(p.slide)-83*DT)
       }
-      if(atThreshold(p,dir,hold))return cross(p,emit)
+      const portal=atThreshold(p,dir,hold)
+      if(portal)return cross(p,portal,emit)
       const drift=(p.inside?0:windAt(p.y)*10)+p.slide
       if(drift){
         p.x+=drift*DT
@@ -509,7 +509,7 @@ export function step(p,dir,hold,emit=()=>{},vertical=0,recordedRescue){
     hitCeiling(p,solids,prev,emit)
     return
   }
-  if(intoWell(p,prev,platforms[interiors[0].entry]))return cross(p,emit)
+  if(intoWell(p,prev,platforms[interiors[0].entry]))return cross(p,interiors[0],emit)
   if(p.y>H+37){
     // Return to the flag in the same attempt, retaining time and progress.
     const {elapsed,peak,jumps,assisted,cracks,deaths,x,cleared}=p

@@ -30,13 +30,13 @@ Las plataformas con una gema turquesa se desplazan horizontalmente y te transpor
 
 ### Pasadizos del castillo
 
-En tres pasillos, una flecha dorada marca la entrada a otra sala. Sube por sus plataformas y cruza el arco iluminado de arriba para volver a la torre. Si fallas un salto dentro de la sala, puedes intentarlo de nuevo desde el suelo. Una vez fuera, el saliente de salida seguirá disponible aunque caigas durante esa partida.
+En tres pasillos, una flecha dorada marca la entrada a otra sala. Desde allí verás una puerta más arriba, fuera del alcance de un salto completo. Cruza el interior y alcanza su arco iluminado para salir por esa puerta. Si fallas dentro, puedes volver a subir desde el suelo. Si caes después de salir, la entrada te llevará directamente a la puerta superior durante el resto de esa partida.
 
-| Altura | Destino | Cómo entrar |
-| --- | --- | --- |
-| 93 m | Aljibe del Eco | Colócate delante del pozo y da un salto vertical para caer dentro. |
-| 578 m | Tesoro Real | Camina hacia la puerta de madera y crúzala al abrirse. |
-| 1.216 m | Cripta de los Reflejos | Mantén pulsado el salto frente al espejo hasta que se ilumine. |
+| Entrada | Sala | Salida | Cómo avanzar |
+| --- | --- | --- | --- |
+| 93 m | Aljibe del Eco | 120 m | Salta en vertical delante del pozo. En el aljibe, aprovecha el movimiento de la plataforma colgante. |
+| 578 m | Tesoro Real | 615 m | Camina hacia la puerta de madera. Prepárate para saltar antes de que ceda la losa agrietada. |
+| 1.216 m | Cripta de los Reflejos | 1.253 m | Mantén pulsado el salto frente al espejo. En la cripta, salta hacia la izquierda desde la piedra alada y vuelve a la derecha por la plataforma móvil. |
 
 ### Consejos para subir
 
@@ -48,7 +48,7 @@ Las bases de piedra detienen el ascenso al chocar con el casco. Los laterales de
 - Los halcones de pico dorado pueden interrumpir la carga y desviarte en el aire. Espera a que pasen o salta por encima.
 - A los 320, 529, 951 y 1.343 metros hay ruinas de doble rebote. Carga un salto completo hacia el rombo dorado, a la izquierda en la primera ruina y a la derecha en las demás. Los dos rombos azules del pilar opuesto se encenderán y el segundo rebote te llevará a la azotea.
 - Entre los 377 y los 492 metros las hojas y los banderines señalan el viento. Te desplaza a la derecha incluso al cargar.
-- Las diez plataformas con carámbanos conservan parte de tu impulso. Para frenar, camina en sentido contrario antes de cargar.
+- Las plataformas con carámbanos conservan parte de tu impulso. Para frenar, camina en sentido contrario antes de cargar.
 - A partir de los 761 metros, busca las ocho piedras con alas y partículas rosas. Salta desde el centro a plena carga hacia el siguiente apoyo. El impulso te permite superar desniveles de más de 24 metros.
 - Tras la última bandera, encadena doce losas rompibles. La plataforma de la corona es estable. Al aterrizar se detienen el cronómetro y el contador de saltos. La coronación y el epílogo se reproducen antes de mostrar los resultados.
 

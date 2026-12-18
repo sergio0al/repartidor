@@ -58,7 +58,7 @@ function profile(kind,w,h){
     }
   }
   function sill(x){
-    if(kind==='library'&&x>=90)return h-55
+    if(kind==='library'&&x>=90)return h-26
     if(kind==='bells'&&x<139)return h-75
     if(kind==='stars'&&x>w-127)return h-55
     if(kind==='cistern'&&x>w-159)return h-88

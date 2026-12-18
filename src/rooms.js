@@ -1,5 +1,4 @@
 import {platforms,H} from './climb.js'
-import {sealed} from './interiors.js'
 import {box,seed} from './stone.js'
 import {ashlar,shaft,archHead} from './stonework.js'
 import {coveredWalk} from './gallery.js'
@@ -40,9 +39,9 @@ export function hearthLight(c,cam,t){
 // balcony and the silhouettes of all special surfaces stay readable.
 const rails=platforms.filter(s=>s.type==='balcony'||s.type==='gallery'||
   (s.type==='tower'&&s.w>=48&&!s.join&&s.id!==1))
-export function balconyRails(c,cam,p){
+export function balconyRails(c,cam){
   for(const s of rails){
-    if(s.y<cam-4||s.y>cam+H+24||sealed(p,s))continue
+    if(s.y<cam-4||s.y>cam+H+24)continue
     for(const dir of [-1,1]){
       const x=dir>0?s.x+1:s.x+s.w-2,y=s.y
       const len=s.type==='gallery'?21:Math.floor(s.w*.28)

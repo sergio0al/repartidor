@@ -431,7 +431,7 @@ export function renderUI(c,game,t,buttons,hover){
     const hint=entrance&&Math.abs(entrance.x-p.x)<146&&!game.reading&&!game.prompt
     const title=p.inside?interiors[p.inside-1].name:hint?entrance.hint:null
     if(title&&!p.transition){
-      const w=title.length*6+22,x=game.ghost||game.room?395:320
+      const w=title.length*6+22,x=hint&&entrance.kind==='mirror'?425:game.ghost||game.room?395:320
       panel(c,x-w/2,8,w,22,'#1b1934e8')
       label(c,title,x,15,'#ffe29a')
     }

@@ -19,7 +19,7 @@ function chevron(c,x,y,side,t){
   }
 }
 
-function well(c,x,y,t,active){
+function well(c,x,y,t){
   // Twin posts, rope drum and a bucket on the far side of the opening.
   for(const u of [x-28,x+23]){
     box(c,ink,u-1,y-60,8,49)
@@ -48,19 +48,17 @@ function well(c,x,y,t,active){
   }
   for(let i=-2;i<=2;i++)ashlar(c,x+i*14-7,y-20,14,8,stone,true)
   box(c,ink,x-28,y-22,56,4)
-  box(c,active?'#51ffdf':'#356069',x-26,y-19,52)
+  box(c,'#51ffdf',x-26,y-19,52)
   for(const u of [x-29,x+25]){
     for(let i=0;i<4;i++){
       box(c,'#1d4e4c',u+i%2*4,y-15+i*4,5,4)
       box(c,'#7eb75b',u+i%2*4,y-15+i*4,3,2)
     }
   }
-  if(active){
-    glow(c,x,y-19,38,'#1cead7',.5)
-    for(let i=0;i<12;i++){
-      const age=(i/12+t*.51)%1
-      box(c,'#bcfffa',x-21+i*17%43,y-20-age*19,1,2)
-    }
+  glow(c,x,y-19,38,'#1cead7',.5)
+  for(let i=0;i<12;i++){
+    const age=(i/12+t*.51)%1
+    box(c,'#bcfffa',x-21+i*17%43,y-20-age*19,1,2)
   }
 }
 
@@ -124,30 +122,28 @@ function doorway(c,x,y,open,color){
   }
 }
 
-function mirror(c,x,y,p,active){
+function mirror(c,x,y,p){
   const t=p.elapsed
-  const near=active&&Math.abs(p.x-x)<23&&Math.abs(p.y-y)<4
-  glow(c,x,y-34,64,'#9952fd',active ? .54 : .17)
+  const near=Math.abs(p.x-x)<23&&Math.abs(p.y-y)<4
+  glow(c,x,y-34,64,'#9952fd',.54)
   for(let j=-33;j<=33;j++){
     const w=Math.round(23*Math.sqrt(1-(j/33)**2))
     for(const [k,col] of [[4,ink],[3,'#975537'],[2,'#ffd688'],[1,'#73354f'],[0,'#392163'],[-2,'#9357c0'],[-3,'#272557']]){
       if(w+k>=0)box(c,col,x-w-k,y-36+j,2*(w+k)+1)
     }
   }
-  if(active){
-    c.save()
-    c.beginPath()
-    c.ellipse(x,y-36,20,30,0,0,Math.PI*2)
-    c.clip()
-    glow(c,x,y-30,39,'#b363ff',near ? .72 : .36)
-    if(Math.abs(p.x-x)<48&&Math.abs(p.y-y)<18){
-      c.globalAlpha=.6
-      knight(c,{...p,x:2*x-p.x,y:y-14,face:-p.face},t)
-      c.globalAlpha=1
-    }
-    for(const j of [0,6,7,23])line(c,'#d3d4ff87',x-26,y-18+j,x+26,y-80+j,2)
-    c.restore()
+  c.save()
+  c.beginPath()
+  c.ellipse(x,y-36,20,30,0,0,Math.PI*2)
+  c.clip()
+  glow(c,x,y-30,39,'#b363ff',near ? .72 : .36)
+  if(Math.abs(p.x-x)<48&&Math.abs(p.y-y)<18){
+    c.globalAlpha=.6
+    knight(c,{...p,x:2*x-p.x,y:y-14,face:-p.face},t)
+    c.globalAlpha=1
   }
+  for(const j of [0,6,7,23])line(c,'#d3d4ff87',x-26,y-18+j,x+26,y-80+j,2)
+  c.restore()
   for(const d of [-1,1]){
     line(c,gold,x+d*24,y-37,x+d*18,y-2,3)
     disk(c,ink,x+d*24,y-36,5)
@@ -160,24 +156,31 @@ function mirror(c,x,y,p,active){
 
 export function drawEntrances(c,p,cam){
   for(const room of interiors){
-    const {x,id,kind,entry}=room,y=platforms[entry].y
-    if(y<cam||y-100>cam+H)continue
-    const active=p.cleared+1===id
-    if(kind==='well')well(c,x,y,p.elapsed,active)
-    if(kind==='door'){
-      const open=active?Math.min(1,Math.max(0,(86-Math.abs(p.x-x))/64)):0
-      doorway(c,x,y,open,'#ffbe5e')
+    const {x,id,kind,entry,color}=room,y=platforms[entry].y
+    const landing=platforms[room.exit]
+    if(landing.y>=cam&&landing.y-80<=cam+H){
+      const u=landing.x+Math.floor(landing.w/2),v=landing.y
+      const arriving=p.passage===id&&p.transition<0
+      doorway(c,u,v,p.cleared>=id?1:0,color)
+      glow(c,u,v-60,18,color,.46+.1*Math.sin(p.elapsed*3))
+      if(arriving)glow(c,u,v-21,55,color,-p.transition/fadeTicks)
     }
-    if(kind==='mirror')mirror(c,x,y,p,active)
-    if(active)chevron(c,x,y-78,-1,p.elapsed)
+    if(y<cam||y-100>cam+H)continue
+    if(kind==='well')well(c,x,y,p.elapsed)
+    if(kind==='door'){
+      const open=p.on?.id===entry?Math.min(1,Math.max(0,(86-Math.abs(p.x-x))/64)):0
+      doorway(c,x,y,open,color)
+    }
+    if(kind==='mirror')mirror(c,x,y,p)
+    glow(c,x,y-77,19,color,.6)
+    chevron(c,x,y-78,-1,p.elapsed)
   }
 }
 
 export function drawInterior(c,p){
   const room=interiors[p.inside-1],t=p.elapsed
   vault(c,room,t)
-  const color=['','#77ffe7','#ffcf69','#e2a8ff'][room.id]
-  doorway(c,room.end,room.top.y,1,color)
+  doorway(c,room.end,room.top.y,1,room.color)
   chevron(c,room.end,room.top.y-44,1,t)
   for(const s of room.steps.slice(1)){
     const x=Math.round(leftAt(s,t))
